@@ -1875,9 +1875,6 @@ body.season-rulebook-v3 #exilio-abilities-panel .exilio-sheet-shortcuts button{p
 .manage-rest-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .manage-rest-actions button{display:grid;text-align:left;gap:4px}
 .manage-rest-actions button small{font-weight:400;color:#c1a99a}
-.manage-period-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.manage-usage{border-top:1px solid #49372e;padding-top:9px}
-.manage-usage h4{margin:0 0 5px;font:700 12px Arial,sans-serif;color:#dfc4b2}
 #exilio-management-dialog .manage-empty{color:#b49e90;padding:9px 0;font-style:italic}
 .manage-condition-auto{padding:9px 10px;background:#30241e;border-left:2px solid #aa7a57;border-radius:3px}
 #exilio-management-dialog .manage-condition-editor{display:block}
@@ -1913,8 +1910,12 @@ body.season-rulebook-v3 #exilio-abilities-panel .exilio-sheet-shortcuts button{p
  .exilio-management-content{padding:11px;max-height:calc(92dvh - 132px)}
  #exilio-management-dialog .manage-card{padding:11px;gap:10px}
  .manage-metrics{gap:5px}.manage-metric{padding:9px 6px}.manage-metric strong{font-size:18px}.manage-metric small{font-size:9px;letter-spacing:0}
- .manage-period-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
  #exilio-history-list .exilio-management-record{flex-direction:column;gap:3px}
  #exilio-history-list .exilio-management-record small{flex:auto}
  .manage-section-head small{font-size:9px}
 }
+
+/* Controles contextuais, sem painel de tempo de jogo. */
+#exilio-use-reset{justify-self:start;padding:6px 0;border:0;background:transparent;color:#d5ac90;font:700 11px Arial,sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#exilio-use-reset[hidden]{display:none!important}
+.manage-condition-actions{display:flex;gap:5px;align-items:center;flex-shrink:0}
