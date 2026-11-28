@@ -635,7 +635,8 @@ window.dispatchEvent(new CustomEvent('season:roll',{detail:{pool,label,name}}));
   function currentCostResource(resource){return resource==='PD'?Number(state.exilioPD?.current)||0:Number(state.resources?.sanity?.current)||0;}
   function prepareAbilityUse(entry,owned){
     const controls=$('exilio-use-controls'),cost=$('exilio-use-cost'),button=$('exilio-use-ability'),rule=owned&&isOwned(entry)?usageRule(entry):null;
-    controls.hidden=!rule;button.onclick=null;
+    const reset=$('exilio-use-reset');
+    controls.hidden=!rule;button.onclick=null;reset.onclick=null;reset.hidden=true;
     if(!rule)return;
     const used=usedCount(entry,rule),limited=rule.scope!=='manual';
     $('exilio-use-info').textContent=(rule.cost?rule.cost+' '+rule.resource+' de custo base/adicional':'Sem custo base')+' · '+(limited?used+'/'+rule.limit+' por '+scopeLabel(rule.scope):'Uso registrado sem limite automático');
@@ -644,9 +645,16 @@ window.dispatchEvent(new CustomEvent('season:roll',{detail:{pool,label,name}}));
     const refresh=()=>{
       const n=rule.cost===0?0:Number(cost.value);
       button.disabled=(limited&&usedCount(entry,rule)>=rule.limit)||!Number.isInteger(n)||n<0||n>999||n>currentCostResource(rule.resource);
-      $('exilio-use-status').textContent=limited&&usedCount(entry,rule)>=rule.limit?'Limite atingido. Avance o período no gerenciamento.':n>currentCostResource(rule.resource)?rule.resource+' insuficientes.':'Confirme as condições e eventuais descontos com o mestre. Efeitos narrativos são resolvidos na mesa.';
+      reset.hidden=!limited||usedCount(entry,rule)===0;
+      $('exilio-use-status').textContent=limited&&usedCount(entry,rule)>=rule.limit?'Limite atingido. Libere o próximo uso quando o período terminar.':n>currentCostResource(rule.resource)?rule.resource+' insuficientes.':'Confirme as condições e eventuais descontos com o mestre. Efeitos narrativos são resolvidos na mesa.';
     };
     cost.oninput=refresh;refresh();
+    reset.onclick=()=>{
+      if(!isOwned(entry)||!limited||usedCount(entry,rule)===0)return;
+      if(!confirm('O período anterior de '+scopeLabel(rule.scope)+' terminou? Liberar os usos de '+entry.name+'?'))return;
+      delete management().uses[usageKey(entry)];
+      logChange('Usos liberados: '+entry.name);display();save();prepareAbilityUse(entry,true);
+    };
     button.onclick=()=>{
       const n=rule.cost===0?0:Number(cost.value);
       if(!isOwned(entry)||!Number.isInteger(n)||n<0||n>999||n>currentCostResource(rule.resource)||(limited&&usedCount(entry,rule)>=rule.limit)){refresh();return;}
@@ -661,18 +669,6 @@ window.dispatchEvent(new CustomEvent('season:roll',{detail:{pool,label,name}}));
   function conditionModifier(name){
     return management().conditions.filter(c=>c&&(c.skill==='*'||c.skill===name)).reduce((sum,c)=>sum+Math.max(-20,Math.min(20,Number(c.modifier)||0)),0);
   }
-  function advancePeriod(scope){
-    if(!confirm('Iniciar novo '+scopeLabel(scope)+'? Os usos e condições do período serão atualizados.'))return;
-    const reset={turno:['turno'],rodada:['turno','rodada'],cena:['turno','rodada','cena'],confronto:['turno','rodada','confronto'],investigacao:['investigacao']}[scope]||[];
-    const m=management();
-    for(const key of Object.keys(m.uses))if(reset.includes(m.uses[key]?.scope))delete m.uses[key];
-    m.conditions=m.conditions.filter(c=>{
-      if(reset.includes(c.scope)){c.remaining=Math.max(0,(Number(c.remaining)||1)-1);if(!c.remaining){logChange('Condição encerrada: '+c.name);return false;}}
-      return true;
-    });
-    if(scope==='cena'&&state.origin==='Analista')state.exilioPD={current:ipLevel()>=6?3:2};
-    logChange('Novo período: '+scopeLabel(scope));display();save();renderManagement();
-  }
   function renderManagement(){
     const m=management(),life=state.resources?.life,pm=state.resources?.sanity,short=Math.max(0,Number(state.exilioShortRests)||0);
     $('exilio-management-character').textContent=(state.name||'Personagem sem nome')+' · '+(state.origin||'Mundano')+' · IP '+ipLevel();
@@ -683,21 +679,25 @@ window.dispatchEvent(new CustomEvent('season:roll',{detail:{pool,label,name}}));
     $('manage-rest-value').textContent=short+' / 2';
     const conditionCount=$('manage-condition-count');conditionCount.textContent=String(m.conditions.length);conditionCount.hidden=!m.conditions.length;
     $('exilio-manage-rest-short').disabled=short>=2;
-    const usage=$('exilio-management-usage');usage.replaceChildren();
-    for(const [key,value] of Object.entries(m.uses).filter(([,v])=>v?.scope!=='manual')){
-      const row=document.createElement('div');row.className='exilio-management-record';
-      const name=document.createElement('span');name.textContent=key.slice(key.indexOf(':')+1);
-      const meta=document.createElement('small');meta.textContent=value.count+' · '+scopeLabel(value.scope);
-      row.append(name,meta);usage.append(row);
-    }
-    if(!usage.children.length){const empty=document.createElement('p');empty.className='manage-empty';empty.textContent='Nenhum uso limitado registrado.';usage.append(empty);}
     $('exilio-automatic-condition').textContent=pm?.current===0?'Automática: Colapso Mental (PM zerados).':pm&&pm.current*4<=pm.max?'Automática: Perturbado (PM ≤ 25%).':'Nenhuma condição mental automática.';
     const list=$('exilio-conditions-list');list.replaceChildren();
     for(const condition of m.conditions){
       const row=document.createElement('div');row.className='exilio-management-record';
       const label=document.createElement('span');label.textContent=condition.name+(condition.skill?' · '+(condition.skill==='*'?'Todas as perícias':displaySkillName(condition.skill))+' '+(condition.modifier>=0?'+':'')+condition.modifier:'')+(condition.scope!=='manual'?' · '+condition.remaining+' '+scopeLabel(condition.scope):' · até remover');
       const remove=document.createElement('button');remove.type='button';remove.textContent='Remover';remove.onclick=()=>{m.conditions=m.conditions.filter(x=>x.id!==condition.id);logChange('Condição removida: '+condition.name);save();renderManagement();};
-      row.append(label,remove);list.append(row);
+      const actions=document.createElement('div');actions.className='manage-condition-actions';
+      if(condition.scope!=='manual'){
+        const step=document.createElement('button');step.type='button';step.textContent='−1';step.title='Reduzir duração em um período';step.setAttribute('aria-label','Reduzir duração de '+condition.name+' em um período');
+        step.onclick=()=>{
+          const current=management().conditions.find(x=>x.id===condition.id);
+          if(!current)return;
+          current.remaining=Math.max(0,(Number(current.remaining)||1)-1);
+          if(!current.remaining){management().conditions=management().conditions.filter(x=>x.id!==current.id);logChange('Condição encerrada: '+current.name);}
+          save();renderManagement();
+        };
+        actions.append(step);
+      }
+      actions.append(remove);row.append(label,actions);list.append(row);
     }
     if(!m.conditions.length){const empty=document.createElement('p');empty.className='manage-empty';empty.textContent='Nenhuma condição manual.';list.append(empty);}
     const history=$('exilio-history-list');history.replaceChildren();
@@ -753,7 +753,6 @@ window.dispatchEvent(new CustomEvent('season:roll',{detail:{pool,label,name}}));
   $('exilio-condition-skill').addEventListener('change',refreshConditionFields);
   refreshConditionFields();
   $('exilio-advance-direct').onclick=()=>{renderProgressChoices();$('exilio-progress-dialog').showModal();};
-  for(const button of document.querySelectorAll('[data-exilio-advance]'))button.onclick=()=>advancePeriod(button.dataset.exilioAdvance);
   for(const name of skillNames){const opt=document.createElement('option');opt.value=name;opt.textContent=displaySkillName(name);$('exilio-condition-skill').append(opt);}
   $('exilio-condition-form').onsubmit=event=>{
     event.preventDefault();
