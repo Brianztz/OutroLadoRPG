@@ -1834,3 +1834,24 @@ body.season-rulebook-v3:not(.is-mobile-season) #sheet > #sheet-skills-grid.exili
 body.season-rulebook-v3:not(.is-mobile-season) #sheet > #sheet-skills-grid.exilio-skill-tiles .sheet-skill-details strong{
   font:800 11px/16px Georgia,serif!important;
 }
+
+/* Gerenciamento integrado: utiliza os mesmos diálogos no desktop e no celular. */
+#exilio-management-dialog{width:min(650px,calc(100vw - 24px));max-height:88vh;overflow-y:auto}
+#exilio-management-dialog section{border-top:1px solid #70402f;padding:12px 0;display:grid;gap:8px}
+#exilio-management-dialog h3{margin:0;color:#f0c1a7;font:800 15px Arial,sans-serif}
+#exilio-management-dialog p,#exilio-use-info,#exilio-use-status{margin:0;font-size:12px;color:#d7b9aa;line-height:1.45}
+#exilio-management-dialog button,#exilio-use-ability{min-height:38px;padding:8px 10px;border:1px solid #a95d40;background:#432219;color:#ffe5d4;border-radius:4px;cursor:pointer;font-weight:700}
+#exilio-management-dialog button:disabled,#exilio-use-ability:disabled{opacity:.5;cursor:not-allowed}
+#exilio-management-dialog :is(input,select,textarea),#exilio-use-cost{box-sizing:border-box;width:100%;background:#160e0c;color:#ffe5d4;border:1px solid #87513b;border-radius:4px;padding:8px;font:inherit}
+#exilio-management-dialog textarea{resize:vertical}
+#exilio-management-dialog form{display:grid;gap:7px}
+.exilio-management-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.exilio-management-actions>*{flex:1 1 120px}
+.exilio-management-record{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #4e3028;padding:7px 0;font-size:12px;color:#f3d9c8;overflow-wrap:anywhere}
+.exilio-management-record small{color:#cfae9b;flex:0 0 100px}
+#exilio-history-list{max-height:220px;overflow:auto}
+#exilio-use-controls{display:grid;gap:8px;border-top:1px solid #70402f;padding-top:12px}
+#exilio-use-controls[hidden],#exilio-use-cost-label[hidden],#exilio-recovery-section[hidden],#exilio-recovery-link[hidden],#exilio-recovery-copy[hidden]{display:none!important}
+body.season-rulebook-v3 #exilio-abilities-panel .exilio-abilities-top{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+body.season-rulebook-v3 #exilio-ability-count{grid-column:1/-1}
+body.season-rulebook-v3 #exilio-abilities-panel .exilio-abilities-top button{height:auto;min-height:30px}

@@ -50,11 +50,45 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
     }
   }
   buildExilioSkillTable();
-  const initial={name:'',occupation:'Nenhum',origin:'Mundano',level:1,nex:0,attrs:{forca:0,agilidade:0,vigor:0,intelecto:0,presenca:0,potencia:0,destreza:0,constituicao:0,raciocinio:0,consciencia:0,expressao:0},skills:{},skillDomains:{},skillDomainBases:null,skillAttributes:{},skillBonuses:{},paranormalInfluence:0,exilioBackground:'',exilioAbilitiesNotes:'',exilioProgression:null,exilioResourceLedger:null,exilioPD:null,exilioShortRests:0};
+  const initial={name:'',occupation:'Nenhum',origin:'Mundano',level:1,nex:0,attrs:{forca:0,agilidade:0,vigor:0,intelecto:0,presenca:0,potencia:0,destreza:0,constituicao:0,raciocinio:0,consciencia:0,expressao:0},skills:{},skillDomains:{},skillDomainBases:null,skillAttributes:{},skillBonuses:{},paranormalInfluence:0,exilioBackground:'',exilioAbilitiesNotes:'',exilioProgression:null,exilioResourceLedger:null,exilioPD:null,exilioShortRests:0,exilioManagement:{uses:{},conditions:[],history:[],notes:''}};
   let state=JSON.parse(JSON.stringify(initial));
   let toastHandle=null;
-  const save=()=>{try{localStorage.setItem(window.SeasonContext.stateKey,JSON.stringify(state));window.dispatchEvent(new Event('season:change'));}catch(e){}};
+  let auditBaseline=null;
+  function management(){
+    const m=state.exilioManagement;
+    if(!m||typeof m!=='object'||Array.isArray(m))state.exilioManagement={uses:{},conditions:[],history:[],notes:''};
+    const result=state.exilioManagement;
+    if(!result.uses||typeof result.uses!=='object'||Array.isArray(result.uses))result.uses={};
+    if(!Array.isArray(result.conditions))result.conditions=[];
+    if(!Array.isArray(result.history))result.history=[];
+    result.history=result.history.slice(-80);
+    if(typeof result.notes!=='string')result.notes='';
+    return result;
+  }
+  function auditSnapshot(){
+    const resource={};
+    for(const id of ['life','sanity']){
+      const v=state.resources?.[id];if(v)resource[id]={current:Number(v.current),max:Number(v.max)};
+    }
+    const items=new Map((Array.isArray(state.inventory?.items)?state.inventory.items:[]).filter(i=>i?.id).map(i=>[String(i.id),{name:String(i.name||'Item').slice(0,80),quantity:Number(i.quantity)||1,location:i.location||'equipment'}]));
+    return {resource,items};
+  }
+  function logChange(message){
+    const h=management().history;h.push({at:Date.now(),message:String(message).slice(0,300)});
+    if(h.length>80)h.splice(0,h.length-80);
+  }
+  function trackChanges(){
+    const next=auditSnapshot(),prev=auditBaseline;auditBaseline=next;
+    if(!prev)return;
+    for(const [id,label] of [['life','PV'],['sanity','PM']]){
+      const a=prev.resource[id],b=next.resource[id];if(a&&b&&(a.current!==b.current||a.max!==b.max))logChange(label+': '+a.current+'/'+a.max+' → '+b.current+'/'+b.max);
+    }
+    for(const [id,item] of next.items){const old=prev.items.get(id);if(!old)logChange('Inventário: + '+item.name+' ×'+item.quantity);else if(old.quantity!==item.quantity||old.location!==item.location||old.name!==item.name)logChange('Inventário: '+item.name+' · '+old.quantity+' → '+item.quantity+(old.location!==item.location?' · mudou de compartimento':''));}
+    for(const [id,item] of prev.items)if(!next.items.has(id))logChange('Inventário: − '+item.name+' ×'+item.quantity);
+  }
+  const save=()=>{try{trackChanges();localStorage.setItem(window.SeasonContext.stateKey,JSON.stringify(state));window.dispatchEvent(new Event('season:change'));}catch(e){}};
   try{const value=localStorage.getItem(window.SeasonContext.stateKey);if(value){const loaded=JSON.parse(value);if(loaded&&loaded.attrs&&loaded.skills){state={...initial,...loaded,attrs:{...initial.attrs,...loaded.attrs}};}}}catch(e){}
+  auditBaseline=auditSnapshot();
   function display(){
     const newResources=ensureExilioCreationResources();
     const creationChanged=reconcileExilioCreationAttributes();
@@ -64,6 +98,7 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
     displayExilioArtAndAbilities();
     displayParanormalInfluence();
     displayResources();
+    if($('exilio-management-dialog').open)renderManagement();
     renderClues();
     displayCombat();
     if(typeof inventoryLocation!=='undefined')renderInventory();
@@ -311,7 +346,7 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
   function closePanel(){panel.classList.remove('open')}
   $('edit').addEventListener('click',openPanel);
   $('close-panel').addEventListener('click',closePanel);
-  $('clear').addEventListener('click',()=>{if(confirm('Reiniciar apenas os campos desta prévia visual?')){state=JSON.parse(JSON.stringify(initial));save();display();toast('Prévia reiniciada. A ficha original não foi alterada.');}});
+  $('clear').addEventListener('click',()=>{if(confirm('Reiniciar apenas os campos desta prévia visual?')){state=JSON.parse(JSON.stringify(initial));auditBaseline=null;save();display();toast('Prévia reiniciada. A ficha original não foi alterada.');}});
   $('download-preview').addEventListener('click',()=>{
     const snapshot={modelo:'Outro Lado - teste visual offline',aviso:'Isto não é exportação da ficha oficial.',...state};
     const b=new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json;charset=utf-8'});
@@ -413,8 +448,9 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
     if(!Object.prototype.hasOwnProperty.call(newAttributeNames,attributeKey))throw Error('Escolha um atributo válido.');
     const attribute=Number(state.attrs[attributeKey])||0,domain=Number(state.skillDomains?.[name])||0,bonus=Number(state.skillBonuses?.[name])||0;
     const dice=[Math.floor(random()*10)+1,Math.floor(random()*10)+1];
-    const total=dice[0]+dice[1]+attribute+domain+bonus;
-    const detail='2d10 ['+dice.join(', ')+'] + '+exilioAttributeLabels[attributeKey]+' ('+attribute+') + Domínio '+domain+(bonus?' + bônus '+bonus:'')+' = '+total;
+    const condition=conditionModifier(name);
+    const total=dice[0]+dice[1]+attribute+domain+bonus+condition;
+    const detail='2d10 ['+dice.join(', ')+'] + '+exilioAttributeLabels[attributeKey]+' ('+attribute+') + Domínio '+domain+(bonus?' + bônus '+bonus:'')+(condition?' + condições ('+condition+')':'')+' = '+total;
     return {dice,kept:dice,value:total,lowest:false,detail};
   }
   $('skill-training').addEventListener('change',saveSkillSettings);
@@ -559,6 +595,146 @@ window.dispatchEvent(new CustomEvent('season:roll',{detail:{pool,label,name}}));
     for(const items of Object.values(book.choices))for(const x of items)entries.push({...x,klass});
     return entries.sort((a,b)=>a.ip-b.ip||a.name.localeCompare(b.name,'pt-BR'));
   }
+
+  // Explicit, reviewed costs from the current book text; no inference from arbitrary prose.
+  // Additional/conditional costs are confirmed by the player with the master.
+  const usageRules={
+    'Instinto de Combate':[1,'PM','rodada'],'Adaptação Instintiva':[0,'PM','rodada'],'Determinação Inabalável':[3,'PM','cena'],'Domínio Absoluto':[5,'PM','cena'],
+    'Dividir o Fardo':[2,'PM','rodada'],'Última Barreira':[4,'PM','cena'],'Domínio de Espaço':[0,'PM','manual'],'Golpe Desestabilizador':[2,'PM','manual'],'Cerco Implacável':[4,'PM','cena'],
+    'Movimento Contínuo':[0,'PM','turno'],'Mudança de Trajetória':[2,'PM','turno'],'Investida Fantasma':[4,'PM','cena'],'Amparo Firme':[2,'PM','rodada'],'Arrancada Decisiva':[2,'PM','manual'],
+    'Leitura de Cena':[1,'PD','manual'],'Conexão de Pistas':[2,'PD','manual'],'Antecipação':[1,'PD','manual'],'Raciocínio Adaptativo':[1,'PD','cena'],
+    'Hipótese Confirmada':[2,'PD','cena'],'Consciência Analítica':[3,'PD','cena'],'Reconstrução de Cena':[1,'PD','manual'],'Vestígios Ocultos':[1,'PD','manual'],
+    'Reconstrução Definitiva':[3,'PD','cena'],'Plano de Contingência':[1,'PD','manual'],'Análise de Vulnerabilidade':[2,'PD','manual'],'Estratégia Magistral':[3,'PD','manual'],
+    'Leitura Comportamental':[1,'PD','manual'],'Padrão Previsível':[2,'PD','cena'],'Perfil Psicológico':[3,'PD','manual'],'Olhar Minucioso':[1,'PD','manual'],
+    'Olhar Revelador':[1,'PD','cena'],'Associação Brilhante':[0,'PD','cena'],'Síntese Analítica':[0,'PD','cena'],'Antevisão Tática':[1,'PD','cena'],
+    'Economia':[0,'PM','cena'],'Consciência Resiliente':[2,'PM','cena'],'Consciência em Ressonância':[6,'PM','cena'],
+    'Tecelagem Precisa':[2,'PM','cena'],'Trama Dupla':[2,'PM','cena'],'Trama Magistral':[4,'PM','cena'],'Estabilidade Compartilhada':[2,'PM','rodada'],
+    'Campo de Estabilidade':[4,'PM','cena'],'Bastião da Consciência':[4,'PM','cena'],'Interferência de Ressonância':[2,'PM','cena'],
+    'Fratura de Padrão':[4,'PM','cena'],'Colapso de Padrão':[4,'PM','cena'],'Sintonia Ampliada':[2,'PM','cena'],'Controle de Fluxo':[2,'PM','cena'],
+    'Sensibilidade Profunda':[2,'PM','cena'],'Convergência Ritual':[4,'PM','cena'],'Harmonia da Consciência':[2,'PM','cena'],'Leitura da Ruptura':[4,'PM','cena']
+  };
+  function usageRule(entry){
+    if(entry.legacyChoice)return null;
+    if(entry.klass==='Ocupação'){
+      const scope=/por investigação/i.test(entry.description)?'investigacao':/por confronto/i.test(entry.description)?'confronto':'cena';
+      return {cost:0,resource:'PM',scope,limit:1};
+    }
+    const raw=usageRules[entry.name];if(!raw)return null;
+    return {cost:raw[0],resource:raw[1],scope:raw[2],limit:entry.name==='Economia'&&classUnlocked(state.origin).some(x=>x.name==='Ressonância Profunda')?2:1};
+  }
+  const scopeLabel=scope=>({turno:'turno',rodada:'rodada',cena:'cena',confronto:'confronto',investigacao:'investigação',manual:'sem limite automático'}[scope]||scope);
+  function usageKey(entry){return entry.klass+':'+entry.name;}
+  function isOwned(entry){
+    if(entry.klass==='Ocupação')return occupations.some(x=>x.name===state.occupation&&x.vivenciaName===entry.name);
+    return state.origin===entry.klass&&classUnlocked(state.origin).some(x=>x.name===entry.name);
+  }
+  function usedCount(entry,rule){
+    const record=management().uses[usageKey(entry)];
+    return record?.scope===rule.scope?Math.max(0,Number(record.count)||0):0;
+  }
+  function currentCostResource(resource){return resource==='PD'?Number(state.exilioPD?.current)||0:Number(state.resources?.sanity?.current)||0;}
+  function prepareAbilityUse(entry,owned){
+    const controls=$('exilio-use-controls'),cost=$('exilio-use-cost'),button=$('exilio-use-ability'),rule=owned&&isOwned(entry)?usageRule(entry):null;
+    controls.hidden=!rule;button.onclick=null;
+    if(!rule)return;
+    const used=usedCount(entry,rule),limited=rule.scope!=='manual';
+    $('exilio-use-info').textContent=(rule.cost?rule.cost+' '+rule.resource+' de custo base/adicional':'Sem custo base')+' · '+(limited?used+'/'+rule.limit+' por '+scopeLabel(rule.scope):'Uso registrado sem limite automático');
+    $('exilio-use-cost-label').hidden=rule.cost===0;
+    cost.value=String(rule.cost);
+    const refresh=()=>{
+      const n=Number(cost.value);
+      button.disabled=(limited&&usedCount(entry,rule)>=rule.limit)||!Number.isInteger(n)||n<0||n>999||n>currentCostResource(rule.resource);
+      $('exilio-use-status').textContent=limited&&usedCount(entry,rule)>=rule.limit?'Limite atingido. Avance o período no gerenciamento.':n>currentCostResource(rule.resource)?rule.resource+' insuficientes.':'Confirme as condições e eventuais descontos com o mestre. Efeitos narrativos são resolvidos na mesa.';
+    };
+    cost.oninput=refresh;refresh();
+    button.onclick=()=>{
+      const n=Number(cost.value);
+      if(!isOwned(entry)||!Number.isInteger(n)||n<0||n>999||n>currentCostResource(rule.resource)||(limited&&usedCount(entry,rule)>=rule.limit)){refresh();return;}
+      if(rule.cost===0&&n!==0)return;
+      if(!confirm('Registrar '+entry.name+(n?' e gastar '+n+' '+rule.resource:'')+'? Confirme que as condições da habilidade foram atendidas.'))return;
+      if(rule.resource==='PD'){state.exilioPD.current-=n;}else state.resources.sanity.current-=n;
+      management().uses[usageKey(entry)]={scope:rule.scope,count:usedCount(entry,rule)+1};
+      logChange('Habilidade: '+entry.name+(n?' · −'+n+' '+rule.resource:''));
+      display();save();prepareAbilityUse(entry,true);toast(entry.name+' registrada.');
+    };
+  }
+  function conditionModifier(name){
+    return management().conditions.filter(c=>c&&(c.skill==='*'||c.skill===name)).reduce((sum,c)=>sum+Math.max(-20,Math.min(20,Number(c.modifier)||0)),0);
+  }
+  function advancePeriod(scope){
+    if(!confirm('Iniciar novo '+scopeLabel(scope)+'? Os usos e condições do período serão atualizados.'))return;
+    const reset={turno:['turno'],rodada:['turno','rodada'],cena:['turno','rodada','cena'],confronto:['turno','rodada','confronto'],investigacao:['investigacao']}[scope]||[];
+    const m=management();
+    for(const key of Object.keys(m.uses))if(reset.includes(m.uses[key]?.scope))delete m.uses[key];
+    m.conditions=m.conditions.filter(c=>{
+      if(reset.includes(c.scope)){c.remaining=Math.max(0,(Number(c.remaining)||1)-1);if(!c.remaining){logChange('Condição encerrada: '+c.name);return false;}}
+      return true;
+    });
+    if(scope==='cena'&&state.origin==='Analista')state.exilioPD={current:ipLevel()>=6?3:2};
+    logChange('Novo período: '+scopeLabel(scope));display();save();renderManagement();
+  }
+  function renderManagement(){
+    const m=management(),life=state.resources?.life,pm=state.resources?.sanity,short=Math.max(0,Number(state.exilioShortRests)||0);
+    $('exilio-management-resources').textContent='PV '+(life?.current??0)+'/'+(life?.max??0)+' · PM '+(pm?.current??0)+'/'+(pm?.max??0)+' · Recuperações curtas '+short+'/2';
+    $('exilio-manage-rest-short').disabled=short>=2;
+    $('exilio-management-usage').textContent=Object.entries(m.uses).filter(([,v])=>v?.scope!=='manual').map(([k,v])=>k.slice(k.indexOf(':')+1)+': '+v.count+' ('+scopeLabel(v.scope)+')').join(' · ')||'Nenhum uso limitado registrado.';
+    $('exilio-automatic-condition').textContent=pm?.current===0?'Automática: Colapso Mental (PM zerados).':pm&&pm.current*4<=pm.max?'Automática: Perturbado (PM ≤ 25%).':'Nenhuma condição mental automática.';
+    const list=$('exilio-conditions-list');list.replaceChildren();
+    for(const condition of m.conditions){
+      const row=document.createElement('div');row.className='exilio-management-record';
+      const label=document.createElement('span');label.textContent=condition.name+(condition.skill?' · '+(condition.skill==='*'?'Todas as perícias':displaySkillName(condition.skill))+' '+(condition.modifier>=0?'+':'')+condition.modifier:'')+(condition.scope!=='manual'?' · '+condition.remaining+' '+scopeLabel(condition.scope):' · até remover');
+      const remove=document.createElement('button');remove.type='button';remove.textContent='Remover';remove.onclick=()=>{m.conditions=m.conditions.filter(x=>x.id!==condition.id);logChange('Condição removida: '+condition.name);save();renderManagement();};
+      row.append(label,remove);list.append(row);
+    }
+    if(!m.conditions.length)list.textContent='Nenhuma condição manual.';
+    const history=$('exilio-history-list');history.replaceChildren();
+    for(const item of [...m.history].reverse()){
+      const row=document.createElement('div');row.className='exilio-management-record';
+      const time=document.createElement('small');time.textContent=new Date(item.at).toLocaleString('pt-BR');
+      const message=document.createElement('span');message.textContent=item.message;row.append(time,message);history.append(row);
+    }
+    if(!m.history.length)history.textContent='Ainda não há alterações registradas.';
+  }
+  function openManagement(){
+    $('exilio-personal-notes').value=management().notes;
+    $('exilio-recovery-section').hidden=Boolean(window.SeasonContext.solo||window.SeasonContext.view);
+    renderManagement();$('exilio-management-dialog').showModal();
+  }
+  $('exilio-management-open').onclick=openManagement;
+  $('exilio-management-close').onclick=()=>$('exilio-management-dialog').close();
+  $('exilio-management-dialog').addEventListener('close',()=>{$('exilio-recovery-link').value='';$('exilio-recovery-link').hidden=true;$('exilio-recovery-copy').hidden=true;$('exilio-recovery-status').textContent='';});
+  $('exilio-notes-save').onclick=()=>{management().notes=$('exilio-personal-notes').value.slice(0,12000);save();toast('Anotações salvas.');};
+  $('exilio-advance-direct').onclick=()=>{renderProgressChoices();$('exilio-progress-dialog').showModal();};
+  for(const button of document.querySelectorAll('[data-exilio-advance]'))button.onclick=()=>advancePeriod(button.dataset.exilioAdvance);
+  for(const name of skillNames){const opt=document.createElement('option');opt.value=name;opt.textContent=displaySkillName(name);$('exilio-condition-skill').append(opt);}
+  $('exilio-condition-form').onsubmit=event=>{
+    event.preventDefault();
+    const name=$('exilio-condition-name').value.trim().slice(0,80),skill=$('exilio-condition-skill').value,modifier=Number($('exilio-condition-modifier').value),scope=$('exilio-condition-scope').value,remaining=Number($('exilio-condition-duration').value);
+    if(!name||!Number.isInteger(modifier)||Math.abs(modifier)>20||!Number.isInteger(remaining)||remaining<1||remaining>99||management().conditions.length>=30)return;
+    if(skill!==''&&skill!=='*'&&!skillNames.includes(skill))return;
+    management().conditions.push({id:crypto.randomUUID(),name,skill,modifier:skill?modifier:0,scope,remaining});
+    logChange('Condição aplicada: '+name);save();$('exilio-condition-name').value='';renderManagement();
+  };
+  $('exilio-manage-rest-short').onclick=()=>{applyExilioRest(false);renderManagement();};
+  $('exilio-manage-rest-long').onclick=()=>{applyExilioRest(true);renderManagement();};
+  $('exilio-recovery-generate').onclick=async()=>{
+    if(window.SeasonContext.solo||window.SeasonContext.view)return;
+    const btn=$('exilio-recovery-generate'),status=$('exilio-recovery-status');
+    if(!confirm('Gerar um novo link privado? O link de recuperação anterior deixará de funcionar.'))return;
+    btn.disabled=true;$('exilio-recovery-link').hidden=true;$('exilio-recovery-link').value='';$('exilio-recovery-copy').hidden=true;
+    try{
+      const {table,user}=window.SeasonContext;
+      const result=await OLNative.createPlayerRecovery(OLFirebase.seasonScopedTable(table,'temporada'));
+      if(!/^[a-f0-9]{96}$/.test(result.key||'')||result.code!==user.code)throw Error('Resposta de recuperação inválida.');
+      const url=new URL('./index.html',location.href);url.search='';url.hash='';
+      url.searchParams.set('mesa',table);url.searchParams.set('convite','1');url.searchParams.set('temporada','2');
+      url.hash=new URLSearchParams({codigo:result.code,chave:result.key}).toString();
+      if(!$('exilio-management-dialog').open)return;
+      $('exilio-recovery-link').value=url.href;$('exilio-recovery-link').hidden=false;$('exilio-recovery-copy').hidden=false;status.textContent='Link privado pronto. Guarde-o em local seguro.';
+    }catch(error){status.textContent='Não foi possível gerar o link: '+error.message;}
+    finally{btn.disabled=false;}
+  };
+  $('exilio-recovery-copy').onclick=async()=>{const input=$('exilio-recovery-link');try{await navigator.clipboard.writeText(input.value);$('exilio-recovery-status').textContent='Link copiado.';}catch(_){input.focus();input.select();$('exilio-recovery-status').textContent='Copie o link selecionado manualmente.';}};
   function showAbility(entry,owned){
     const isPosture=entry.kind==='posture-choice';
     const mayChoose=isPosture&&owned&&state.origin==='Vanguarda'&&ipLevel()>=1;
@@ -604,6 +780,7 @@ window.dispatchEvent(new CustomEvent('season:roll',{detail:{pool,label,name}}));
       ?(mayChoose?'Postura ativa: '+selectedPosture+'. Clique em outra opção para alternar. A ficha salva a escolha.':'Prévia de Posturas. Escolha Vanguarda no IP 1 para habilitar a troca.')
       :entry.legacyChoice?'Escolha personalizada do personagem.'
       :owned?'Habilidade adquirida.':'Prévia. Para adquirir, avance IP e faça as escolhas necessárias.';
+    prepareAbilityUse(entry,owned);
     const dialog=$('exilio-detail-dialog');
     if(!dialog.open)dialog.showModal();
   }
@@ -655,6 +832,8 @@ window.dispatchEvent(new CustomEvent('season:roll',{detail:{pool,label,name}}));
       list.append(empty);
     }
     $('exilio-progress-open').classList.toggle('has-pending',pending>0);
+    $('exilio-advance-direct').textContent=pending?'EVOLUÇÃO · '+pending+' PENDENTE(S)':'EVOLUÇÃO';
+    $('exilio-advance-direct').classList.toggle('has-pending',pending>0);
   }
   function renderAbilityCatalog(){
     const klass=$('exilio-catalog-class').value,items=allClassAbilities(klass);
@@ -1047,6 +1226,7 @@ function appendWeaponAmmo(card,a){const spec=weaponAmmoSpec(a);if(!spec)return;c
     life.current=Math.min(life.max,(Number(life.current)||0)+Math.max(0,pv));
     mental.current=Math.min(mental.max,(Number(mental.current)||0)+Math.max(0,pm));
     state.exilioShortRests=long?0:shortCount+1;
+    logChange(long?'Recuperação longa':'Recuperação curta');
     display();save();hideTools();
     toast((long?'Recuperação longa':'Recuperação curta')+': +'+pv+' PV / +'+pm+' PM (limitados pelos máximos).');
   }
@@ -1228,7 +1408,7 @@ function appendWeaponAmmo(card,a){const spec=weaponAmmoSpec(a);if(!spec)return;c
     inv.equipped[slot]=id;
   }
   function inventoryRemove(id){const inv=inventoryState();inv.items=inv.items.filter(i=>i.id!==id);for(const key of Object.keys(inv.equipped))if(inv.equipped[key]===id)inv.equipped[key]=null;}
-  function inventoryPersist(){try{localStorage.setItem(window.SeasonContext.stateKey,JSON.stringify(state));window.dispatchEvent(new Event('season:change'));return true;}catch(e){$('inventory-error').textContent='O navegador não conseguiu salvar. Remova imagens grandes ou exporte a ficha em Ajustes.';toast('Não foi possível salvar o inventário no navegador.');return false;}}
+  function inventoryPersist(){try{trackChanges();localStorage.setItem(window.SeasonContext.stateKey,JSON.stringify(state));window.dispatchEvent(new Event('season:change'));return true;}catch(e){$('inventory-error').textContent='O navegador não conseguiu salvar. Remova imagens grandes ou exporte a ficha em Ajustes.';toast('Não foi possível salvar o inventário no navegador.');return false;}}
   function inventoryIcon(item){return {weapon:'⚔',armor:'⬡',gear:'◇',important:'★',backpack:'▣'}[item.type]||'◇';}
   function inventoryPaintSlot(button,item,emptyLabel){
     button.replaceChildren();button.classList.toggle('filled',Boolean(item));
@@ -1455,7 +1635,7 @@ $('clue-stage').addEventListener('dblclick',()=>{resetClueView();});
 function pendingSkillEdge(name){const value=state.nextSkillDice?.[name];return value===1?1:value===-1?-1:0;}
 function updateSkillEdgeBadge(el){let badge=el.querySelector('.skill-edge-badge');const edge=pendingSkillEdge(el.dataset.skill);if(!badge){badge=document.createElement('span');badge.className='skill-edge-badge';el.append(badge);}badge.hidden=!edge;badge.textContent=edge>0?'+1 · maior':'+1 · menor';badge.title=(edge>0?'Vantagem: +1 dado, usar o maior.':'Desvantagem: +1 dado, usar o menor.')+' Somente na próxima rolagem.';}
 function refreshSkillEdgeBadges(){document.querySelectorAll('[data-skill]').forEach(updateSkillEdgeBadge);}
-function rollPendingSkill(name,attribute,random=Math.random){const pool=rollSkillPool(attribute,random);if(state.nextSkillDice?.[name]){delete state.nextSkillDice[name];save();refreshSkillEdgeBadges();}return pool;}
+function rollPendingSkill(name,attribute,random=Math.random){const pool=rollSkillPool(attribute+conditionModifier(name),random);if(state.nextSkillDice?.[name]){delete state.nextSkillDice[name];save();refreshSkillEdgeBadges();}return pool;}
 let choosingSkillEdge=0;
 function chooseSkillEdge(edge){choosingSkillEdge=choosingSkillEdge===edge?0:edge;updateSkillEdgeSelection();}
 function updateSkillEdgeSelection(){const active=choosingSkillEdge!==0;$('skill-advantage').setAttribute('aria-pressed',String(choosingSkillEdge===1));$('skill-disadvantage').setAttribute('aria-pressed',String(choosingSkillEdge===-1));$('sheet-skills-grid').classList.toggle('choosing-edge',active);$('skill-edge-status').textContent=active?'Clique na perícia para aplicar '+(choosingSkillEdge>0?'vantagem':'desvantagem')+'. Esc cancela.':'';}
@@ -1522,7 +1702,7 @@ add.onclick=()=>{
    state.resources.sanity.current=current-ritual.costPM-modulationPM;
    save();display();
    if(ritual.resistance!=='—'){
-     const pool=rollSkillPool((Number(state.attrs.consciencia)||0)+(Number(state.skillDomains?.['ANOMALIAS'])||0));
+     const pool=rollSkillPool((Number(state.attrs.consciencia)||0)+(Number(state.skillDomains?.['ANOMALIAS'])||0)+conditionModifier('ANOMALIAS'));
      pool.detail+=' · Teste de conjuração contra a resistência do alvo.'+(modulationName?' Modulação: '+modulationName+' ('+modulationPM+' PM).':'');
      if(pool.kept?.length===2&&pool.kept[0]===pool.kept[1]){
        const equal=pool.kept[0];
@@ -1551,7 +1731,7 @@ renderRituals();
 
   window.SeasonSheet={
     getState:()=>JSON.parse(JSON.stringify(state)),
-    applyState(next){if(!next||typeof next!=='object'||!next.attrs||!next.skills)throw Error('Ficha da temporada inválida.');state={...JSON.parse(JSON.stringify(initial)),...next};display();save();},
+    applyState(next){if(!next||typeof next!=='object'||!next.attrs||!next.skills)throw Error('Ficha da temporada inválida.');state={...JSON.parse(JSON.stringify(initial)),...next};auditBaseline=auditSnapshot();display();save();},
     project(){
       const inv=inventoryState(),weapon=equippedWeaponAttack(),ammo=weapon&&weaponAmmoSpec(weapon);
       const inventory=inv.items.map(item=>{const c=itemCatalog.find(c=>c.id===String(item.image||'').replace(/^catalog:/,''))||itemCatalog.find(c=>c.name===item.name);return {id:item.id,n:item.name,w:inventoryItemWeight(item),d:item.description||'',eq:Object.values(inv.equipped).includes(item.id),type:item.type==='weapon'?'arma':c?.category==='Munições'?'municao':'comum',img:inventoryArtworkSource(item),dmg:c?.dmg||'',crit:c?.crit||'20/x2',skill:displaySkillTerms(c?.skill||'Confronto'),ammo:c?.ammo||'',capacity:c?.capacity||0,currentShots:state.combat?.ammunition?.['equipped:'+item.id]??c?.capacity??0};});

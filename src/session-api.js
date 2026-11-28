@@ -113,6 +113,20 @@ export async function handleSessionRequest(request, ctx, env) {
   let data;
   try { data = JSON.parse(raw); } catch { return response({ error: 'invalid_json' }, 400); }
 
+  // A current player may create a separate private recovery credential. It
+  // does not replace the owner's hash or invalidate their current devices.
+  if(data?.action==='create-player-recovery'){
+    const session=await currentSession(request,ctx,env);
+    if(session?.role!=='player'||session.edition!=='temporada')return response({error:'player_session_required'},403);
+    const key=randomHex(48),hash=await digest(key),root='sheet:temporada:'+session.code;
+    const ok=await ctx.storage.transaction(async storage=>{
+      const owner=await storage.get(root+':owner-sha256');
+      if(!owner||!fixedEqual(owner,session.credentialHash))return false;
+      await storage.put(root+':recovery',{hash,ownerHash:owner});
+      return true;
+    });
+    return ok?response({ok:true,code:session.code,key}):response({error:'invalid_credentials'},401);
+  }
   // The shared link can provision a fresh identity, but cannot select an existing code.
   if(data?.action==='join-table'){
     const invite=String(data.invite||'');
@@ -156,6 +170,7 @@ export async function handleSessionRequest(request, ctx, env) {
   let edition = data && data.edition === 'temporada' ? 'temporada' : 'classic';
   let code = '';
   let credentialHash = '';
+  let recovered=false;
   let accountTokenHash='',accountExpiresAt=Date.now()+SESSION_TTL_MS;
   const useAccount=data?.useAccount===true;
   // The registry checks username/password internally; no password is
@@ -204,8 +219,11 @@ export async function handleSessionRequest(request, ctx, env) {
         return response({ error: 'invalid_credentials' }, 401);
       }
       credentialHash = await digest(key);
-      if (!ownerHash || !fixedEqual(ownerHash, credentialHash)) {
-        return response({ error: 'invalid_credentials' }, 401);
+      if(!ownerHash)return response({error:'invalid_credentials'},401);
+      if(!fixedEqual(ownerHash,credentialHash)){
+        const recovery=await ctx.storage.get('sheet:'+edition+':'+code+':recovery');
+        if(!recovery||!fixedEqual(recovery.ownerHash,ownerHash)||!fixedEqual(recovery.hash,credentialHash))return response({error:'invalid_credentials'},401);
+        recovered=true;credentialHash=ownerHash;
       }
     }
   } else {
@@ -213,8 +231,8 @@ export async function handleSessionRequest(request, ctx, env) {
   }
   // A valid invitation, or a verified legacy player explicitly saving this device,
   // grants a persistent per-room session, never a master session or a reusable key.
-  const invited=role==='player'&&!useAccount&&typeof data.username!=='string';
-  const remembered=role==='player'&&(invited||(useAccount&&data.rememberPlayer===true));
+  const invited=role==='player'&&!useAccount&&typeof data.username!=='string'&&!recovered;
+  const remembered=role==='player'&&(invited||recovered||(useAccount&&data.rememberPlayer===true));
   const ttl=remembered?PLAYER_DEVICE_TTL_MS:SESSION_TTL_MS;
   if(remembered){accountTokenHash='';accountExpiresAt=Date.now()+ttl;}
   const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), byte =>
