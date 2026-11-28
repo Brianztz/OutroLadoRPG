@@ -838,19 +838,6 @@ body.season-rulebook-v3 #exilio-abilities-panel .exilio-ability-notes summary{
 .exilio-ability-modal :is(button,select):focus-visible,.exilio-ability-card:focus-visible{outline:2px solid #ffe2b1;outline-offset:2px}
 @media(max-width:520px){.exilio-ability-modal #exilio-catalog-list{grid-template-columns:minmax(0,1fr)}}
 
-/* Separar os cards de Ocupação e Classe em duas abas; ferramentas dentro da aba Classe. */
-body.season-rulebook-v3 #exilio-abilities-panel .exilio-abilities-top [role="tab"]{
-  border:1px solid #703a2c!important;
-  background:#261410!important;
-  color:#d7b6a9!important;
-  cursor:pointer;
-}
-body.season-rulebook-v3 #exilio-abilities-panel .exilio-abilities-top [role="tab"][aria-selected="true"]{
-  background:#7d3322!important;
-  border-color:#e29c73!important;
-  color:#fff6eb!important;
-  box-shadow:inset 0 -2px 0 #ffb38a;
-}
 body.season-rulebook-v3 #exilio-abilities-panel .exilio-ability-tools{
   display:flex;gap:5px;align-items:center;
 }
@@ -869,7 +856,6 @@ body.season-rulebook-v3 #exilio-abilities-panel .exilio-ability-tools button:hov
 body.season-rulebook-v3 #exilio-abilities-panel .exilio-ability-tools button.has-pending{
   border-color:#f3bb85;color:#ffdfb4;
 }
-body.season-rulebook-v3 #exilio-abilities-panel .exilio-abilities-top [role="tab"]:focus-visible,
 body.season-rulebook-v3 #exilio-abilities-panel .exilio-ability-tools button:focus-visible{
   outline:2px solid #ffd7a3;outline-offset:2px;
 }
@@ -1366,17 +1352,18 @@ body.season-rulebook-v3 #sheet-skills-grid.exilio-skill-tiles .sheet-skill-detai
   outline:2px solid #f5bd90!important;
   outline-offset:-2px!important;
 }
-/* A habilidade é representada apenas pelo nome; o modal guarda a descrição completa. */
+/* Lista única: nome e origem discretos; o modal guarda a descrição completa. */
 body.season-rulebook-v3 #exilio-abilities-panel .exilio-ability-card.exilio-name-only{
   box-sizing:border-box!important;
   display:flex!important;
   flex-direction:row!important;
   align-items:center!important;
-  justify-content:center!important;
+  justify-content:space-between!important;
+  gap:8px!important;
   min-height:44px!important;
   width:100%!important;
   padding:9px 11px!important;
-  text-align:center!important;
+  text-align:left!important;
   background:linear-gradient(115deg,#3d2118,#150d0c)!important;
   border:1px solid #944933!important;
   border-left:3px solid #c86343!important;
@@ -1385,6 +1372,10 @@ body.season-rulebook-v3 #exilio-abilities-panel .exilio-ability-card.exilio-name
 body.season-rulebook-v3 #exilio-abilities-panel .exilio-ability-card.exilio-name-only > strong{
   color:#ffe5d4!important;
   font:800 13px/1.35 Arial,sans-serif!important;
+  min-width:0;overflow-wrap:anywhere;
+}
+#exilio-abilities-cards .exilio-ability-source{
+  flex:none;white-space:nowrap;color:#d9b2a0;font:700 9px/1.25 Arial,sans-serif;letter-spacing:.04em;
 }
 body.season-rulebook-v3 #exilio-abilities-panel .exilio-ability-card.exilio-name-only:hover{
   background:#623022!important;
