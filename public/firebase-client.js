@@ -141,6 +141,10 @@
       body: JSON.stringify({ codes, type, payload, deliveryId })
     });
   }
+  async function readMasterPlanner(table){return api(query(table,'master-planner','temporada'));}
+  async function writeMasterPlanner(table,revision,data){return api(query(table,'master-planner','temporada'),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision,data})});}
+  async function readTableStage(table,revision){return api(query(table,'table-stage','temporada')+(revision===undefined?'':'&revision='+encodeURIComponent(revision)));}
+  async function writeTableStage(table,revision,data){return api(query(table,'table-stage','temporada'),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision,data})});}
   async function readClues(table) {
     return api(query(table, 'clues'));
   }
@@ -155,7 +159,7 @@
     grantCharacterContent,
     lookupAccount, registerMasterAccount, createMasterTable, changeMasterCredentials, signInAccount, registerPlayerAccount,
     getAccountSession, logoutAccount, joinPlayerAccount,
-    getTableInvite, joinTableInvite, createPlayerRecovery, provisionPlayer, listPlayers, readCharacter, writeCharacter, readClues, writeClues
+    getTableInvite, joinTableInvite, createPlayerRecovery, provisionPlayer, listPlayers, readCharacter, writeCharacter, readClues, writeClues, readMasterPlanner, writeMasterPlanner, readTableStage, writeTableStage
   });
 })(window);
 

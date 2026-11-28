@@ -1820,7 +1820,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ritualDetailOpen&&!
 
 renderRituals();
 
-  window.SeasonSheet={
+  function resetMasterScene(sceneId){
+    if(typeof sceneId!=='string'||!sceneId||management().lastScene===sceneId)return false;
+    const m=management();m.lastScene=sceneId;
+    for(const key of Object.keys(m.uses))if(m.uses[key]?.scope==='cena')delete m.uses[key];
+    logChange('Nova cena iniciada pelo mestre');save();display();return true;
+  }
+  window.SeasonSheet={resetMasterScene,
     getState:()=>JSON.parse(JSON.stringify(state)),
     applyState(next){if(!next||typeof next!=='object'||!next.attrs||!next.skills)throw Error('Ficha da temporada inválida.');state={...JSON.parse(JSON.stringify(initial)),...next};auditBaseline=auditSnapshot();display();save();},
     project(){

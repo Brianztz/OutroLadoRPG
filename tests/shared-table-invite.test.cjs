@@ -108,3 +108,28 @@ test('private recovery belongs only to its authenticated character and rotates i
  await h.store('T2_A','player-access','POST',null,'',true,'&renew=1&codigo='+a.code);
  assert.equal((await h.room('T2_A',{role:'player',edition:'temporada',code:a.code,key:replacement.key})).status,401);
 });
+
+test('master notebook is private, stage is authorized and separately scoped; revision conflicts preserve data',async()=>{
+ const h=await harness(),master=true;
+ const initial=await (await h.store('T2_A','master-planner','GET',null,'',master)).json();
+ assert.equal(initial.revision,'');
+ const privateData={sessions:[{id:'session1',title:'Sessão 1',detail:'Segredo do mestre'}],mysteries:[],npcs:[]};
+ const saved=await h.store('T2_A','master-planner','PUT',{revision:'',data:privateData},'',master);
+ assert.equal(saved.status,200);
+ assert.equal((await h.store('T2_A','master-planner','PUT',{revision:'',data:privateData},'',master)).status,409);
+ const key=(await (await h.store('T2_A','table-invite','POST',null,'',master)).json()).invite;
+ const joined=await h.room('T2_A',{action:'join-table',invite:key});
+ const player=cookie(joined);
+ assert.equal((await h.store('T2_A','master-planner','GET',null,player)).status,403);
+ assert.equal((await h.store('T2_A','table-stage','GET')).status,403);
+ const presentation={scene:{id:'scene-123',title:'Cabana'},presentation:{id:'present-123',title:'Documento',text:'Pista pública',image:'',private:'segredo'}};
+ assert.equal((await h.store('T2_A','table-stage','PUT',{revision:'',data:presentation},player)).status,403);
+ const published=await (await h.store('T2_A','table-stage','PUT',{revision:'',data:presentation},'',master)).json();
+ const view=await (await h.store('T2_A','table-stage','GET',null,player)).json();
+ assert.equal(view.data.presentation.text,'Pista pública');
+ assert(!JSON.stringify(view).includes('segredo'));
+ assert.equal((await h.store('T2_B','table-stage','GET',null,player)).status,403);
+ assert.equal((await (await h.store('T2_B','master-planner','GET',null,'',master)).json()).data.sessions.length,0);
+ assert.equal((await (await h.store('T2_A','table-stage','GET',null,player,false,'&revision='+published.revision)).json()).unchanged,true);
+ assert.equal((await h.store('T2_A','table-stage','PUT',{revision:published.revision,data:{scene:null,presentation:{...presentation.presentation,image:'javascript:alert(1)'}}},'',master)).status,400);
+});
