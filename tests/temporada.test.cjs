@@ -273,3 +273,49 @@ test('vivência e habilidades de classe aparecem juntas na mesma lista, inclusiv
   assert.equal(app.errors.length,0);
  }finally{app.dom.window.close();}
 });
+
+test('gerenciamento registra habilidade adquirida, custo e limite e conserva regras de recuperação',async()=>{
+ const app=await setup({solo:true});try{
+  const {w}=app,d=w.document,api=w.SeasonSheet,el=id=>d.getElementById(id);
+  api.applyState({...api.getState(),occupation:'Acadêmico',origin:'Vanguarda',paranormalInfluence:3,resources:{life:{current:10,max:40},sanity:{current:10,max:40}},exilioResourceLedger:{life:15,sanity:9,ip:3,klass:'Vanguarda'}});
+  const card=name=>[...el('exilio-abilities-cards').querySelectorAll('button')].find(b=>b.querySelector('strong')?.textContent===name);
+  card('Instinto de Combate').click();
+  assert.equal(el('exilio-use-controls').hidden,false);
+  assert.equal(el('exilio-use-cost').value,'1');
+  const before=api.getState().resources.sanity.current;
+  el('exilio-use-ability').click();
+  assert.equal(api.getState().resources.sanity.current,before-1);
+  assert(el('exilio-use-ability').disabled);
+  el('exilio-use-ability').click();
+  assert.equal(api.getState().resources.sanity.current,before-1);
+  el('exilio-detail-dialog').close();
+  el('exilio-management-open').click();
+  d.querySelector('[data-exilio-advance="rodada"]').click();
+  el('exilio-management-dialog').close();
+  card('Instinto de Combate').click();
+  assert.equal(el('exilio-use-ability').disabled,false);
+  el('exilio-use-cost').value='999';el('exilio-use-cost').dispatchEvent(new w.Event('input'));
+  assert(el('exilio-use-ability').disabled);
+  el('exilio-detail-dialog').close();
+  card('Pesquisa Metódica').click();el('exilio-use-ability').click();assert(el('exilio-use-ability').disabled);
+  el('exilio-detail-dialog').close();
+  el('exilio-management-open').click();
+  assert(el('exilio-recovery-section').hidden);
+  el('exilio-personal-notes').value='Minha teoria';el('exilio-notes-save').click();
+  assert.equal(api.getState().exilioManagement.notes,'Minha teoria');
+  el('exilio-condition-name').value='Ferimento';el('exilio-condition-skill').value='CONFRONTO';el('exilio-condition-modifier').value='-2';el('exilio-condition-scope').value='rodada';el('exilio-condition-duration').value='1';
+  el('exilio-condition-form').dispatchEvent(new w.Event('submit',{cancelable:true}));
+  assert.equal(api.getState().exilioManagement.conditions.length,1);
+  d.querySelector('[data-exilio-advance="rodada"]').click();
+  assert.equal(api.getState().exilioManagement.conditions.length,0);
+  el('exilio-manage-rest-short').click();el('exilio-manage-rest-short').click();
+  assert.equal(api.getState().exilioShortRests,2);assert(el('exilio-manage-rest-short').disabled);
+  el('exilio-manage-rest-long').click();assert.equal(api.getState().exilioShortRests,0);
+  assert(api.getState().exilioManagement.history.some(x=>x.message.includes('Instinto de Combate')));
+  assert(api.getState().exilioManagement.history.some(x=>x.message.startsWith('PM:')));
+  assert(api.getState().exilioManagement.history.some(x=>x.message.includes('Recuperação longa')));
+  el('exilio-management-dialog').close();
+  el('exilio-advance-direct').click();assert(el('exilio-progress-dialog').open);
+  assert.equal(app.errors.length,0);
+ }finally{app.dom.window.close();}
+});
