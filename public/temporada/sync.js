@@ -297,7 +297,7 @@ window.startSeasonSync=async function startSeasonSync(){
   await initialize();
   // Only connected players consume the explicitly published stage. No master
   // notebook data is requested. A persisted scene id makes resets idempotent.
-  if(!view&&typeof OLNative.readTableStage==='function'){
+  if(!view&&typeof window.OLNative?.readTableStage==='function'){
     const stageDialog=document.createElement('dialog');stageDialog.className='exilio-stage-dialog';
     const heading=document.createElement('h2'),image=document.createElement('img'),message=document.createElement('p'),close=document.createElement('button');
     image.alt='Imagem apresentada pelo mestre';close.type='button';close.textContent='FECHAR';close.onclick=()=>stageDialog.close();
@@ -311,7 +311,7 @@ window.startSeasonSync=async function startSeasonSync(){
       try{
         if(document.visibilityState!=='hidden'&&ready&&cloudReady&&!applying&&!busy){
           const result=await OLNative.readTableStage(OLFirebase.seasonScopedTable(table,'temporada'),revision);
-          if(closed)return;
+          if(closed||!cloudReady||applying||busy)return;
           if(!result.unchanged){
             const stage=result.data||{},p=stage.presentation;
             if(stage.scene?.id)api.resetMasterScene?.(stage.scene.id);

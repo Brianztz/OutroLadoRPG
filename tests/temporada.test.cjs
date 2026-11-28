@@ -378,3 +378,21 @@ test('condições oficiais são selecionadas do livro, sem campos de penalidade 
   assert.equal(app.errors.length,0);
  }finally{app.dom.window.close();}
 });
+
+test('cena iniciada pelo mestre libera somente usos por cena e é idempotente',async()=>{
+ const app=await setup({solo:true});try{
+  const api=app.w.SeasonSheet;
+  const current=api.getState();
+  api.applyState({...current,exilioManagement:{uses:{'Vanguarda:Domínio Absoluto':{scope:'cena',count:1},'Vanguarda:Instinto de Combate':{scope:'rodada',count:1}},conditions:[],history:[],notes:'Notas'}});
+  const before=api.getState().resources;
+  assert.equal(api.resetMasterScene('scene-123'),true);
+  let next=api.getState();
+  assert.equal(next.exilioManagement.uses['Vanguarda:Domínio Absoluto'],undefined);
+  assert.equal(next.exilioManagement.uses['Vanguarda:Instinto de Combate'].count,1);
+  assert.deepEqual(next.resources,before);
+  assert.equal(next.exilioManagement.notes,'Notas');
+  assert.equal(api.resetMasterScene('scene-123'),false);
+  assert.equal(api.resetMasterScene('scene-456'),true);
+  assert.equal(app.errors.length,0);
+ }finally{app.dom.window.close();}
+});

@@ -69,7 +69,7 @@ $('campaign-show').onclick=()=>{const title=$('campaign-presentation-title').val
 $('campaign-hide').onclick=()=>void updateStage({presentation:null});
 function renderRules(){const grid=$('campaign-rules-grid'),query=$('campaign-rule-search').value.toLocaleLowerCase('pt-BR');grid.replaceChildren();for(const [group,title,detail] of rules.filter(x=>x.join(' ').toLocaleLowerCase('pt-BR').includes(query))){const card=element('article',undefined,'campaign-card');card.append(element('small',group),element('h3',title),element('p',detail));grid.append(card);}if(!grid.children.length)grid.append(element('p','Nenhuma regra encontrada.','campaign-empty'));}
 $('campaign-rule-search').oninput=renderRules;
-window.MasterCampaign={open(){if(!notebook||!writing)void load();if(view==='stage')void loadStage();},rules:renderRules};
+window.MasterCampaign={open(){if(!writing)void load();if(view==='stage')void loadStage();},rules:renderRules};
 if(document.getElementById('master-tab-campaign').classList.contains('active'))window.MasterCampaign.open();
 if(document.getElementById('master-tab-rules').classList.contains('active'))renderRules();
 })();

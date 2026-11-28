@@ -226,7 +226,7 @@ export async function handleStorageRequest(request, ctx, env) {
     }
     if(request.method!=='PUT')return json({error:'method_not_allowed'},405);
     const raw=await request.text();
-    if(raw.length>110000)return json({error:'payload_too_large'},413);
+    if(new TextEncoder().encode(raw).length>110000)return json({error:'payload_too_large'},413);
     let body;try{body=JSON.parse(raw);}catch(_){return json({error:'invalid_json'},400);}
     const data=body?.data;
     if(!data||typeof data!=='object'||typeof body.revision!=='string')return json({error:'invalid_data'},400);
@@ -241,7 +241,7 @@ export async function handleStorageRequest(request, ctx, env) {
       const normalize=(entry)=>({id:String(entry?.id||'').slice(0,80),title:String(entry?.title||'').slice(0,120),detail:String(entry?.detail||'').slice(0,6000),status:String(entry?.status||'').slice(0,40),date:String(entry?.date||'').slice(0,20),location:String(entry?.location||'').slice(0,120),links:Array.isArray(entry?.links)?entry.links.filter(x=>typeof x==='string').slice(0,100).map(x=>x.slice(0,160)):[]});
       normalized=Object.fromEntries(['sessions','mysteries','npcs'].map(k=>[k,data[k].map(normalize)]));
       if(Object.values(normalized).some(entries=>entries.some(e=>!e.id||!e.title)||new Set(entries.map(e=>e.id)).size!==entries.length))return json({error:'invalid_planner'},400);
-      if(JSON.stringify(normalized).length>90000)return json({error:'payload_too_large'},413);
+      if(new TextEncoder().encode(JSON.stringify(normalized)).length>90000)return json({error:'payload_too_large'},413);
     }
     const next=await ctx.storage.transaction(async storage=>{
       const previous=await storage.get(key);
