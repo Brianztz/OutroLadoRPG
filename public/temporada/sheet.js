@@ -675,9 +675,22 @@ window.dispatchEvent(new CustomEvent('season:roll',{detail:{pool,label,name}}));
   }
   function renderManagement(){
     const m=management(),life=state.resources?.life,pm=state.resources?.sanity,short=Math.max(0,Number(state.exilioShortRests)||0);
-    $('exilio-management-resources').textContent='PV '+(life?.current??0)+'/'+(life?.max??0)+' · PM '+(pm?.current??0)+'/'+(pm?.max??0)+' · Recuperações curtas '+short+'/2';
+    $('exilio-management-character').textContent=(state.name||'Personagem sem nome')+' · '+(state.origin||'Mundano')+' · IP '+ipLevel();
+    for(const [resource,key] of [[life,'life'],[pm,'pm']]){
+      $('manage-'+key+'-value').textContent=(resource?.current??0)+' / '+(resource?.max??0);
+      $('manage-'+key+'-fill').style.width=Math.min(100,Math.max(0,100*(resource?.current||0)/Math.max(1,resource?.max||1)))+'%';
+    }
+    $('manage-rest-value').textContent=short+' / 2';
+    const conditionCount=$('manage-condition-count');conditionCount.textContent=String(m.conditions.length);conditionCount.hidden=!m.conditions.length;
     $('exilio-manage-rest-short').disabled=short>=2;
-    $('exilio-management-usage').textContent=Object.entries(m.uses).filter(([,v])=>v?.scope!=='manual').map(([k,v])=>k.slice(k.indexOf(':')+1)+': '+v.count+' ('+scopeLabel(v.scope)+')').join(' · ')||'Nenhum uso limitado registrado.';
+    const usage=$('exilio-management-usage');usage.replaceChildren();
+    for(const [key,value] of Object.entries(m.uses).filter(([,v])=>v?.scope!=='manual')){
+      const row=document.createElement('div');row.className='exilio-management-record';
+      const name=document.createElement('span');name.textContent=key.slice(key.indexOf(':')+1);
+      const meta=document.createElement('small');meta.textContent=value.count+' · '+scopeLabel(value.scope);
+      row.append(name,meta);usage.append(row);
+    }
+    if(!usage.children.length){const empty=document.createElement('p');empty.className='manage-empty';empty.textContent='Nenhum uso limitado registrado.';usage.append(empty);}
     $('exilio-automatic-condition').textContent=pm?.current===0?'Automática: Colapso Mental (PM zerados).':pm&&pm.current*4<=pm.max?'Automática: Perturbado (PM ≤ 25%).':'Nenhuma condição mental automática.';
     const list=$('exilio-conditions-list');list.replaceChildren();
     for(const condition of m.conditions){
@@ -686,24 +699,59 @@ window.dispatchEvent(new CustomEvent('season:roll',{detail:{pool,label,name}}));
       const remove=document.createElement('button');remove.type='button';remove.textContent='Remover';remove.onclick=()=>{m.conditions=m.conditions.filter(x=>x.id!==condition.id);logChange('Condição removida: '+condition.name);save();renderManagement();};
       row.append(label,remove);list.append(row);
     }
-    if(!m.conditions.length)list.textContent='Nenhuma condição manual.';
+    if(!m.conditions.length){const empty=document.createElement('p');empty.className='manage-empty';empty.textContent='Nenhuma condição manual.';list.append(empty);}
     const history=$('exilio-history-list');history.replaceChildren();
     for(const item of [...m.history].reverse()){
       const row=document.createElement('div');row.className='exilio-management-record';
       const time=document.createElement('small');time.textContent=new Date(item.at).toLocaleString('pt-BR');
       const message=document.createElement('span');message.textContent=item.message;row.append(time,message);history.append(row);
     }
-    if(!m.history.length)history.textContent='Ainda não há alterações registradas.';
+    if(!m.history.length){const empty=document.createElement('p');empty.className='manage-empty';empty.textContent='Ainda não há alterações registradas.';history.append(empty);}
+  }
+  const managementTabs=[...document.querySelectorAll('[data-manage-tab]')];
+  function selectManagementTab(id,focus=false){
+    const selected=managementTabs.find(tab=>tab.dataset.manageTab===id&&!tab.hidden);
+    if(!selected)return;
+    for(const tab of managementTabs){
+      const active=tab===selected;
+      tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;
+      $('manage-'+tab.dataset.manageTab).hidden=!active;
+    }
+    if(focus)selected.focus();
+  }
+  for(const tab of managementTabs){
+    tab.addEventListener('click',()=>selectManagementTab(tab.dataset.manageTab));
+    tab.addEventListener('keydown',event=>{
+      const tabs=managementTabs.filter(t=>!t.hidden),index=tabs.indexOf(tab);
+      let next;
+      if(event.key==='ArrowRight')next=tabs[(index+1)%tabs.length];
+      if(event.key==='ArrowLeft')next=tabs[(index+tabs.length-1)%tabs.length];
+      if(event.key==='Home')next=tabs[0];
+      if(event.key==='End')next=tabs[tabs.length-1];
+      if(next){event.preventDefault();selectManagementTab(next.dataset.manageTab,true);}
+    });
   }
   function openManagement(){
     $('exilio-personal-notes').value=management().notes;
-    $('exilio-recovery-section').hidden=Boolean(window.SeasonContext.solo||window.SeasonContext.view);
+    $('manage-notes-status').textContent='';
+    const noRecovery=Boolean(window.SeasonContext.solo||window.SeasonContext.view);
+    $('exilio-recovery-section').hidden=noRecovery;$('manage-tab-access').hidden=noRecovery;
+    selectManagementTab('session');
     renderManagement();$('exilio-management-dialog').showModal();
   }
   $('exilio-management-open').onclick=openManagement;
   $('exilio-management-close').onclick=()=>$('exilio-management-dialog').close();
   $('exilio-management-dialog').addEventListener('close',()=>{$('exilio-recovery-link').value='';$('exilio-recovery-link').hidden=true;$('exilio-recovery-copy').hidden=true;$('exilio-recovery-status').textContent='';});
-  $('exilio-notes-save').onclick=()=>{management().notes=$('exilio-personal-notes').value.slice(0,12000);save();toast('Anotações salvas.');};
+  $('exilio-personal-notes').addEventListener('input',()=>{$('manage-notes-status').textContent='Alterações não salvas';});
+  $('exilio-notes-save').onclick=()=>{management().notes=$('exilio-personal-notes').value.slice(0,12000);save();$('manage-notes-status').textContent='Anotações salvas';toast('Anotações salvas.');};
+  function refreshConditionFields(){
+    const manual=$('exilio-condition-scope').value==='manual',modifier=$('exilio-condition-skill').value;
+    $('exilio-condition-duration').disabled=manual;
+    $('exilio-condition-modifier').disabled=!modifier;
+  }
+  $('exilio-condition-scope').addEventListener('change',refreshConditionFields);
+  $('exilio-condition-skill').addEventListener('change',refreshConditionFields);
+  refreshConditionFields();
   $('exilio-advance-direct').onclick=()=>{renderProgressChoices();$('exilio-progress-dialog').showModal();};
   for(const button of document.querySelectorAll('[data-exilio-advance]'))button.onclick=()=>advancePeriod(button.dataset.exilioAdvance);
   for(const name of skillNames){const opt=document.createElement('option');opt.value=name;opt.textContent=displaySkillName(name);$('exilio-condition-skill').append(opt);}
@@ -713,7 +761,7 @@ window.dispatchEvent(new CustomEvent('season:roll',{detail:{pool,label,name}}));
     if(!name||!Number.isInteger(modifier)||Math.abs(modifier)>20||!Number.isInteger(remaining)||remaining<1||remaining>99||management().conditions.length>=30)return;
     if(skill!==''&&skill!=='*'&&!skillNames.includes(skill))return;
     management().conditions.push({id:crypto.randomUUID(),name,skill,modifier:skill?modifier:0,scope,remaining});
-    logChange('Condição aplicada: '+name);save();$('exilio-condition-name').value='';renderManagement();
+    logChange('Condição aplicada: '+name);save();$('exilio-condition-name').value='';$('exilio-condition-form').closest('details').open=false;renderManagement();
   };
   $('exilio-manage-rest-short').onclick=()=>{applyExilioRest(false);renderManagement();};
   $('exilio-manage-rest-long').onclick=()=>{applyExilioRest(true);renderManagement();};
@@ -832,7 +880,9 @@ window.dispatchEvent(new CustomEvent('season:roll',{detail:{pool,label,name}}));
       list.append(empty);
     }
     $('exilio-progress-open').classList.toggle('has-pending',pending>0);
-    $('exilio-advance-direct').textContent=pending?'EVOLUÇÃO · '+pending+' PENDENTE(S)':'EVOLUÇÃO';
+    $('exilio-advance-count').textContent=String(pending);$('exilio-advance-count').hidden=!pending;
+    $('exilio-advance-direct').setAttribute('aria-label',pending?'Evolução · '+pending+' escolhas pendentes':'Evolução');
+    $('exilio-advance-direct').title=pending?'Evolução · '+pending+' escolhas pendentes':'Evolução';
     $('exilio-advance-direct').classList.toggle('has-pending',pending>0);
   }
   function renderAbilityCatalog(){
