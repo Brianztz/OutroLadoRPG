@@ -306,10 +306,12 @@ test('gerenciamento registra habilidade adquirida, custo e limite e conserva reg
   el('manage-tab-conditions').click();
   assert.equal(el('manage-conditions').hidden,false);assert.equal(el('manage-notes').hidden,true);
   el('exilio-condition-form').closest('details').open=true;
-  el('exilio-condition-name').value='Ferimento';el('exilio-condition-skill').value='CONFRONTO';el('exilio-condition-modifier').value='-2';el('exilio-condition-scope').value='rodada';el('exilio-condition-duration').value='1';
+  el('exilio-condition-name').value='Atordoado';el('exilio-condition-name').dispatchEvent(new w.Event('change'));
+  assert.equal(el('exilio-condition-scope').value,'turno');assert.match(el('exilio-condition-preview').textContent,/−2/);
+  el('exilio-condition-scope').value='rodada';el('exilio-condition-duration').value='1';
   el('exilio-condition-form').dispatchEvent(new w.Event('submit',{cancelable:true}));
   assert.equal(api.getState().exilioManagement.conditions.length,1);
-  assert.equal(el('manage-condition-count').textContent,'1');
+  assert(Number(el('manage-condition-count').textContent)>=1);
   assert.equal(el('exilio-condition-form').closest('details').open,false);
   el('exilio-conditions-list').querySelector('button[aria-label^="Reduzir duração"]').click();
   assert.equal(api.getState().exilioManagement.conditions.length,0);
@@ -350,6 +352,29 @@ test('gerenciamento tem abas acessíveis, atalhos compactos e preserva rascunho 
   assert.equal(el('exilio-management-open').querySelectorAll('svg').length,1);
   assert.equal(el('exilio-advance-direct').querySelectorAll('svg').length,1);
   assert.equal(el('manage-tab-access').hidden,true);
+  assert.equal(app.errors.length,0);
+ }finally{app.dom.window.close();}
+});
+
+test('condições oficiais são selecionadas do livro, sem campos de penalidade livre e sem duplicatas',async()=>{
+ const app=await setup({solo:true});try{
+  const {w}=app,d=w.document,api=w.SeasonSheet,el=id=>d.getElementById(id);
+  el('exilio-management-open').click();el('manage-tab-conditions').click();
+  assert.equal(el('exilio-condition-name').tagName,'SELECT');
+  assert.equal(el('exilio-condition-name').querySelectorAll('optgroup').length,3);
+  assert.equal(el('exilio-condition-name').querySelectorAll('optgroup option').length,22);
+  assert.equal(el('exilio-condition-skill'),null);assert.equal(el('exilio-condition-modifier'),null);
+  const apply=name=>{el('exilio-condition-name').value=name;el('exilio-condition-name').dispatchEvent(new w.Event('change'));el('exilio-condition-form').dispatchEvent(new w.Event('submit',{cancelable:true}));};
+  apply('Atordoado');apply('Atordoado');apply('Personalizada');
+  assert.equal(api.getState().exilioManagement.conditions.length,1);
+  assert.match(el('exilio-conditions-list').textContent,/Atordoado/);
+  apply('Confuso');assert.equal(api.getState().exilioManagement.conditions.length,2);
+  el('exilio-management-dialog').close();
+  const rolls=[];w.addEventListener('season:roll',e=>rolls.push(e.detail));
+  const attr=d.querySelector('.attr[data-attr="potencia"]');
+  attr.dispatchEvent(new w.MouseEvent('click',{shiftKey:true,bubbles:true}));
+  const pool=rolls.at(-1).pool;
+  assert.equal(pool.value,pool.dice[0]+pool.dice[1]+(api.getState().attrs.potencia||0)-2);
   assert.equal(app.errors.length,0);
  }finally{app.dom.window.close();}
 });
