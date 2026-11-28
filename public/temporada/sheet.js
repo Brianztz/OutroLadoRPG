@@ -772,6 +772,7 @@ window.dispatchEvent(new CustomEvent('season:roll',{detail:{pool,label,name}}));
   $('exilio-management-dialog').addEventListener('close',()=>{$('exilio-recovery-link').value='';$('exilio-recovery-link').hidden=true;$('exilio-recovery-copy').hidden=true;$('exilio-recovery-status').textContent='';});
   $('exilio-personal-notes').addEventListener('input',()=>{$('manage-notes-status').textContent='Alterações não salvas';});
   $('exilio-notes-save').onclick=()=>{management().notes=$('exilio-personal-notes').value.slice(0,12000);save();$('manage-notes-status').textContent='Anotações salvas';toast('Anotações salvas.');};
+  $('exilio-advance-direct').onclick=()=>{renderProgressChoices();$('exilio-progress-dialog').showModal();};
   function refreshConditionFields(){
     const definition=conditionByName($('exilio-condition-name').value);
     $('exilio-condition-duration').disabled=$('exilio-condition-scope').value==='manual';
