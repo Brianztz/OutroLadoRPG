@@ -84,3 +84,27 @@ test('shared joins have bounded rate and master cannot accidentally replace a li
  h.a.map.set('session:'+hash,{role:'master',edition:'temporada',expiresAt:Date.now()+60000});
  assert.equal((await h.room('T2_A',{action:'join-table',invite:key},'ol_room_session_T2_A='+masterToken)).status,409);
 });
+
+test('private recovery belongs only to its authenticated character and rotates independently',async()=>{
+ const h=await harness();
+ const invite=(await (await h.store('T2_A','table-invite','POST',null,'',true)).json()).invite;
+ const first=await h.room('T2_A',{action:'join-table',invite});
+ const second=await h.room('T2_A',{action:'join-table',invite});
+ const ca=cookie(first),cb=cookie(second),a=await first.json(),b=await second.json();
+ assert.equal((await h.room('T2_A',{action:'create-player-recovery'})).status,403);
+ const made=await h.room('T2_A',{action:'create-player-recovery',code:b.code},ca);
+ assert.equal(made.status,200);
+ const privateLink=await made.json();assert.equal(privateLink.code,a.code);assert.match(privateLink.key,/^[a-f0-9]{96}$/);
+ assert(!JSON.stringify([...h.a.map.values()]).includes(privateLink.key));
+ assert.equal((await h.room('T2_A',{role:'player',edition:'temporada',code:b.code,key:privateLink.key})).status,401);
+ assert.equal((await h.room('T2_B',{role:'player',edition:'temporada',code:a.code,key:privateLink.key})).status,401);
+ const recovered=await h.room('T2_A',{role:'player',edition:'temporada',code:a.code,key:privateLink.key});
+ assert.equal(recovered.status,200);assert.equal((await recovered.json()).code,a.code);
+ const replacement=await (await h.room('T2_A',{action:'create-player-recovery'},ca)).json();
+ assert.notEqual(privateLink.key,replacement.key);
+ assert.equal((await h.room('T2_A',{role:'player',edition:'temporada',code:a.code,key:privateLink.key})).status,401);
+ assert.equal((await h.room('T2_A',null,ca)).status,200);
+ assert.equal((await h.room('T2_A',null,cb)).status,200);
+ await h.store('T2_A','player-access','POST',null,'',true,'&renew=1&codigo='+a.code);
+ assert.equal((await h.room('T2_A',{role:'player',edition:'temporada',code:a.code,key:replacement.key})).status,401);
+});

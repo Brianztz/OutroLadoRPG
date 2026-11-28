@@ -86,7 +86,7 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
     for(const [id,item] of next.items){const old=prev.items.get(id);if(!old)logChange('Inventário: + '+item.name+' ×'+item.quantity);else if(old.quantity!==item.quantity||old.location!==item.location||old.name!==item.name)logChange('Inventário: '+item.name+' · '+old.quantity+' → '+item.quantity+(old.location!==item.location?' · mudou de compartimento':''));}
     for(const [id,item] of prev.items)if(!next.items.has(id))logChange('Inventário: − '+item.name+' ×'+item.quantity);
   }
-  const save=()=>{try{trackChanges();localStorage.setItem(window.SeasonContext.stateKey,JSON.stringify(state));window.dispatchEvent(new Event('season:change'));}catch(e){}};
+  const save=()=>{try{trackChanges();localStorage.setItem(window.SeasonContext.stateKey,JSON.stringify(state));window.dispatchEvent(new Event('season:change'));if($('exilio-management-dialog')?.open)renderManagement();}catch(e){}};
   try{const value=localStorage.getItem(window.SeasonContext.stateKey);if(value){const loaded=JSON.parse(value);if(loaded&&loaded.attrs&&loaded.skills){state={...initial,...loaded,attrs:{...initial.attrs,...loaded.attrs}};}}}catch(e){}
   auditBaseline=auditSnapshot();
   function display(){
@@ -642,13 +642,13 @@ window.dispatchEvent(new CustomEvent('season:roll',{detail:{pool,label,name}}));
     $('exilio-use-cost-label').hidden=rule.cost===0;
     cost.value=String(rule.cost);
     const refresh=()=>{
-      const n=Number(cost.value);
+      const n=rule.cost===0?0:Number(cost.value);
       button.disabled=(limited&&usedCount(entry,rule)>=rule.limit)||!Number.isInteger(n)||n<0||n>999||n>currentCostResource(rule.resource);
       $('exilio-use-status').textContent=limited&&usedCount(entry,rule)>=rule.limit?'Limite atingido. Avance o período no gerenciamento.':n>currentCostResource(rule.resource)?rule.resource+' insuficientes.':'Confirme as condições e eventuais descontos com o mestre. Efeitos narrativos são resolvidos na mesa.';
     };
     cost.oninput=refresh;refresh();
     button.onclick=()=>{
-      const n=Number(cost.value);
+      const n=rule.cost===0?0:Number(cost.value);
       if(!isOwned(entry)||!Number.isInteger(n)||n<0||n>999||n>currentCostResource(rule.resource)||(limited&&usedCount(entry,rule)>=rule.limit)){refresh();return;}
       if(rule.cost===0&&n!==0)return;
       if(!confirm('Registrar '+entry.name+(n?' e gastar '+n+' '+rule.resource:'')+'? Confirme que as condições da habilidade foram atendidas.'))return;
@@ -1752,7 +1752,7 @@ renderRituals();
     notify:toast
   };
 
-  display();updateScale();
+  display();auditBaseline=auditSnapshot();updateScale();
 })();
 (function(){
   'use strict';
