@@ -614,8 +614,15 @@ window.dispatchEvent(new CustomEvent('season:roll',{detail:{pool,label,name}}));
     const title=document.createElement('strong');
     title.textContent=entry.name;
     b.append(title);
+    if(target.id==='exilio-abilities-cards'){
+      const source=document.createElement('small');
+      source.className='exilio-ability-source';
+      source.textContent=entry.klass==='Ocupação'?'OCUPAÇÃO':'CLASSE';
+      b.append(source);
+      b.dataset.abilitySource=entry.klass==='Ocupação'?'ocupacao':'classe';
+    }
     b.title=owned?'Clique para ver a habilidade':'Habilidade bloqueada · clique para consultar';
-    b.setAttribute('aria-label',entry.name+(owned?'. Abrir descrição da habilidade.':'. Bloqueada; consultar descrição.'));
+    b.setAttribute('aria-label',entry.name+(target.id==='exilio-abilities-cards'?(entry.klass==='Ocupação'?' · Ocupação':' · Classe'):'')+(owned?'. Abrir descrição da habilidade.':'. Bloqueada; consultar descrição.'));
     b.addEventListener('click',()=>showAbility(entry,owned));
     target.append(b);
   }
@@ -630,49 +637,24 @@ window.dispatchEvent(new CustomEvent('season:roll',{detail:{pool,label,name}}));
     // Aprimoramentos do Canalizador são escolhas normais da tabela, contadas acima.
     return n;
   }
-  // Duas abas independentes no painel: ocupação e classe, sem misturar os cards.
-  let exilioAbilitySection='classe';
-  function setExilioAbilitySection(section){
-    exilioAbilitySection=section==='ocupacao'?'ocupacao':'classe';
-    renderAbilities();
-  }
+  // Vivência da ocupação e habilidades adquiridas da classe na mesma lista.
   function renderAbilities(){
     const list=$('exilio-abilities-cards');list.replaceChildren();
-    const occupationTab=exilioAbilitySection==='ocupacao';
     const klass=state.origin||'Mundano';
     const oc=occupations.find(x=>x.name===state.occupation);
     const active=classUnlocked(klass);
-    const classTab=$('exilio-class-tab'),jobTab=$('exilio-occupation-tab');
-    classTab.setAttribute('aria-selected',String(!occupationTab));
-    jobTab.setAttribute('aria-selected',String(occupationTab));
-    classTab.tabIndex=occupationTab?-1:0;
-    jobTab.tabIndex=occupationTab?0:-1;
-    list.setAttribute('aria-labelledby',occupationTab?'exilio-occupation-tab':'exilio-class-tab');
-    if(occupationTab){
-      $('exilio-ability-count').textContent='OCUPAÇÃO';
-      $('exilio-abilities-status').textContent=oc?oc.name+' · Vivência disponível':'Nenhuma ocupação selecionada';
-      if(oc){
-        addAbilityCard({ip:0,klass:'Ocupação',category:'VIVÊNCIA',name:oc.vivenciaName,description:oc.vivencia},list,true);
-      }
-    }else{
-      $('exilio-ability-count').textContent='HABILIDADES · '+active.length;
-      const pending=pendingIP();
-      $('exilio-abilities-status').textContent=klass+' · IP '+ipLevel()+(pending?' · '+pending+' escolha(s) pendente(s)':' · ganhos automáticos aplicados');
-      for(const entry of active)addAbilityCard(entry,list,true);
-      $('exilio-progress-open').classList.toggle('has-pending',pending>0);
+    const pending=pendingIP();
+    const count=active.length+(oc?1:0);
+    $('exilio-ability-count').textContent='HABILIDADES · '+count;
+    $('exilio-abilities-status').textContent=(oc?oc.name+' · ':'')+klass+' · IP '+ipLevel()+(pending?' · '+pending+' escolha(s) pendente(s)':'');
+    if(oc)addAbilityCard({ip:0,klass:'Ocupação',category:'VIVÊNCIA',name:oc.vivenciaName,description:oc.vivencia},list,true);
+    for(const entry of active)addAbilityCard(entry,list,true);
+    if(!count){
+      const empty=document.createElement('p');empty.className='exilio-ability-empty';
+      empty.textContent='As habilidades aparecem aqui ao escolher uma ocupação ou adquirir habilidades de classe.';
+      list.append(empty);
     }
-  }
-  $('exilio-occupation-tab').addEventListener('click',()=>setExilioAbilitySection('ocupacao'));
-  $('exilio-class-tab').addEventListener('click',()=>setExilioAbilitySection('classe'));
-  for(const [button,other,target] of [
-    ['exilio-occupation-tab','exilio-class-tab','classe'],
-    ['exilio-class-tab','exilio-occupation-tab','ocupacao']
-  ]){
-    $(button).addEventListener('keydown',event=>{
-      if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
-        event.preventDefault();setExilioAbilitySection(target);$(other).focus();
-      }
-    });
+    $('exilio-progress-open').classList.toggle('has-pending',pending>0);
   }
   function renderAbilityCatalog(){
     const klass=$('exilio-catalog-class').value,items=allClassAbilities(klass);

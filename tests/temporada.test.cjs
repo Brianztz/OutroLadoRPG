@@ -233,3 +233,43 @@ test('textos oficiais de vivências e rituais não referenciam nomes antigos de 
  const bestiary=fs.readFileSync(path.join(root,'public/bestiary-exilio.js'),'utf8');
  assert(bestiary.includes('+2 Furtividade em sombras'));
 });
+
+test('vivência e habilidades de classe aparecem juntas na mesma lista, inclusive no celular',async()=>{
+ const app=await setup({solo:true});try{
+  const {w}=app,doc=w.document,api=w.SeasonSheet;
+  const list=doc.getElementById('exilio-abilities-cards');
+  const names=()=>[...list.querySelectorAll('.exilio-ability-card')].map(card=>card.querySelector('strong').textContent);
+  const count=()=>list.querySelectorAll('.exilio-ability-card').length;
+  assert.equal(count(),0);
+  assert(list.querySelector('.exilio-ability-empty'));
+  const initial=api.getState();
+  api.applyState({...initial,occupation:'Acadêmico',origin:'Mundano',paranormalInfluence:0});
+  assert.deepEqual(names(),['Pesquisa Metódica']);
+  assert.equal(doc.getElementById('exilio-ability-count').textContent,'HABILIDADES · 1');
+  api.applyState({...api.getState(),origin:'Vanguarda',paranormalInfluence:1});
+  assert(names().includes('Pesquisa Metódica'));assert(names().includes('Posturas de Combate'));
+  assert.equal(list.querySelectorAll('[data-ability-source="ocupacao"]').length,1);
+  assert(list.querySelector('[data-ability-source="classe"]'));
+  assert.equal(doc.getElementById('exilio-ability-count').textContent,'HABILIDADES · '+count());
+  assert(!doc.getElementById('exilio-occupation-tab'));assert(!doc.getElementById('exilio-class-tab'));
+  const vivencia=list.querySelector('[data-ability-source="ocupacao"]');
+  vivencia.click();assert.equal(doc.getElementById('exilio-detail-title').textContent,'Pesquisa Metódica');
+  assert.match(doc.getElementById('exilio-detail-tag').textContent,/OCUPAÇÃO/);
+  doc.getElementById('exilio-detail-dialog').close();
+  const posture=[...list.querySelectorAll('[data-ability-source="classe"]')].find(card=>card.querySelector('strong').textContent==='Posturas de Combate');
+  posture.click();assert.equal(doc.getElementById('exilio-detail-title').textContent,'Posturas de Combate');
+  doc.getElementById('exilio-detail-dialog').close();
+  let narrow=true,change;
+  w.matchMedia=()=>({get matches(){return narrow},addEventListener(event,handler){if(event==='change')change=handler;}});
+  w.eval(fs.readFileSync(path.join(root,'public/temporada/mobile.js'),'utf8'));
+  assert.equal(doc.querySelector('#mobile-abilities-mount #exilio-abilities-cards'),list);
+  assert(names().includes('Pesquisa Metódica')&&names().includes('Posturas de Combate'));
+  narrow=false;change();
+  assert.equal(doc.querySelector('#sheet #exilio-abilities-cards'),list);
+  api.applyState({...api.getState(),occupation:'Nenhum'});
+  assert(!names().includes('Pesquisa Metódica'));assert(names().includes('Posturas de Combate'));
+  api.applyState({...api.getState(),origin:'Mundano',paranormalInfluence:0});
+  assert.equal(count(),0);
+  assert.equal(app.errors.length,0);
+ }finally{app.dom.window.close();}
+});
