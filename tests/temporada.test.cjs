@@ -301,11 +301,19 @@ test('gerenciamento registra habilidade adquirida, custo e limite e conserva reg
   el('exilio-detail-dialog').close();
   el('exilio-management-open').click();
   assert(el('exilio-recovery-section').hidden);
+  el('manage-tab-notes').click();
+  assert.equal(el('manage-notes').hidden,false);assert.equal(el('manage-session').hidden,true);
   el('exilio-personal-notes').value='Minha teoria';el('exilio-notes-save').click();
   assert.equal(api.getState().exilioManagement.notes,'Minha teoria');
+  el('manage-tab-conditions').click();
+  assert.equal(el('manage-conditions').hidden,false);assert.equal(el('manage-notes').hidden,true);
+  el('exilio-condition-form').closest('details').open=true;
   el('exilio-condition-name').value='Ferimento';el('exilio-condition-skill').value='CONFRONTO';el('exilio-condition-modifier').value='-2';el('exilio-condition-scope').value='rodada';el('exilio-condition-duration').value='1';
   el('exilio-condition-form').dispatchEvent(new w.Event('submit',{cancelable:true}));
   assert.equal(api.getState().exilioManagement.conditions.length,1);
+  assert.equal(el('manage-condition-count').textContent,'1');
+  assert.equal(el('exilio-condition-form').closest('details').open,false);
+  el('manage-tab-session').click();
   d.querySelector('[data-exilio-advance="rodada"]').click();
   assert.equal(api.getState().exilioManagement.conditions.length,0);
   el('exilio-manage-rest-short').click();el('exilio-manage-rest-short').click();
@@ -314,8 +322,34 @@ test('gerenciamento registra habilidade adquirida, custo e limite e conserva reg
   assert(api.getState().exilioManagement.history.some(x=>x.message.includes('Instinto de Combate')));
   assert(api.getState().exilioManagement.history.some(x=>x.message.startsWith('PM:')));
   assert(api.getState().exilioManagement.history.some(x=>x.message.includes('Recuperação longa')));
+  el('manage-tab-history').click();assert.equal(el('manage-history').hidden,false);assert.equal(el('manage-session').hidden,true);
+  assert(el('exilio-history-list').textContent.includes('Recuperação longa'));
+  assert(el('manage-tab-access').hidden);
   el('exilio-management-dialog').close();
   el('exilio-advance-direct').click();assert(el('exilio-progress-dialog').open);
+  assert.equal(app.errors.length,0);
+ }finally{app.dom.window.close();}
+});
+
+test('gerenciamento tem abas acessíveis, atalhos compactos e preserva rascunho ao navegar',async()=>{
+ const app=await setup({solo:true});try{
+  const {w}=app,d=w.document,el=id=>d.getElementById(id);
+  el('exilio-management-open').click();
+  const tabs=[...d.querySelectorAll('[data-manage-tab]')];
+  const visible=()=>tabs.filter(t=>!el('manage-'+t.dataset.manageTab).hidden).map(t=>t.dataset.manageTab);
+  assert.deepEqual(visible(),['session']);
+  assert.equal(el('manage-tab-session').getAttribute('aria-selected'),'true');
+  el('manage-tab-session').dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));
+  assert.deepEqual(visible(),['conditions']);
+  el('manage-tab-notes').click();
+  el('exilio-personal-notes').value='Rascunho';
+  el('exilio-personal-notes').dispatchEvent(new w.Event('input'));
+  el('manage-tab-history').click();el('manage-tab-notes').click();
+  assert.equal(el('exilio-personal-notes').value,'Rascunho');
+  assert.equal(el('manage-notes-status').textContent,'Alterações não salvas');
+  assert.equal(el('exilio-management-open').querySelectorAll('svg').length,1);
+  assert.equal(el('exilio-advance-direct').querySelectorAll('svg').length,1);
+  assert.equal(el('manage-tab-access').hidden,true);
   assert.equal(app.errors.length,0);
  }finally{app.dom.window.close();}
 });

@@ -1835,23 +1835,86 @@ body.season-rulebook-v3:not(.is-mobile-season) #sheet > #sheet-skills-grid.exili
   font:800 11px/16px Georgia,serif!important;
 }
 
-/* Gerenciamento integrado: utiliza os mesmos diálogos no desktop e no celular. */
-#exilio-management-dialog{width:min(650px,calc(100vw - 24px));max-height:88vh;overflow-y:auto}
-#exilio-management-dialog section{border-top:1px solid #70402f;padding:12px 0;display:grid;gap:8px}
-#exilio-management-dialog h3{margin:0;color:#f0c1a7;font:800 15px Arial,sans-serif}
-#exilio-management-dialog p,#exilio-use-info,#exilio-use-status{margin:0;font-size:12px;color:#d7b9aa;line-height:1.45}
-#exilio-management-dialog button,#exilio-use-ability{min-height:38px;padding:8px 10px;border:1px solid #a95d40;background:#432219;color:#ffe5d4;border-radius:4px;cursor:pointer;font-weight:700}
-#exilio-management-dialog button:disabled,#exilio-use-ability:disabled{opacity:.5;cursor:not-allowed}
-#exilio-management-dialog :is(input,select,textarea),#exilio-use-cost{box-sizing:border-box;width:100%;background:#160e0c;color:#ffe5d4;border:1px solid #87513b;border-radius:4px;padding:8px;font:inherit}
-#exilio-management-dialog textarea{resize:vertical}
-#exilio-management-dialog form{display:grid;gap:7px}
-.exilio-management-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.exilio-management-actions>*{flex:1 1 120px}
-.exilio-management-record{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #4e3028;padding:7px 0;font-size:12px;color:#f3d9c8;overflow-wrap:anywhere}
-.exilio-management-record small{color:#cfae9b;flex:0 0 100px}
-#exilio-history-list{max-height:220px;overflow:auto}
-#exilio-use-controls{display:grid;gap:8px;border-top:1px solid #70402f;padding-top:12px}
+/* Gerenciamento: hierarquia enxuta, navegação por abas e cards discretos. */
+body.season-rulebook-v3 #exilio-abilities-panel .exilio-abilities-top{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:7px;padding-bottom:6px}
+body.season-rulebook-v3 #exilio-abilities-panel .exilio-sheet-shortcuts{display:flex;gap:5px;flex-shrink:0}
+body.season-rulebook-v3 #exilio-abilities-panel .exilio-sheet-shortcuts button{position:relative;display:grid;place-items:center;flex:none;width:30px;height:30px;padding:4px;border:1px solid #714237;border-radius:4px;background:#211410;color:#e0af96}
+.exilio-sheet-shortcuts svg{width:18px;height:18px}
+#exilio-advance-count{position:absolute;top:-5px;right:-4px;min-width:13px;padding:1px 3px;border-radius:4px;background:#d3a276;color:#21130f;font:800 9px/12px Arial,sans-serif}
+#exilio-advance-count[hidden]{display:none}
+#exilio-management-dialog{width:min(680px,calc(100vw - 24px));max-height:88dvh;padding:0;border-color:#79503f;border-radius:12px;background:#191310;color:#eaded6;overflow:hidden}
+#exilio-management-dialog>header{padding:20px 24px 15px;margin:0;border:0;background:#1e1511}
+#exilio-management-dialog>header h2{font:700 25px/1.2 Georgia,serif;color:#f7e8dc}
+#exilio-management-dialog>header small{font-size:10px;letter-spacing:.12em;color:#c6a38d}
+#exilio-management-character{margin:5px 0 0;font:12px/1.4 Arial,sans-serif;color:#b9a69c}
+#exilio-management-close{border-radius:6px;background:transparent!important;border:1px solid #614b41!important;min-width:34px;min-height:34px;font-size:16px!important;color:#d8c2b4!important}
+.exilio-management-tabs{display:flex;gap:3px;overflow-x:auto;padding:0 20px;background:#1e1511;border-bottom:1px solid #53392f;scrollbar-width:thin}
+.exilio-management-tabs button{white-space:nowrap;flex:1 0 auto;border:0!important;border-bottom:2px solid transparent!important;border-radius:0!important;background:transparent!important;padding:11px 10px!important;color:#bda79b!important;font:700 12px/1.3 Arial,sans-serif!important}
+.exilio-management-tabs button[aria-selected="true"]{color:#f4c3a2!important;border-bottom-color:#d29a72!important;background:#2b201a!important}
+.exilio-management-tabs button[hidden],.exilio-management-content [role="tabpanel"][hidden]{display:none!important}
+#manage-condition-count{margin-left:3px;color:#ecc39e;font-size:10px}
+.exilio-management-content{padding:17px 22px 22px;max-height:calc(88dvh - 145px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#80523d transparent}
+.exilio-management-content [role="tabpanel"]{display:grid;gap:13px}
+#exilio-management-dialog .manage-card{margin:0;border:1px solid #4e3930;border-radius:8px;background:#211914;padding:14px;display:grid;gap:11px}
+.manage-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+#exilio-management-dialog h3{margin:0;color:#f3dfcf;font:700 15px/1.4 Arial,sans-serif}
+.manage-section-head small,.manage-metric small{color:#b79c8b;font:700 10px/1.3 Arial,sans-serif}
+#exilio-management-dialog p,#exilio-use-info,#exilio-use-status{margin:0;color:#c7b5a9;font:12px/1.5 Arial,sans-serif}
+.manage-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.manage-metric{min-width:0;display:grid;gap:7px;padding:12px 10px;background:#17120f;border:1px solid #49372e;border-radius:6px}
+.manage-metric strong{font:700 22px/1.1 Arial,sans-serif;font-variant-numeric:tabular-nums;color:#f4e3d6}
+.manage-meter{display:block;height:4px;border-radius:4px;background:#443028;overflow:hidden}
+.manage-meter i{display:block;height:100%;width:0;background:#b8644d;border-radius:4px}
+.manage-mental .manage-meter i{background:#b39ac2}
+.manage-metric-note{color:#ab978b;font:10px/1.1 Arial,sans-serif}
+#exilio-management-dialog button,#exilio-use-ability{min-height:36px;padding:8px 12px;border:1px solid #65483a;background:#2d211b;color:#e8d6c8;border-radius:5px;font:700 12px/1.3 Arial,sans-serif;cursor:pointer}
+#exilio-management-dialog button:hover,#exilio-use-ability:hover{background:#412b20;border-color:#bc8b6b}
+#exilio-management-dialog button:disabled,#exilio-use-ability:disabled{opacity:.45;cursor:not-allowed}
+#exilio-management-dialog .manage-primary,#exilio-use-ability{background:#6c3c29;border-color:#ad7657;color:#fff0e4}
+#exilio-management-dialog .manage-primary:hover,#exilio-use-ability:hover{background:#925238}
+.manage-rest-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.manage-rest-actions button{display:grid;text-align:left;gap:4px}
+.manage-rest-actions button small{font-weight:400;color:#c1a99a}
+.manage-period-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.manage-usage{border-top:1px solid #49372e;padding-top:9px}
+.manage-usage h4{margin:0 0 5px;font:700 12px Arial,sans-serif;color:#dfc4b2}
+#exilio-management-dialog .manage-empty{color:#b49e90;padding:9px 0;font-style:italic}
+.manage-condition-auto{padding:9px 10px;background:#30241e;border-left:2px solid #aa7a57;border-radius:3px}
+#exilio-management-dialog .manage-condition-editor{display:block}
+.manage-condition-editor summary{display:flex;justify-content:space-between;align-items:center;color:#edcfba;font-weight:700;cursor:pointer;list-style:none}
+.manage-condition-editor summary::-webkit-details-marker{display:none}
+.manage-condition-editor[open] summary{margin-bottom:11px}
+.manage-condition-editor[open] summary span{transform:rotate(45deg)}
+#exilio-management-dialog form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.manage-wide{grid-column:1/-1}
+#exilio-management-dialog label,#exilio-use-controls label{margin:0;display:grid;gap:5px;color:#d4b9a5;font:700 11px/1.4 Arial,sans-serif}
+#exilio-management-dialog :is(input,select,textarea),#exilio-use-cost{box-sizing:border-box;width:100%;max-width:none;min-height:36px;background:#15110f;color:#f1dfd2;border:1px solid #604638;border-radius:5px;padding:8px;font:13px/1.4 Arial,sans-serif}
+#exilio-management-dialog :is(input,select):disabled{opacity:.45}
+#exilio-management-dialog textarea{resize:vertical;min-height:190px}
+.manage-note-footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#manage-notes-status{color:#c0a38c}
+.exilio-management-record{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #44342c;padding:9px 0;color:#e8d6c8;font:12px/1.4 Arial,sans-serif;overflow-wrap:anywhere}
+.exilio-management-record:last-child{border-bottom:0}
+.exilio-management-record small{color:#ae9789}
+#exilio-history-list .exilio-management-record{justify-content:flex-start;align-items:flex-start}
+#exilio-history-list .exilio-management-record small{flex:0 0 120px;font-variant-numeric:tabular-nums}
+#exilio-history-list{max-height:48dvh;overflow:auto;padding-right:5px}
+#exilio-management-dialog .manage-warning{padding:9px 10px;border:1px solid #77563b;border-radius:5px;background:#32251a;color:#e2c7a7}
+#exilio-use-controls{display:grid;gap:9px;border-top:1px solid #624231;padding-top:13px;margin-top:13px}
+.exilio-use-action{display:flex;gap:10px;align-items:end}
+.exilio-use-action label{flex:0 0 105px}
+#exilio-use-ability{flex:1;min-height:38px}
 #exilio-use-controls[hidden],#exilio-use-cost-label[hidden],#exilio-recovery-section[hidden],#exilio-recovery-link[hidden],#exilio-recovery-copy[hidden]{display:none!important}
-body.season-rulebook-v3 #exilio-abilities-panel .exilio-abilities-top{display:grid;grid-template-columns:1fr 1fr;gap:5px}
-body.season-rulebook-v3 #exilio-ability-count{grid-column:1/-1}
-body.season-rulebook-v3 #exilio-abilities-panel .exilio-abilities-top button{height:auto;min-height:30px}
+@media(max-width:520px){
+ #exilio-management-dialog{width:calc(100vw - 16px);max-height:92dvh}
+ #exilio-management-dialog>header{padding:16px 14px 10px}
+ .exilio-management-tabs{padding:0 8px}
+ .exilio-management-tabs button{padding:11px 9px!important}
+ .exilio-management-content{padding:11px;max-height:calc(92dvh - 132px)}
+ #exilio-management-dialog .manage-card{padding:11px;gap:10px}
+ .manage-metrics{gap:5px}.manage-metric{padding:9px 6px}.manage-metric strong{font-size:18px}.manage-metric small{font-size:9px;letter-spacing:0}
+ .manage-period-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #exilio-history-list .exilio-management-record{flex-direction:column;gap:3px}
+ #exilio-history-list .exilio-management-record small{flex:auto}
+ .manage-section-head small{font-size:9px}
+}
