@@ -295,4 +295,39 @@ window.startSeasonSync=async function startSeasonSync(){
   window.addEventListener('season:clue-view',()=>{if(!inspecting||inspectionTimer)return;inspectionTimer=setTimeout(()=>{inspectionTimer=null;const value=api.inspection();if(!value||value.clue.id!==inspecting){stopInspection();return;}socket.emit('clue_inspection_update',{mesa:table,codigo:code,clueId:inspecting,state:value.state});},40);});
   socket.on('clue_inspection_stopped',data=>{if(data?.codigo===code){inspecting=null;inspectionButton.textContent='Mostrar no overlay';}});
   await initialize();
+  // Only connected players consume the explicitly published stage. No master
+  // notebook data is requested. A persisted scene id makes resets idempotent.
+  if(!view&&typeof window.OLNative?.readTableStage==='function'){
+    const stageDialog=document.createElement('dialog');stageDialog.className='exilio-stage-dialog';
+    const heading=document.createElement('h2'),image=document.createElement('img'),message=document.createElement('p'),close=document.createElement('button');
+    image.alt='Imagem apresentada pelo mestre';close.type='button';close.textContent='FECHAR';close.onclick=()=>stageDialog.close();
+    stageDialog.append(heading,image,message,close);document.body.append(stageDialog);
+    const reopen=document.createElement('button');reopen.type='button';reopen.className='exilio-stage-reopen';reopen.textContent='MATERIAL DA MESA';reopen.hidden=true;document.body.append(reopen);reopen.onclick=()=>{if(!stageDialog.open)stageDialog.showModal();};
+    let revision,stageId='',stageTimer,stageBusy=false;
+    async function checkStage(){
+      if(closed)return;
+      if(stageBusy)return;
+      stageBusy=true;
+      try{
+        if(document.visibilityState!=='hidden'&&ready&&cloudReady&&!applying&&!busy){
+          const result=await OLNative.readTableStage(OLFirebase.seasonScopedTable(table,'temporada'),revision);
+          if(closed||!cloudReady||applying||busy)return;
+          if(!result.unchanged){
+            const stage=result.data||{},p=stage.presentation;
+            if(stage.scene?.id)api.resetMasterScene?.(stage.scene.id);
+            if(!p){stageId='';reopen.hidden=true;if(stageDialog.open)stageDialog.close();}
+            else if(p.id!==stageId){
+              stageId=p.id;heading.textContent=p.title||'Material da mesa';message.textContent=p.text||'';
+              image.hidden=!p.image;if(p.image)image.src=p.image;else image.removeAttribute('src');
+              reopen.hidden=false;
+              if(!document.querySelector('dialog[open]'))stageDialog.showModal();
+            }
+            revision=result.revision;
+          }
+        }
+      }catch(_){/* Existing sheet sync status remains independent. */}
+      finally{stageBusy=false;if(!closed)stageTimer=setTimeout(checkStage,5000);}
+    }
+    window.addEventListener('pagehide',()=>clearTimeout(stageTimer),{once:true});void checkStage();
+  }
 };

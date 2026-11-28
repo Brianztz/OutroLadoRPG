@@ -209,8 +209,48 @@ export async function handleStorageRequest(request, ctx, env) {
   const master = session?.role === 'master' || (masterSecret.length >= 32 && constantTimeEqual(bearer, masterSecret));
 
   if (kind !== 'character' && kind !== 'clues' && kind !== 'player-access'
-    && kind !== 'player-list' && kind !== 'account-register' && kind !== 'grant' && kind !== 'table-invite')
+    && kind !== 'player-list' && kind !== 'account-register' && kind !== 'grant' && kind !== 'table-invite' && kind !== 'master-planner' && kind !== 'table-stage')
     return json({ error: 'invalid_kind' }, 400);
+  // Private campaign data and intentionally public table material have separate
+  // storage keys and authorization. Never return master notes to a player.
+  if(kind==='master-planner'||kind==='table-stage'){
+    if(edition!=='temporada')return json({error:'season_required'},400);
+    const stage=kind==='table-stage';
+    if(!master&&(!stage||request.method!=='GET'||session?.role!=='player'||session.edition!=='temporada'))return json({error:'master_credential_required'},403);
+    const key=stage?'content:table-stage:v1':'content:master-planner:v1';
+    const initial=stage?{scene:null,presentation:null}:{sessions:[],mysteries:[],npcs:[]};
+    if(request.method==='GET'){
+      const stored=await ctx.storage.get(key)||{revision:'',data:initial};
+      if(stage&&url.searchParams.get('revision')===stored.revision)return json({ok:true,unchanged:true,revision:stored.revision});
+      return json({ok:true,...stored});
+    }
+    if(request.method!=='PUT')return json({error:'method_not_allowed'},405);
+    const raw=await request.text();
+    if(new TextEncoder().encode(raw).length>110000)return json({error:'payload_too_large'},413);
+    let body;try{body=JSON.parse(raw);}catch(_){return json({error:'invalid_json'},400);}
+    const data=body?.data;
+    if(!data||typeof data!=='object'||typeof body.revision!=='string')return json({error:'invalid_data'},400);
+    let normalized;
+    if(stage){
+      const scene=data.scene,p=data.presentation;
+      if(scene!==null&&(!scene||!/^[-a-z0-9]{8,80}$/i.test(scene.id||'')||typeof scene.title!=='string'||scene.title.length>120))return json({error:'invalid_scene'},400);
+      if(p!==null&&(!p||!/^[-a-z0-9]{8,80}$/i.test(p.id||'')||typeof p.title!=='string'||p.title.length>120||typeof p.text!=='string'||p.text.length>6000||typeof p.image!=='string'||p.image.length>85000||(p.image&&!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p.image))))return json({error:'invalid_presentation'},400);
+      normalized={scene:scene?{id:scene.id,title:scene.title}:null,presentation:p?{id:p.id,title:p.title,text:p.text,image:p.image}:null};
+    }else{
+      if(!['sessions','mysteries','npcs'].every(k=>Array.isArray(data[k])&&data[k].length<=100))return json({error:'invalid_planner'},400);
+      const normalize=(entry)=>({id:String(entry?.id||'').slice(0,80),title:String(entry?.title||'').slice(0,120),detail:String(entry?.detail||'').slice(0,6000),status:String(entry?.status||'').slice(0,40),date:String(entry?.date||'').slice(0,20),location:String(entry?.location||'').slice(0,120),links:Array.isArray(entry?.links)?entry.links.filter(x=>typeof x==='string').slice(0,100).map(x=>x.slice(0,160)):[]});
+      normalized=Object.fromEntries(['sessions','mysteries','npcs'].map(k=>[k,data[k].map(normalize)]));
+      if(Object.values(normalized).some(entries=>entries.some(e=>!e.id||!e.title)||new Set(entries.map(e=>e.id)).size!==entries.length))return json({error:'invalid_planner'},400);
+      if(new TextEncoder().encode(JSON.stringify(normalized)).length>90000)return json({error:'payload_too_large'},413);
+    }
+    const next=await ctx.storage.transaction(async storage=>{
+      const previous=await storage.get(key);
+      if((previous?.revision||'')!==body.revision)return null;
+      const record={revision:crypto.randomUUID(),data:normalized};
+      await storage.put(key,record);return record;
+    });
+    return next?json({ok:true,...next}):json({error:'revision_conflict'},409);
+  }
   if(kind==='table-invite'){
     if(request.method!=='POST')return json({error:'method_not_allowed'},405);
     if(!master)return json({error:'master_credential_required'},403);
