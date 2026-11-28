@@ -222,7 +222,7 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
     };
     const roll=()=>{
       const value=Number(state.attrs[id])||0;
-      const pool=rollSkillPool(value);
+      const pool=rollSkillPool(value+conditionModifier('',id,'attribute'));
       showSkillDice(pool,'ATRIBUTO',newAttributeNames[id]||id.toUpperCase());
     };
     el.addEventListener('click',event=>{
@@ -448,7 +448,7 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
     if(!Object.prototype.hasOwnProperty.call(newAttributeNames,attributeKey))throw Error('Escolha um atributo válido.');
     const attribute=Number(state.attrs[attributeKey])||0,domain=Number(state.skillDomains?.[name])||0,bonus=Number(state.skillBonuses?.[name])||0;
     const dice=[Math.floor(random()*10)+1,Math.floor(random()*10)+1];
-    const condition=conditionModifier(name);
+    const condition=conditionModifier(name,attributeKey);
     const total=dice[0]+dice[1]+attribute+domain+bonus+condition;
     const detail='2d10 ['+dice.join(', ')+'] + '+exilioAttributeLabels[attributeKey]+' ('+attribute+') + Domínio '+domain+(bonus?' + bônus '+bonus:'')+(condition?' + condições ('+condition+')':'')+' = '+total;
     return {dice,kept:dice,value:total,lowest:false,detail};
@@ -666,8 +666,27 @@ window.dispatchEvent(new CustomEvent('season:roll',{detail:{pool,label,name}}));
       display();save();prepareAbilityUse(entry,true);toast(entry.name+' registrada.');
     };
   }
-  function conditionModifier(name){
-    return management().conditions.filter(c=>c&&(c.skill==='*'||c.skill===name)).reduce((sum,c)=>sum+Math.max(-20,Math.min(20,Number(c.modifier)||0)),0);
+  // Livro Básico, capítulos 05–07 (p. 17–19 e 23).
+  const officialConditions=[["Físicas","Sangramento","1d4 PV no início do turno, ignorando RD; se Morrendo, +1 falha de morte por turno. Ação principal e Medicina DT 11 encerram.",null],["Físicas","Queimando","1d6 PV no início do turno, ignorando RD. Ação principal com meios adequados extingue o fogo; sem teste se o método for evidente.",null],["Físicas","Atordoado","−2 em todos os testes até o fim do próximo turno afetado. Pode agir e se defender.","turno","all"],["Físicas","Imobilizado","Movimento 0; não pode Esquivar nem Contra-Atacar. Ataques e Aparar possíveis: −2. Ação principal para tentar escapar com resistência adequada.",null,"attack"],["Físicas","Caído","Levantar custa 3m; ataques próprios −2; ataques corpo a corpo recebidos +2; rastejar custa 2m por metro.",null,"attack"],["Físicas","Lento","Movimento 3m; correr concede mais 3m. Até o fim do próximo turno, salvo efeito específico.","turno"],["Físicas","Exausto","−2 em testes físicos; não pode correr. Recuperação Longa encerra.",null,"physical"],["Físicas","Envenenado","−2 em testes de POT, DES e CON e perícias associadas. No início do turno, CON + Resistência DT 11 pode encerrar; antídoto adequado também.",null,"physical"],["Físicas","Cego","−4 em ataques dependentes de visão; testes exclusivamente visuais de Observação falham; movimento 3m. Defesas exigem perceber o ataque.",null],["Físicas","Surdo","Falha em testes exclusivamente auditivos. Demais ações permanecem possíveis.",null],["Mentais","Amedrontado","−2 contra a fonte do medo; não se aproxima voluntariamente sem resistir. CNS + Discernimento DT 11; por padrão, até o fim do próximo turno.","turno"],["Mentais","Apavorado","−4 contra a fonte do medo; deve afastar-se por rota segura e não se aproximar. CNS + Discernimento DT 16; por padrão, até o fim do próximo turno.","turno"],["Mentais","Confuso","−2 em todos os testes; sem reações que exijam decisões complexas. Mantém defesas comuns contra ataques percebidos.",null,"all"],["Mentais","Desorientado","−2 em Observação, Investigação e Mobilidade. Não identifica automaticamente a origem de sons ou ataques.",null,"disoriented"],["Mentais","Dominado","Controlador determina ações válidas, respeitando a economia do turno. CNS + Discernimento resiste conforme DT e duração do efeito.",null],["Mentais","Perturbado","−2 em testes de RAC e CNS e perícias associadas. Sem perda automática de PM; termina conforme o efeito ou Recuperação Curta. Enquanto PM ≤ 25%, permanece ativo.",null,"mental"],["Estados críticos","Incapacitado","Sem ação principal, movimento, interação livre ou reação. RD continua aplicável.",null],["Estados críticos","Morrendo","0 PV; a cada turno próprio, 2d10 + CON + Resistência. Três falhas acumuladas causam morte. Medicina DT 11 ou DT 16 para estabilizar.",null],["Estados críticos","Estabilizado","Inconsciente com 1 PV. Desperta após Recuperação Longa e recuperação especial de +5 PV; outras regras de lesão continuam aplicáveis.",null],["Estados críticos","Inconsciente","Sem ações ou defesas ativas. Ataques recebidos usam DT fixa 11; RD da proteção funciona.",null],["Estados críticos","Lesão Grave","Golpe após RD causa pelo menos metade dos PV máximos e reduz a 0 PV. Estabilizar: DT 16. −2 físicos até outra Recuperação Longa posterior à do despertar.",null,"physical"],["Estados críticos","Colapso Mental","0 PM: Incapacitado até recuperar ao menos 1 PM.",null]].map(([group,name,effect,scope,penalty])=>({group,name,effect,scope:scope||'manual',penalty}));
+  const conditionByName=name=>officialConditions.find(c=>c.name===name);
+  function activeConditionNames(){
+    const names=new Set(management().conditions.map(c=>c.name).filter(name=>conditionByName(name)));
+    const pm=state.resources?.sanity,life=state.resources?.life;
+    if(pm?.current===0)names.add('Colapso Mental');
+    if(pm&&pm.current*4<=pm.max)names.add('Perturbado');
+    if(life?.current===0)names.add('Morrendo');
+    return names;
+  }
+  function conditionModifier(name,attribute,context='skill'){
+    const physical=['potencia','destreza','constituicao'].includes(attribute);
+    const mental=['raciocinio','consciencia'].includes(attribute);
+    let penalty=0;
+    for(const condition of activeConditionNames()){
+      const rule=conditionByName(condition)?.penalty;
+      if(rule==='all'||rule==='physical'&&physical||rule==='mental'&&mental||rule==='disoriented'&&['OBSERVAÇÃO','INVESTIGAÇÃO','MOBILIDADE'].includes(name)||rule==='attack'&&context==='attack')penalty=Math.min(penalty,-2);
+    }
+    // Penalidades da mesma natureza não acumulam: aplica-se a maior.
+    return penalty;
   }
   function renderManagement(){
     const m=management(),life=state.resources?.life,pm=state.resources?.sanity,short=Math.max(0,Number(state.exilioShortRests)||0);
@@ -677,13 +696,22 @@ window.dispatchEvent(new CustomEvent('season:roll',{detail:{pool,label,name}}));
       $('manage-'+key+'-fill').style.width=Math.min(100,Math.max(0,100*(resource?.current||0)/Math.max(1,resource?.max||1)))+'%';
     }
     $('manage-rest-value').textContent=short+' / 2';
-    const conditionCount=$('manage-condition-count');conditionCount.textContent=String(m.conditions.length);conditionCount.hidden=!m.conditions.length;
+    const activeNames=activeConditionNames(),conditionCount=$('manage-condition-count');conditionCount.textContent=String(activeNames.size);conditionCount.hidden=!activeNames.size;
     $('exilio-manage-rest-short').disabled=short>=2;
-    $('exilio-automatic-condition').textContent=pm?.current===0?'Automática: Colapso Mental (PM zerados).':pm&&pm.current*4<=pm.max?'Automática: Perturbado (PM ≤ 25%).':'Nenhuma condição mental automática.';
+    const automatic=[];
+    if(pm?.current===0)automatic.push('Colapso Mental');
+    if(pm&&pm.current*4<=pm.max)automatic.push('Perturbado');
+    if(life?.current===0)automatic.push('Morrendo');
+    $('exilio-automatic-condition').textContent=automatic.length?'Automáticas: '+automatic.join(' · '):'Nenhuma condição automática.';
     const list=$('exilio-conditions-list');list.replaceChildren();
     for(const condition of m.conditions){
       const row=document.createElement('div');row.className='exilio-management-record';
-      const label=document.createElement('span');label.textContent=condition.name+(condition.skill?' · '+(condition.skill==='*'?'Todas as perícias':displaySkillName(condition.skill))+' '+(condition.modifier>=0?'+':'')+condition.modifier:'')+(condition.scope!=='manual'?' · '+condition.remaining+' '+scopeLabel(condition.scope):' · até remover');
+      const definition=conditionByName(condition.name);
+      const label=document.createElement('div');label.className='manage-condition-description';
+      const title=document.createElement('strong');title.textContent=condition.name;
+      const effect=document.createElement('small');effect.textContent=definition?.effect||'Registro antigo, sem efeito automático. Remova e selecione uma condição oficial.';
+      const duration=document.createElement('small');duration.textContent=condition.scope!=='manual'?condition.remaining+' '+scopeLabel(condition.scope):'Conforme efeito ou remoção';
+      label.append(title,effect,duration);
       const remove=document.createElement('button');remove.type='button';remove.textContent='Remover';remove.onclick=()=>{m.conditions=m.conditions.filter(x=>x.id!==condition.id);logChange('Condição removida: '+condition.name);save();renderManagement();};
       const actions=document.createElement('div');actions.className='manage-condition-actions';
       if(condition.scope!=='manual'){
@@ -699,7 +727,7 @@ window.dispatchEvent(new CustomEvent('season:roll',{detail:{pool,label,name}}));
       }
       actions.append(remove);row.append(label,actions);list.append(row);
     }
-    if(!m.conditions.length){const empty=document.createElement('p');empty.className='manage-empty';empty.textContent='Nenhuma condição manual.';list.append(empty);}
+    if(!m.conditions.length){const empty=document.createElement('p');empty.className='manage-empty';empty.textContent='Nenhuma condição aplicada manualmente.';list.append(empty);}
     const history=$('exilio-history-list');history.replaceChildren();
     for(const item of [...m.history].reverse()){
       const row=document.createElement('div');row.className='exilio-management-record';
@@ -744,23 +772,34 @@ window.dispatchEvent(new CustomEvent('season:roll',{detail:{pool,label,name}}));
   $('exilio-management-dialog').addEventListener('close',()=>{$('exilio-recovery-link').value='';$('exilio-recovery-link').hidden=true;$('exilio-recovery-copy').hidden=true;$('exilio-recovery-status').textContent='';});
   $('exilio-personal-notes').addEventListener('input',()=>{$('manage-notes-status').textContent='Alterações não salvas';});
   $('exilio-notes-save').onclick=()=>{management().notes=$('exilio-personal-notes').value.slice(0,12000);save();$('manage-notes-status').textContent='Anotações salvas';toast('Anotações salvas.');};
-  function refreshConditionFields(){
-    const manual=$('exilio-condition-scope').value==='manual',modifier=$('exilio-condition-skill').value;
-    $('exilio-condition-duration').disabled=manual;
-    $('exilio-condition-modifier').disabled=!modifier;
-  }
-  $('exilio-condition-scope').addEventListener('change',refreshConditionFields);
-  $('exilio-condition-skill').addEventListener('change',refreshConditionFields);
-  refreshConditionFields();
   $('exilio-advance-direct').onclick=()=>{renderProgressChoices();$('exilio-progress-dialog').showModal();};
-  for(const name of skillNames){const opt=document.createElement('option');opt.value=name;opt.textContent=displaySkillName(name);$('exilio-condition-skill').append(opt);}
+  function refreshConditionFields(){
+    const definition=conditionByName($('exilio-condition-name').value);
+    $('exilio-condition-duration').disabled=$('exilio-condition-scope').value==='manual';
+    $('exilio-condition-preview').textContent=definition?.effect||'Selecione uma condição para consultar seu efeito.';
+  }
+  for(const group of [...new Set(officialConditions.map(c=>c.group))]){
+    const optgroup=document.createElement('optgroup');optgroup.label=group;
+    for(const condition of officialConditions.filter(c=>c.group===group)){
+      const option=document.createElement('option');option.value=condition.name;option.textContent=condition.name;optgroup.append(option);
+    }
+    $('exilio-condition-name').append(optgroup);
+  }
+  $('exilio-condition-name').addEventListener('change',()=>{
+    const definition=conditionByName($('exilio-condition-name').value);
+    $('exilio-condition-scope').value=definition?.scope||'manual';$('exilio-condition-duration').value='1';refreshConditionFields();
+  });
+  $('exilio-condition-scope').addEventListener('change',refreshConditionFields);
+  refreshConditionFields();
   $('exilio-condition-form').onsubmit=event=>{
     event.preventDefault();
-    const name=$('exilio-condition-name').value.trim().slice(0,80),skill=$('exilio-condition-skill').value,modifier=Number($('exilio-condition-modifier').value),scope=$('exilio-condition-scope').value,remaining=Number($('exilio-condition-duration').value);
-    if(!name||!Number.isInteger(modifier)||Math.abs(modifier)>20||!Number.isInteger(remaining)||remaining<1||remaining>99||management().conditions.length>=30)return;
-    if(skill!==''&&skill!=='*'&&!skillNames.includes(skill))return;
-    management().conditions.push({id:crypto.randomUUID(),name,skill,modifier:skill?modifier:0,scope,remaining});
-    logChange('Condição aplicada: '+name);save();$('exilio-condition-name').value='';$('exilio-condition-form').closest('details').open=false;renderManagement();
+    const definition=conditionByName($('exilio-condition-name').value),scope=$('exilio-condition-scope').value,remaining=Number($('exilio-condition-duration').value);
+    if(!definition||!['manual','turno','rodada','cena','confronto'].includes(scope)||!Number.isInteger(remaining)||remaining<1||remaining>99)return;
+    const m=management();
+    if(m.conditions.some(c=>c.name===definition.name)){toast('Esta condição já está ativa.');return;}
+    if(m.conditions.length>=30)return;
+    m.conditions.push({id:crypto.randomUUID(),name:definition.name,scope,remaining});
+    logChange('Condição aplicada: '+definition.name);save();$('exilio-condition-name').value='';$('exilio-condition-scope').value='manual';refreshConditionFields();$('exilio-condition-form').closest('details').open=false;renderManagement();
   };
   $('exilio-manage-rest-short').onclick=()=>{applyExilioRest(false);renderManagement();};
   $('exilio-manage-rest-long').onclick=()=>{applyExilioRest(true);renderManagement();};
@@ -1168,7 +1207,7 @@ function appendWeaponAmmo(card,a){const spec=weaponAmmoSpec(a);if(!spec)return;c
       const attack=document.createElement('button');attack.type='button';
        const v=attackValues(a);setCombatMetric(attack,'2d10 '+(v.total>=0?'+ ':'− ')+Math.abs(v.total),(Number(a.attacks)||1)>1?'ATAQUE · '+a.attacks+' POR AÇÃO':'ATAQUE');
        attack.addEventListener('click',()=>{
-         const current=attackValues(a),pool=rollPendingSkill(current.skill,current.total);
+         const current=attackValues(a),pool=rollPendingSkill(current.skill,current.total,Math.random,current.key);
          const kept=pool.kept||pool.dice;
          const equal=kept.length===2&&kept[0]===kept[1];
          const mult=Math.max(1,Number(a.mult)||1);
@@ -1274,6 +1313,9 @@ function appendWeaponAmmo(card,a){const spec=weaponAmmoSpec(a);if(!spec)return;c
     const pm=long?exilioRoll(6,2)+(Number(state.attrs.consciencia)||0):Math.max(1,exilioRoll(6,1)+(Number(state.attrs.consciencia)||0));
     life.current=Math.min(life.max,(Number(life.current)||0)+Math.max(0,pv));
     mental.current=Math.min(mental.max,(Number(mental.current)||0)+Math.max(0,pm));
+    // A recuperação encerra Perturbado aplicado manualmente; o estado por PM baixo
+    // permanece enquanto o limite de 25% ainda for atingido.
+    management().conditions=management().conditions.filter(c=>c.name!=='Perturbado'&&!(long&&c.name==='Exausto'));
     state.exilioShortRests=long?0:shortCount+1;
     logChange(long?'Recuperação longa':'Recuperação curta');
     display();save();hideTools();
@@ -1684,7 +1726,7 @@ $('clue-stage').addEventListener('dblclick',()=>{resetClueView();});
 function pendingSkillEdge(name){const value=state.nextSkillDice?.[name];return value===1?1:value===-1?-1:0;}
 function updateSkillEdgeBadge(el){let badge=el.querySelector('.skill-edge-badge');const edge=pendingSkillEdge(el.dataset.skill);if(!badge){badge=document.createElement('span');badge.className='skill-edge-badge';el.append(badge);}badge.hidden=!edge;badge.textContent=edge>0?'+1 · maior':'+1 · menor';badge.title=(edge>0?'Vantagem: +1 dado, usar o maior.':'Desvantagem: +1 dado, usar o menor.')+' Somente na próxima rolagem.';}
 function refreshSkillEdgeBadges(){document.querySelectorAll('[data-skill]').forEach(updateSkillEdgeBadge);}
-function rollPendingSkill(name,attribute,random=Math.random){const pool=rollSkillPool(attribute+conditionModifier(name),random);if(state.nextSkillDice?.[name]){delete state.nextSkillDice[name];save();refreshSkillEdgeBadges();}return pool;}
+function rollPendingSkill(name,attribute,random=Math.random,attributeKey=''){const pool=rollSkillPool(attribute+conditionModifier(name,attributeKey,'attack'),random);if(state.nextSkillDice?.[name]){delete state.nextSkillDice[name];save();refreshSkillEdgeBadges();}return pool;}
 let choosingSkillEdge=0;
 function chooseSkillEdge(edge){choosingSkillEdge=choosingSkillEdge===edge?0:edge;updateSkillEdgeSelection();}
 function updateSkillEdgeSelection(){const active=choosingSkillEdge!==0;$('skill-advantage').setAttribute('aria-pressed',String(choosingSkillEdge===1));$('skill-disadvantage').setAttribute('aria-pressed',String(choosingSkillEdge===-1));$('sheet-skills-grid').classList.toggle('choosing-edge',active);$('skill-edge-status').textContent=active?'Clique na perícia para aplicar '+(choosingSkillEdge>0?'vantagem':'desvantagem')+'. Esc cancela.':'';}
@@ -1751,7 +1793,7 @@ add.onclick=()=>{
    state.resources.sanity.current=current-ritual.costPM-modulationPM;
    save();display();
    if(ritual.resistance!=='—'){
-     const pool=rollSkillPool((Number(state.attrs.consciencia)||0)+(Number(state.skillDomains?.['ANOMALIAS'])||0)+conditionModifier('ANOMALIAS'));
+     const pool=rollSkillPool((Number(state.attrs.consciencia)||0)+(Number(state.skillDomains?.['ANOMALIAS'])||0)+conditionModifier('ANOMALIAS','consciencia'));
      pool.detail+=' · Teste de conjuração contra a resistência do alvo.'+(modulationName?' Modulação: '+modulationName+' ('+modulationPM+' PM).':'');
      if(pool.kept?.length===2&&pool.kept[0]===pool.kept[1]){
        const equal=pool.kept[0];

@@ -1919,3 +1919,7 @@ body.season-rulebook-v3 #exilio-abilities-panel .exilio-sheet-shortcuts button{p
 #exilio-use-reset{justify-self:start;padding:6px 0;border:0;background:transparent;color:#d5ac90;font:700 11px Arial,sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 #exilio-use-reset[hidden]{display:none!important}
 .manage-condition-actions{display:flex;gap:5px;align-items:center;flex-shrink:0}
+
+.manage-condition-description{display:grid;gap:4px;min-width:0;flex:1}
+.manage-condition-description strong{color:#f0d9c6;font-weight:700}
+.manage-condition-description small{line-height:1.4;white-space:normal}
