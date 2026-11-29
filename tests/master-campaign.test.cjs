@@ -33,3 +33,15 @@ test('campaign notebook creates linked records and stages only explicit public c
   w.MasterCampaign.rules();el('campaign-rule-search').value='Sangramento';el('campaign-rule-search').dispatchEvent(new w.Event('input'));assert.match(el('campaign-rules-grid').textContent,/Sangramento/);
  }finally{dom.window.close();}
 });
+
+test('novas ferramentas usam a paleta oficial de Vestígios sem mudar as abas existentes',()=>{
+ const html=read('public/mestre-temporada.html'),css=read('public/master-campaign.css'),sheet=read('public/ficha-temporada.html');
+ const theme=read('public/temporada/master-theme.css');
+ for(const token of ['--season-panel','--season-dark','--season-line','--season-cream','--season-red','--season-ember']){
+  assert(theme.includes(token+':'));assert(css.includes('var('+token+','));
+ }
+ assert(!/#(?:090f19|152331|273d50|344b60|111b27|0f1924|3b5164)\b/i.test(css));
+ for(const tab of ['combat','monsters','equipment','clues','lumina','campaign','rules'])assert(html.includes('data-master-tab="'+tab+'"'));
+ assert(html.indexOf('master-campaign.css?v=paleta-vestigios-20261128')<html.indexOf('</head>'));
+ assert(sheet.includes('master-campaign.css?v=paleta-vestigios-20261128'));
+});
