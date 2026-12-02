@@ -428,8 +428,8 @@ test('os 30 kits são completos; seleção concede equipamentos uma vez e preser
   state=api.getState();api.applyState(state);assert.equal(api.getState().inventory.items.length,5);
   const used=state.occupationStarterKit.items[0].id;
   state.inventory.items=state.inventory.items.filter(i=>i.id!==used);api.applyState(state);
-  pick('Acadêmico');assert.equal(api.getState().occupation,'Acadêmico');assert.equal(api.getState().inventory.items.length,4);
-  assert.equal(api.getState().occupationStarterKit.occupation,'Investigador');
+  pick('Acadêmico');assert.equal(api.getState().occupation,'Acadêmico');assert.equal(api.getState().inventory.items.length,5);
+  assert.equal(api.getState().occupationStarterKit.occupation,'Acadêmico');
   assert(api.getState().inventory.items.some(i=>i.id==='gift'));
   assert.equal(app.errors.length,0);
  }finally{app.dom.window.close();}
@@ -455,5 +455,55 @@ test('kits iniciais limitados aos equipamentos ilustrados do livro; kit antigo s
    assert.deepEqual(Array.from(state.occupationStarterKit.items,i=>i.name),kits['Acadêmico']);
    assert(state.inventory.items.some(i=>i.id===unrelated.id));
    assert(!state.inventory.items.some(i=>i.id==='old-0'));
+ }finally{app.dom.window.close();}
+});
+
+test('troca de ocupação substitui kit em qualquer IP e preserva unidades extras e itens externos',async()=>{
+ const app=await setup({solo:true});try{
+  const {w}=app,api=w.SeasonSheet,d=w.document;
+  const pick=name=>{d.getElementById('char-occupation').click();if(name==='Nenhum')d.getElementById('occupation-none').click();else [...d.querySelectorAll('#occupation-list .occupation-card')].find(b=>b.querySelector('strong').textContent===name).click();};
+  pick('Policial');
+  let s=api.getState();
+  const [weapon,ammo,armor]=s.occupationStarterKit.items;
+  const bag=s.inventory.equipped.backpack;
+  const extra={...weapon,id:'master-gift',name:weapon.name,location:'backpack'};
+  s.inventory.items.push(extra);
+  s.inventory.items.find(i=>i.id===ammo.id).quantity=2;
+  s.inventory.items=s.inventory.items.filter(i=>i.id!==armor.id);
+  s.inventory.equipped.weapon=weapon.id;
+  s.combat={...s.combat,ammunition:{['equipped:'+weapon.id]:2},weaponSettings:{[weapon.id]:{damage:'1d6'}}};
+  s.rituals={...s.rituals,cursedItemId:weapon.id};
+  s.paranormalInfluence=3;s.origin='Vanguarda';
+  api.applyState(s);
+  pick('Mecânico');s=api.getState();
+  assert.equal(s.occupation,'Mecânico');assert.equal(s.occupationStarterKit.occupation,'Mecânico');
+  assert.equal(s.occupationStarterKit.items.length,3);
+  assert(!s.inventory.items.some(i=>i.id===weapon.id||i.id===armor.id));
+  assert.equal(s.inventory.items.find(i=>i.id===ammo.id).quantity,1);
+  assert(s.inventory.items.some(i=>i.id==='master-gift'));
+  assert.equal(s.inventory.equipped.weapon,null);assert.equal(s.inventory.equipped.backpack,bag);
+  assert.equal(s.combat.ammunition['equipped:'+weapon.id],undefined);
+  assert.equal(s.combat.weaponSettings[weapon.id],undefined);
+  assert.equal(s.rituals.cursedItemId,null);
+  const newIds=s.occupationStarterKit.items.map(i=>i.id);
+  pick('Mecânico');assert.deepEqual(Array.from(api.getState().occupationStarterKit.items,i=>i.id),Array.from(newIds));
+  pick('Nenhum');s=api.getState();assert.equal(s.occupation,'Nenhum');assert.equal(s.occupationStarterKit.items.length,0);
+  assert(!s.inventory.items.some(i=>newIds.includes(i.id)));assert(s.inventory.items.some(i=>i.id==='master-gift'));
+  pick('Explorador');assert.equal(api.getState().occupationStarterKit.items.length,3);
+  assert.equal(app.errors.length,0);
+ }finally{app.dom.window.close();}
+});
+
+test('troca sem espaço suficiente não perde os itens nem muda a ocupação',async()=>{
+ const app=await setup({solo:true});try{
+  const api=app.w.SeasonSheet,d=app.w.document;
+  const pick=name=>{d.getElementById('char-occupation').click();[...d.querySelectorAll('#occupation-list .occupation-card')].find(b=>b.querySelector('strong').textContent===name).click();};
+  pick('Policial');let s=api.getState();
+  const consumed=s.occupationStarterKit.items[1].id;
+  s.inventory.items=s.inventory.items.filter(i=>i.id!==consumed);
+  s.inventory.items.push({id:'full-base',name:'Carga pessoal',type:'gear',quantity:3,weight:1,location:'equipment',description:'',image:''},{id:'full-bag',name:'Carga recebida',type:'gear',quantity:15,weight:1,location:'backpack',description:'',image:''});
+  api.applyState(s);const before=api.getState();
+  pick('Mecânico');const after=api.getState();
+  assert.equal(after.occupation,'Policial');assert.deepEqual(after.occupationStarterKit,before.occupationStarterKit);assert.deepEqual(after.inventory,before.inventory);
  }finally{app.dom.window.close();}
 });

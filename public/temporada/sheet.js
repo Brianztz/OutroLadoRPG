@@ -1510,26 +1510,24 @@ function appendWeaponAmmo(card,a){const spec=weaponAmmoSpec(a);if(!spec)return;c
     inv.equipped[slot]=id;
   }
   function grantOccupationStarterKit(name){
-    const names=occupationStarterKits[name];
+    const names=name==='Nenhum'?[]:occupationStarterKits[name];
     if(!names)return '';
     const ledger=state.occupationStarterKit;
     if(ledger?.occupation===name&&ledger.version===2)return '';
-    if(ledger?.occupation===name&&Array.isArray(ledger.items)&&ledger.items.length===3&&ledger.items.every((item,i)=>item.name===names[i]))return '';
+    if(!ledger&&name==='Nenhum')return '';
     const inv=inventoryState();
-    // Durante a criação, troca somente um kit completo e ainda intacto.
-    // Após uso, descarte ou evolução, conserva os itens e não distribui outro kit.
-    if(ledger){
-      const originals=Array.isArray(ledger.items)?ledger.items:[];
-      const intact=originals.length===3&&originals.every(original=>{
-        const item=inv.items.find(i=>i.id===original.id);
-        return item&&item.name===original.name&&item.quantity===1&&item.description===original.description&&item.weight===original.weight&&item.type===original.type&&item.image===original.image&&
-          !Object.values(inv.equipped).includes(item.id)&&state.combat?.ammunition?.['equipped:'+item.id]===undefined&&state.rituals?.cursedItemId!==item.id;
-      });
-      if(ipLevel()>0||!intact)return 'O kit inicial já foi recebido. Equipamentos existentes preservados.';
-    }
     const previous=JSON.parse(JSON.stringify(inv));
+    const removedIds=[];
     try{
-      if(ledger)for(const item of ledger.items)inventoryRemove(item.id);
+      // Retirar apenas as unidades concedidas pelo kit anterior, por ID, nunca por nome.
+      // A mesma peça pode ter recebido unidades extras após a criação.
+      const originals=Array.isArray(ledger?.items)?ledger.items:[];
+      for(const id of new Set(originals.map(item=>item?.id).filter(id=>typeof id==='string'&&id))){
+        const item=inv.items.find(i=>i.id===id);
+        if(!item)continue;
+        if(Number(item.quantity)>1){item.quantity=Number(item.quantity)-1;continue;}
+        inventoryRemove(id);removedIds.push(id);
+      }
       const make=(entry)=>({id:'starter-'+crypto.randomUUID(),name:entry.name,weight:entry.weight,type:entry.type,quantity:1,location:'equipment',description:catalogDescription(entry),image:'catalog:'+entry.id});
       const entryFor=n=>starterCatalog.find(e=>e.name===n&&e.image)||itemCatalog.find(e=>e.book3&&e.name===n&&e.image);
       function add(entry){
@@ -1540,18 +1538,25 @@ function appendWeaponAmmo(card,a){const spec=weaponAmmoSpec(a);if(!spec)return;c
           item.location=location;
           try{validateBackpackItem(item);fits=true;break;}catch(_){}
         }
-        if(!fits)throw Error('Sem espaço para o kit inicial. Libere espaço no inventário e tente novamente.');
+        if(!fits)throw Error('Sem espaço para o novo kit. Libere espaço no inventário e tente novamente.');
         inv.items.push(item);return item;
       }
-      if(!ledger){
+      if(!ledger&&names.length){
         let backpack=equippedBackpack()||inv.items.find(i=>i.type==='backpack');
         if(!backpack)backpack=add(entryFor('Bolsa equipada'));
         backpack.location='equipment';inventoryEquip('backpack',backpack.id);
       }
       const items=names.map(n=>add(entryFor(n)));
       state.occupationStarterKit={version:2,occupation:name,items:items.map(item=>({...item}))};
-      logChange('Kit inicial de '+name+' recebido');
-      return 'Kit inicial de '+name+' adicionado ao inventário.';
+      // Limpar vínculos apenas das peças que realmente saíram do inventário.
+      for(const id of removedIds){
+        if(state.combat?.ammunition)delete state.combat.ammunition['equipped:'+id];
+        if(state.combat?.weaponSettings)delete state.combat.weaponSettings[id];
+        if(state.rituals?.cursedItemId===id)state.rituals.cursedItemId=null;
+      }
+      const message=name==='Nenhum'?'Equipamentos da ocupação anterior removidos.':ledger?'Kit inicial trocado para '+name+'.':'Kit inicial de '+name+' adicionado ao inventário.';
+      logChange(message);
+      return message;
     }catch(error){state.inventory=previous;throw error;}
   }
   function inventoryRemove(id){const inv=inventoryState();inv.items=inv.items.filter(i=>i.id!==id);for(const key of Object.keys(inv.equipped))if(inv.equipped[key]===id)inv.equipped[key]=null;}
