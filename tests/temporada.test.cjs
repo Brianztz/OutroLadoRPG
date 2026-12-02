@@ -508,7 +508,7 @@ test('troca sem espaço suficiente não perde os itens nem muda a ocupação',as
  }finally{app.dom.window.close();}
 });
 
-test('proteção equipada soma RD na defesa exibida, sem duplicar ao editar, sincronizar ou desequipar',async()=>{
+test('proteções leve e pesada somam +4 e +8 na defesa, sem duplicar ao editar, sincronizar ou desequipar',async()=>{
  const app=await setup({solo:true});try{
   const {w}=app,api=w.SeasonSheet,d=w.document,el=id=>d.getElementById(id);
   const state=api.getState();
@@ -518,15 +518,17 @@ test('proteção equipada soma RD na defesa exibida, sem duplicar ao editar, sin
   api.applyState(state);
   const equip=name=>{el('inventory-slot-armor').click();[...el('inventory-picker-list').querySelectorAll('button')].find(b=>b.textContent.startsWith(name+' ·')).click();};
   assert.equal(el('combat-defense').value,'4');
-  for(const [name,total] of [['Proteção Leve',5],['Proteção Média',6],['Proteção Pesada',7],['Proteção Leve antiga',9],['Proteção Leve',5]]){
+  for(const [name,total] of [['Proteção Leve',8],['Proteção Pesada',12],['Proteção Leve antiga',8],['Proteção Leve',8]]){
    equip(name);assert.equal(Number(el('combat-defense').value),total);assert.equal(api.project().defense,total);assert.equal(api.getState().combat.defense,4);
   }
-  assert.match(el('combat-defense').title,/RD/);
-  el('combat-defense').value='8';el('combat-defense').dispatchEvent(new w.Event('change'));
-  assert.equal(api.getState().combat.defense,7);assert.equal(api.project().defense,8);
-  const saved=api.getState();api.applyState(saved);assert.equal(api.project().defense,8);
+  assert.match(el('combat-defense').title,/\+4 Defesa/);
+  el('inventory-slot-armor').click();assert(!el('inventory-picker-list').textContent.includes('Proteção Média'));el('inventory-picker-close').click();
+  assert(api.getState().inventory.items.some(i=>i.id==='medium'),'peça antiga preservada');
+  el('combat-defense').value='11';el('combat-defense').dispatchEvent(new w.Event('change'));
+  assert.equal(api.getState().combat.defense,7);assert.equal(api.project().defense,11);
+  const saved=api.getState();api.applyState(saved);assert.equal(api.project().defense,11);
   const projected=api.project();projected.temporada={state:api.getState()};api.applyMaster(projected);
-  assert.equal(api.getState().combat.defense,7);assert.equal(api.project().defense,8);
+  assert.equal(api.getState().combat.defense,7);assert.equal(api.project().defense,11);
   el('inventory-slot-armor').click();el('inventory-unequip').click();
   assert.equal(el('combat-defense').value,'7');assert.equal(api.project().defense,7);
   assert.equal(app.errors.length,0);

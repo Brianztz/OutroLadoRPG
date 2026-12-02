@@ -104,4 +104,4 @@ Selecionar uma ocupação na ficha da temporada concede seus três equipamentos 
 
 ### Proteção equipada e Defesa
 
-A Defesa exibida na ficha e enviada ao mestre inclui a proteção equipada: RD 1/2/3 nas peças do Exílio e bônus de Defesa original nas peças legadas. A base é armazenada separadamente; equipar, trocar ou remover a peça recalcula o total sem acumular bônus. RD não modifica os testes de defesa ativa.
+A Defesa exibida na ficha e enviada ao mestre inclui a proteção equipada: leve +4 ou pesada +8, conforme a regra atual da temporada. A base é armazenada separadamente; equipar, trocar ou remover a peça recalcula o total sem acumular bônus. A proteção média foi retirada do catálogo oficial; registros antigos permanecem no inventário, sem bônus e sem possibilidade de equipá-los novamente.
