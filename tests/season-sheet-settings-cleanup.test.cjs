@@ -34,7 +34,8 @@ test('selecionar ocupacao na ficha e preservar background salvo continuam funcio
   assert(html.includes('id="occupation-dialog"'));
   assert(html.includes('id="occupation-list"'));
   assert(js.includes("'char-occupation').addEventListener('click'"));
-  assert(js.includes("const choose=(name)=>{state.occupation=name;display();save();$('occupation-dialog').close();};"));
+  assert(js.includes('grantOccupationStarterKit(name)'));
+  assert(js.includes("state.occupation=name;display();save();$('occupation-dialog').close();"));
   assert(js.includes('reconcileOccupationSkillDomains()'));
   assert(js.includes("state.exilioBackgroundVersion==='20261110'"));
   assert(js.includes('appliedSeasonBackground=picture'));
