@@ -507,3 +507,28 @@ test('troca sem espaço suficiente não perde os itens nem muda a ocupação',as
   assert.equal(after.occupation,'Policial');assert.deepEqual(after.occupationStarterKit,before.occupationStarterKit);assert.deepEqual(after.inventory,before.inventory);
  }finally{app.dom.window.close();}
 });
+
+test('proteção equipada soma RD na defesa exibida, sem duplicar ao editar, sincronizar ou desequipar',async()=>{
+ const app=await setup({solo:true});try{
+  const {w}=app,api=w.SeasonSheet,d=w.document,el=id=>d.getElementById(id);
+  const state=api.getState();
+  const armor=(id,name,weight,catalog)=>({id,name,type:'armor',weight,quantity:1,location:'equipment',description:'',image:'catalog:'+catalog});
+  state.combat.defense=4;
+  state.inventory={items:[armor('light','Proteção Leve',1,'exilio3-1'),armor('medium','Proteção Média',2,'exilio3-2'),armor('heavy','Proteção Pesada',5,'exilio3-3'),armor('legacy','Proteção Leve antiga',2,'catalog-2')],equipped:{}};
+  api.applyState(state);
+  const equip=name=>{el('inventory-slot-armor').click();[...el('inventory-picker-list').querySelectorAll('button')].find(b=>b.textContent.startsWith(name+' ·')).click();};
+  assert.equal(el('combat-defense').value,'4');
+  for(const [name,total] of [['Proteção Leve',5],['Proteção Média',6],['Proteção Pesada',7],['Proteção Leve antiga',9],['Proteção Leve',5]]){
+   equip(name);assert.equal(Number(el('combat-defense').value),total);assert.equal(api.project().defense,total);assert.equal(api.getState().combat.defense,4);
+  }
+  assert.match(el('combat-defense').title,/RD/);
+  el('combat-defense').value='8';el('combat-defense').dispatchEvent(new w.Event('change'));
+  assert.equal(api.getState().combat.defense,7);assert.equal(api.project().defense,8);
+  const saved=api.getState();api.applyState(saved);assert.equal(api.project().defense,8);
+  const projected=api.project();projected.temporada={state:api.getState()};api.applyMaster(projected);
+  assert.equal(api.getState().combat.defense,7);assert.equal(api.project().defense,8);
+  el('inventory-slot-armor').click();el('inventory-unequip').click();
+  assert.equal(el('combat-defense').value,'7');assert.equal(api.project().defense,7);
+  assert.equal(app.errors.length,0);
+ }finally{app.dom.window.close();}
+});

@@ -101,3 +101,7 @@ A aba Campanha reúne sessões, mistérios e NPCs privados, com vínculos entre 
 ### Kits de ocupação
 
 Selecionar uma ocupação na ficha da temporada concede seus três equipamentos e, na primeira concessão, uma bolsa equipada. Os kits contêm somente itens do Livro Básico que já possuem ilustrações no projeto. Objetos pessoais não ilustrados não são mais adicionados. O registro acompanha a ficha nos backups e na sincronização. Ao trocar de ocupação em qualquer IP, o kit anterior é substituído automaticamente: retira-se apenas uma unidade de cada item identificado no registro original, preservando itens externos e unidades extras. Escolher Nenhum retira o kit; selecionar a mesma ocupação não reabastece. Se faltar espaço, a troca inteira é cancelada sem perda de itens. Importações e carregamentos não distribuem itens automaticamente. Armas e proteção do kit usam as regras do Exílio 3.0, sem alterar itens legados. Kits antigos podem ser atualizados por seleção explícita da ocupação; dados antigos não são apagados ao abrir ou importar. A concessão respeita os espaços e preserva os outros itens.
+
+### Proteção equipada e Defesa
+
+A Defesa exibida na ficha e enviada ao mestre inclui a proteção equipada: RD 1/2/3 nas peças do Exílio e bônus de Defesa original nas peças legadas. A base é armazenada separadamente; equipar, trocar ou remover a peça recalcula o total sem acumular bônus. RD não modifica os testes de defesa ativa.
