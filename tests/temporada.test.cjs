@@ -396,3 +396,38 @@ test('cena iniciada pelo mestre libera somente usos por cena e é idempotente',a
   assert.equal(app.errors.length,0);
  }finally{app.dom.window.close();}
 });
+
+test('os 30 kits são completos; seleção concede equipamentos uma vez e preserva itens do mestre',async()=>{
+ const code=fs.readFileSync(path.join(root,'public/temporada/sheet.js'),'utf8');
+ const kits=JSON.parse(code.match(/const occupationStarterKits=(\{.*\});/)[1]);
+ const occupations=JSON.parse(code.match(/const occupations=(\[.*\]);/)[1]);
+ assert.equal(Object.keys(kits).length,30);
+ assert(occupations.every(o=>kits[o.name]?.length===3&&new Set(kits[o.name]).size===3));
+ const app=await setup({solo:true});try{
+  const {w}=app,api=w.SeasonSheet,d=w.document;
+  const pick=name=>{d.getElementById('char-occupation').click();[...d.querySelectorAll('#occupation-list .occupation-card')].find(b=>b.querySelector('strong').textContent===name).click();};
+  const starting=api.getState();
+  api.applyState({...starting,inventory:{items:[{id:'gift',name:'Pista física',type:'gear',quantity:1,weight:1,location:'equipment',description:'Presente do mestre',image:''}],equipped:{}}});
+  for(const name of Object.keys(kits)){
+   api.applyState({...starting,inventory:{items:[{id:'gift',name:'Pista física',type:'gear',quantity:1,weight:1,location:'equipment',description:'Presente do mestre',image:''}],equipped:{}}});
+   pick(name);const state=api.getState(),inv=state.inventory;
+   assert.equal(state.occupation,name);
+   assert.deepEqual(Array.from(state.occupationStarterKit.items,x=>x.name),kits[name]);
+   assert.equal(inv.items.length,8);
+   assert(inv.equipped.backpack);
+   assert(inv.items.some(i=>i.id==='gift'));
+   assert(inv.items.filter(i=>i.location==='equipment').reduce((sum,i)=>sum+i.weight*i.quantity,0)<=5);
+  }
+  pick('Investigador');let state=api.getState();
+  assert.equal(state.occupationStarterKit.occupation,'Investigador');
+  assert.equal(state.inventory.items.length,8);
+  pick('Investigador');assert.equal(api.getState().inventory.items.length,8);
+  state=api.getState();api.applyState(state);assert.equal(api.getState().inventory.items.length,8);
+  const used=state.occupationStarterKit.items[0].id;
+  state.inventory.items=state.inventory.items.filter(i=>i.id!==used);api.applyState(state);
+  pick('Acadêmico');assert.equal(api.getState().occupation,'Acadêmico');assert.equal(api.getState().inventory.items.length,7);
+  assert.equal(api.getState().occupationStarterKit.occupation,'Investigador');
+  assert(api.getState().inventory.items.some(i=>i.id==='gift'));
+  assert.equal(app.errors.length,0);
+ }finally{app.dom.window.close();}
+});
