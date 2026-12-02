@@ -97,3 +97,7 @@ A lista de habilidades adquiridas oferece registro de uso e desconto do custo ex
 ## Escudo do Mestre: Campanha e referência
 
 A aba Campanha reúne sessões, mistérios e NPCs privados, com vínculos entre registros e pistas. Os registros ficam na nuvem da mesa, com revisão para evitar sobrescrever alterações concorrentes. A aba Regras inclui condições oficiais e referência rápida. Cena e apresentação compartilham apenas título/texto/imagem explicitamente publicados; cada ficha conectada consulta a mesa periodicamente e libera usos por cena uma vez por identificador de cena. Imagens são comprimidas para limitar o tráfego. O mestre encerra a apresentação sem remover pistas já enviadas. O acesso ao caderno privado é exclusivo do mestre.
+
+### Kits de ocupação
+
+Selecionar uma ocupação na ficha da temporada concede seus três equipamentos e, na primeira concessão, uma bolsa equipada e objetos pessoais básicos. O registro acompanha a ficha nos backups e na sincronização. Durante IP 0, um kit completo, não modificado nem equipado, pode ser substituído ao trocar de ocupação; depois de usado, alterado, descartado ou após evolução, não é concedido outro. Importações e carregamentos não distribuem itens automaticamente. Os novos objetos são narrativos, sem bônus automáticos; armas e proteção do kit usam as regras do Exílio 3.0, sem alterar itens legados. A concessão respeita os espaços e preserva os outros itens.
