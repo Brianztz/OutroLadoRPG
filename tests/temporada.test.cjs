@@ -413,21 +413,47 @@ test('os 30 kits são completos; seleção concede equipamentos uma vez e preser
    pick(name);const state=api.getState(),inv=state.inventory;
    assert.equal(state.occupation,name);
    assert.deepEqual(Array.from(state.occupationStarterKit.items,x=>x.name),kits[name]);
-   assert.equal(inv.items.length,8);
+   assert.equal(inv.items.length,5);
    assert(inv.equipped.backpack);
+   assert.equal(state.occupationStarterKit.version,2);
+   assert(inv.items.filter(i=>i.id!=='gift').every(i=>i.image.startsWith('catalog:')));
+   assert(!inv.items.some(i=>['Celular','Carteira','Documentos pessoais'].includes(i.name)));
    assert(inv.items.some(i=>i.id==='gift'));
    assert(inv.items.filter(i=>i.location==='equipment').reduce((sum,i)=>sum+i.weight*i.quantity,0)<=5);
   }
   pick('Investigador');let state=api.getState();
   assert.equal(state.occupationStarterKit.occupation,'Investigador');
-  assert.equal(state.inventory.items.length,8);
-  pick('Investigador');assert.equal(api.getState().inventory.items.length,8);
-  state=api.getState();api.applyState(state);assert.equal(api.getState().inventory.items.length,8);
+  assert.equal(state.inventory.items.length,5);
+  pick('Investigador');assert.equal(api.getState().inventory.items.length,5);
+  state=api.getState();api.applyState(state);assert.equal(api.getState().inventory.items.length,5);
   const used=state.occupationStarterKit.items[0].id;
   state.inventory.items=state.inventory.items.filter(i=>i.id!==used);api.applyState(state);
-  pick('Acadêmico');assert.equal(api.getState().occupation,'Acadêmico');assert.equal(api.getState().inventory.items.length,7);
+  pick('Acadêmico');assert.equal(api.getState().occupation,'Acadêmico');assert.equal(api.getState().inventory.items.length,4);
   assert.equal(api.getState().occupationStarterKit.occupation,'Investigador');
   assert(api.getState().inventory.items.some(i=>i.id==='gift'));
   assert.equal(app.errors.length,0);
+ }finally{app.dom.window.close();}
+});
+
+test('kits iniciais limitados aos equipamentos ilustrados do livro; kit antigo só é trocado por escolha explícita',async()=>{
+ const code=fs.readFileSync(path.join(root,'public/temporada/sheet.js'),'utf8');
+ const kits=JSON.parse(code.match(/const occupationStarterKits=(\{.*\});/)[1]);
+ const catalog=JSON.parse(code.match(/const starterCatalog=(\[.*\]);/)[1]);
+ const allowed=new Set(['Lanterna','Proteção Leve','Faca','Soqueira','Martelo','Machete','Pistola Semiautomática','Munição Curta']);
+ assert(Object.values(kits).flat().every(n=>allowed.has(n)));
+ for(const item of catalog){assert(allowed.has(item.name));assert(item.image);assert(fs.existsSync(path.join(root,'public',item.image)));}
+ const app=await setup({solo:true});try{
+   const api=app.w.SeasonSheet,d=app.w.document;
+   const oldItems=['Caderno de pesquisas','Livro de referência','Kit de investigação'].map((name,i)=>({id:'old-'+i,name,type:'gear',weight:1,quantity:1,location:'equipment',description:'Item antigo',image:'catalog:starter-gear-'+i}));
+   const unrelated={id:'gift-keep',name:'Presente',type:'gear',weight:1,quantity:1,location:'equipment',description:'Preservar',image:''};
+   const bag={id:'old-bag',name:'Bolsa equipada',type:'backpack',weight:0,quantity:1,location:'equipment',description:'Bolsa',image:'catalog:exilio3-0'};
+   api.applyState({...api.getState(),occupation:'Acadêmico',occupationStarterKit:{occupation:'Acadêmico',items:oldItems},inventory:{items:[bag,unrelated,...oldItems],equipped:{backpack:bag.id}}});
+   assert.equal(api.getState().inventory.items.length,5);
+   assert(api.getState().inventory.items.some(i=>i.id==='old-0'));
+   d.getElementById('char-occupation').click();[...d.querySelectorAll('#occupation-list .occupation-card')].find(b=>b.querySelector('strong').textContent==='Acadêmico').click();
+   const state=api.getState();assert.equal(state.occupationStarterKit.version,2);assert.equal(state.inventory.items.length,5);
+   assert.deepEqual(Array.from(state.occupationStarterKit.items,i=>i.name),kits['Acadêmico']);
+   assert(state.inventory.items.some(i=>i.id===unrelated.id));
+   assert(!state.inventory.items.some(i=>i.id==='old-0'));
  }finally{app.dom.window.close();}
 });
