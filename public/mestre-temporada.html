@@ -762,7 +762,6 @@
                     <div class="monster-form-grid">
                         <div class="monster-form-field full"><label for="monster-form-name">Nome</label><input id="monster-form-name" class="monster-input" type="text" placeholder="Nome do monstro"></div>
                         <div class="monster-form-field"><label for="monster-form-life">Pontos de Vida</label><input id="monster-form-life" class="monster-input" type="number" min="1" value="10"></div>
-                        <div class="monster-form-field"><label for="monster-form-mental">Pontos Mentais máximos</label><input id="monster-form-mental" class="monster-input" type="number" min="0" value="10"></div>
                         <div class="monster-form-field"><label for="monster-form-ip">Influência Paranormal (IP)</label><input id="monster-form-ip" class="monster-input" type="number" min="0" max="10" value="0"></div>
                         <div class="monster-form-field"><label for="monster-form-matrix">Matriz principal</label><select id="monster-form-matrix" class="monster-input"><option>Medo</option><option>Lembrança</option><option>Carne</option><option>Ruptura</option><option>Eco</option><option>Vazio</option></select></div>
                         <div class="monster-form-field"><label for="monster-form-secondary-matrix">Matriz secundária</label><select id="monster-form-secondary-matrix" class="monster-input"><option value="">Nenhuma</option><option>Medo</option><option>Lembrança</option><option>Carne</option><option>Ruptura</option><option>Eco</option><option>Vazio</option></select></div>
@@ -832,7 +831,7 @@
                 <span class="bestiary-library-seal" aria-hidden="true">✧</span>
             </div>
             <div class="master-bestiary-content">
-                <p class="master-bestiary-description">Criaturas do <strong>Capítulo 10 do Livro Básico Exílio 3.0</strong>. Dados de NA, atributos, Domínios, PV, PM, RD, ataques, habilidades, exposição e fraquezas conforme o livro. Atributos e domínios preenchidos editorialmente são parâmetros provisórios de playtest. Importar gera uma cópia editável para a sua mesa.</p>
+                <p class="master-bestiary-description">Criaturas do <strong>Capítulo 10 do Livro Básico Exílio 3.0</strong>. Dados de NA, atributos, Domínios, PV, RD, ataques, habilidades, exposição e fraquezas conforme o livro. Atributos e domínios preenchidos editorialmente são parâmetros provisórios de playtest. Importar gera uma cópia editável para a sua mesa.</p>
                 <div class="master-bestiary-filters" role="search" aria-label="Filtrar criaturas do Exílio">
                     <input id="bestiary-search" type="search" placeholder="Pesquisar criatura, habilidade ou fraqueza..." aria-label="Pesquisar criatura">
                     <select id="bestiary-element" aria-label="Filtrar Matriz Paranormal"><option value="">Todas as Matrizes</option></select>
@@ -3284,7 +3283,6 @@
                 empty.innerHTML='<span aria-hidden="true" class="monster-empty-sigil">✧</span><strong>Sua coleção de criaturas começa aqui</strong><p>Crie um monstro próprio ou escolha uma das 30 manifestações do livro.</p><div class="monster-empty-actions"><button type="button" onclick="openMonsterPopup()">+ CRIAR MONSTRO</button><button type="button" onclick="openMonsterPopup(null, &quot;bestiary&quot;)">📖 ABRIR BESTIÁRIO</button></div>';grid.append(empty);return;}
             for(const monster of monstersState){
                 const lifePercent=monster.maxLife?Math.max(0,Math.min(100,monster.life/monster.maxLife*100)):0;
-                const mentalPercent=monster.maxMental?Math.max(0,Math.min(100,monster.mental/monster.maxMental*100)):0;
                 const attributesHtml=EXILIO_MONSTER_ATTRIBUTES.map(([key,,label])=>
                   '<button class="monster-attribute" type="button" data-attr-key="'+key+'" data-roll-label="'+label+'"><span>'+label+'</span><strong>'+(monster.attrs[key]||0)+'</strong><small class="monster-roll-targets">'+formatMonsterRanges(monster.attrs[key])+'</small></button>').join('');
                 const skillButtons=[...EXILIO_MONSTER_SKILLS].sort((a,b)=>displayExilioMonsterSkill(a[0]).localeCompare(displayExilioMonsterSkill(b[0]),'pt-BR')).map(([key])=>
@@ -3308,7 +3306,6 @@
                     <div class="monster-attributes">${attributesHtml}</div>
                     <div class="monster-section-label">RECURSOS <small>VALORES ATUAIS</small></div>
                     <div class="monster-life-controls"><button class="monster-life-button monster-life-minus" type="button">−</button><div class="monster-life-meter"><div class="monster-life-fill" style="width:${lifePercent}%"></div><div class="monster-life-text"><input class="monster-current-life" type="number" min="0" max="${monster.maxLife}" value="${monster.life}" aria-label="PV atuais"> / <span class="monster-life-maximum">${monster.maxLife}</span> PV</div></div><button class="monster-life-button monster-life-plus" type="button">+</button></div>
-                    <div class="exilio-monster-mental"><label>PM <input class="monster-current-mental" type="number" min="0" max="${monster.maxMental}" value="${monster.mental}" aria-label="PM atuais"> / ${monster.maxMental}</label><div class="exilio-mental-meter"><div style="width:${mentalPercent}%"></div></div></div>
                     <div class="monster-section-label">RESISTÊNCIAS E FRAQUEZAS</div>
                     <div class="monster-info-line monster-traits"><div><strong>Resistência</strong><span>${escapeHtml(monster.resistance||'—')}</span></div><div><strong>Vulnerabilidade</strong><span>${escapeHtml(monster.vulnerabilities||'—')}</span></div></div>
                     <details class="exilio-monster-skills"><summary>PERÍCIAS (17) E INICIATIVA</summary><div class="monster-skills-summary">${skillButtons+initiativeButton}</div></details>
@@ -3320,7 +3317,6 @@
                 card.querySelector('.monster-current-life').onchange=event=>updateMonsterLife(monster.id,event.target.value);
                 card.querySelector('.monster-life-minus').onclick=()=>changeMonsterLife(monster.id,-1);
                 card.querySelector('.monster-life-plus').onclick=()=>changeMonsterLife(monster.id,1);
-                card.querySelector('.monster-current-mental').onchange=event=>updateMonsterMental(monster.id,event.target.value);
                 card.querySelectorAll('.monster-attribute').forEach(button=>button.onclick=()=>rollMonsterAttribute(monster.id,button.dataset.attrKey,button.dataset.rollLabel));
                 card.querySelectorAll('.monster-skill-chip').forEach(button=>button.onclick=()=>rollMonsterSkill(monster.id,button.dataset.skillKey,button.dataset.rollLabel));
                 card.querySelectorAll('.action-attack-roll').forEach(button=>button.onclick=()=>rollMonsterActionAttack(monster.id,Number(button.dataset.actionIndex)));
@@ -3337,7 +3333,7 @@
             const field=(key,value)=>document.getElementById('monster-form-'+key).value=value;
             document.getElementById('monster-modal-title').textContent=monster?'Editar '+monster.name:'Nova criatura do Exílio';
             field('name',monster?.name||'');field('life',monster?.maxLife??10);
-            field('mental',monster?.maxMental??10);field('ip',monster?.ip??0);
+            field('ip',monster?.ip??0);
             field('matrix',monster?.matrix||'Medo');field('secondary-matrix',monster?.secondaryMatrix||'');
             field('move',monster?.move??6);field('defense',monster?.defense??0);
             field('resistance',monster?.resistance||'');field('vulnerabilities',monster?.vulnerabilities||'');
@@ -3421,7 +3417,7 @@
             const field=key=>document.getElementById('monster-form-'+key).value;
             const name=field('name').trim();if(!name)return document.getElementById('monster-form-name').focus();
             const existing=editingMonsterId?monstersState.find(item=>item.id===editingMonsterId):null;
-            const maxLife=Math.max(1,exilioInteger(field('life'))||10),maxMental=Math.max(0,exilioInteger(field('mental')));
+            const maxLife=Math.max(1,exilioInteger(field('life'))||10);
             const attrs={...(existing?.attrs||{})},skills={...(existing?.skills||{})};
             EXILIO_MONSTER_ATTRIBUTES.forEach(([key])=>attrs[key]=exilioInteger(field(key)));
             EXILIO_MONSTER_SKILLS.forEach(([key])=>skills[key]=exilioInteger(document.getElementById(exilioSkillId(key)).value));
@@ -3431,7 +3427,6 @@
             const monster=normalizeExilioMonster({
                 ...(existing||{}),id:existing?.id||'monster_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),
                 name,maxLife,life:existing?Math.min(existing.life,maxLife):maxLife,
-                maxMental,mental:existing?Math.min(existing.mental,maxMental):maxMental,
                 matrix,secondaryMatrix,ip:Math.max(0,Math.min(10,exilioInteger(field('ip')))),
                 move:Math.max(0,Number(field('move'))||0),defense:Math.max(0,exilioInteger(field('defense'))),
                 resistance:field('resistance').trim(),vulnerabilities:field('vulnerabilities').trim(),
@@ -3441,12 +3436,6 @@
             if(existing)monstersState[monstersState.findIndex(item=>item.id===existing.id)]=monster;
             else monstersState.push(monster);
             saveMonstersState();renderMonsters();closeMonsterPopup();
-        }
-
-        function updateMonsterMental(id,value) {
-            const monster=monstersState.find(item=>item.id===id);if(!monster)return;
-            monster.mental=Math.max(0,Math.min(monster.maxMental,exilioInteger(value)));
-            saveMonstersState();renderMonsters();
         }
 
         function updateMonsterLife(id, rawValue) {
@@ -3998,7 +3987,7 @@
         setCombatMode(combatModeEnabled);
         switchMasterTab(localStorage.getItem(masterStorageKey('mestre_active_tab')));
     </script>
-    <script src="/bestiary-exilio-master.js?v=monster-modal-v2"></script>
+    <script src="/bestiary-exilio-master.js?v=monster-modal-v3"></script>
     <script src="/master-rules.js?v=3"></script>
 </body>
 </html>

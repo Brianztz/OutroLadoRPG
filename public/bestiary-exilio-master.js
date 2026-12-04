@@ -58,7 +58,7 @@
     tags.append(matrix,element('span','','NA '+entry.na+' · '+api.tiers[entry.na]));
     const stats=element('div','bestiary-book-stats');
     for(const [label,value] of [
-      ['PV',entry.pv],['PM',entry.pm===null?'—':entry.pm],
+      ['PV',entry.pv],
       ['RD',entry.rd],['MOV',entry.movement+'m']]){
       const block=element('span','bestiary-book-stat');
       block.append(element('small','',label),element('strong','',value));

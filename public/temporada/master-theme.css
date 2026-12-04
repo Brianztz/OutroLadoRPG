@@ -374,28 +374,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .exilio-monster-card .monster-life-controls{
   margin-top:10px;
 }
-.exilio-monster-mental{
-  display:grid;grid-template-columns:100px 1fr;align-items:center;gap:9px;
-  padding:8px 11px;margin:7px 0 10px;
-  border:1px solid #5c3c59;background:#1b121b;border-radius:3px;
-}
-.exilio-monster-mental label{
-  display:flex;align-items:center;gap:5px;white-space:nowrap;
-  color:#ddc4e8;font:700 11px Arial,sans-serif;
-}
-.exilio-monster-mental input{
-  width:46px;min-width:0;padding:3px 5px;text-align:center;
-  color:#f1dbff;background:#2a1d2b;border:1px solid #7f5c85;border-radius:2px;
-  font:800 15px Georgia,serif;
-}
-.exilio-mental-meter{
-  height:11px;border:1px solid #6a4b76;background:#0e0b10;
-  border-radius:8px;overflow:hidden;
-}
-.exilio-mental-meter>div{
-  height:100%;background:linear-gradient(90deg,#594467,#aa8fbd);
-  transition:width .2s;
-}
 .exilio-monster-movement{
   padding:8px 10px;border:1px solid #764232;background:#1d1310;
   color:#caa994;font:800 11px/1.4 Arial,sans-serif;
@@ -561,7 +539,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .monster-modal .monster-save-button:hover{background:#bc4a2b}
 .monster-modal .monster-cancel-button{border-color:#6f4b41;background:#291c18;color:#ead0c3}
 
-/* Fichas ativas: leitura de bestiário sem perder rolagem, edição ou PV/PM. */
+/* Fichas ativas: leitura de bestiário sem perder rolagem, edição ou PV. */
 #master-tab-monsters .monsters-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:20px;padding:4px 5px 20px}
 #master-tab-monsters .monsters-empty {
   padding:50px 24px;border:1px dashed #a75c43;border-radius:14px;
@@ -661,13 +639,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 #master-tab-monsters .monster-life-fill{background:linear-gradient(90deg,#7d211b,#d34a3b)}
 #master-tab-monsters .monster-life-text{font:900 13px Arial,sans-serif;color:#fff8f0}
 #master-tab-monsters .monster-life-text input{font-size:15px}
-#master-tab-monsters .exilio-monster-mental{
-  display:grid;grid-template-columns:120px 1fr;gap:9px;
-  margin:10px 18px 0;padding:10px 12px;border-radius:9px;
-  background:linear-gradient(110deg,#25182a,#18121b);border-color:#695377
-}
-#master-tab-monsters .exilio-monster-mental label{font:900 12px Arial,sans-serif;color:#e7d3f1}
-#master-tab-monsters .exilio-mental-meter{height:13px}
 #master-tab-monsters .monster-traits{
   display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 18px;padding:0;
   border:0;background:none
@@ -718,7 +689,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   #master-tab-monsters .monster-attributes{margin:0 12px;grid-template-columns:repeat(3,minmax(0,1fr))}
   #master-tab-monsters .monster-section-label{margin:17px 12px 9px}
   #master-tab-monsters .monster-life-controls{margin:0 12px}
-  #master-tab-monsters .exilio-monster-mental{margin:10px 12px 0;grid-template-columns:105px 1fr}
   #master-tab-monsters .monster-traits{grid-template-columns:1fr;margin:0 12px}
   #master-tab-monsters .exilio-monster-skills{margin:14px 12px 0}
   #master-tab-monsters .monster-presence-row{margin:12px 12px 0}
