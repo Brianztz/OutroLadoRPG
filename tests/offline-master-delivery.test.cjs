@@ -239,3 +239,20 @@ test('importação troca a geração de entregas e impede a mesclagem offline da
   assert(sync.includes('if(scopeOf(from)!==scopeOf(to))return;'));
   assert.match(html, /src="\/temporada\/sync\.js\?v=[^"\s]+"/);
 });
+
+test('condições do mestre chegam à ficha uma vez e podem ser removidas', async () => {
+  const {handle} = await ready();
+  const original = character();
+  await handle('PUT', 'character', MASTER, original);
+  const grant = {codes:['HERO'], type:'condition', deliveryId:'condition-001',
+    payload:{name:'Lento', scope:'turno', remaining:2}};
+  assert.equal((await handle('POST','grant',MASTER,{...grant,payload:{...grant.payload,name:'Inválida'}})).status,400);
+  assert.equal((await handle('POST','grant',MASTER,grant)).status,200);
+  await handle('POST','grant',MASTER,{...grant,deliveryId:'condition-002'});
+  const read = async () => JSON.parse((await (await handle('GET','character',MASTER)).json()).data.sheetJson);
+  const snapshot = await read();
+  assert.deepEqual(snapshot.state.exilioManagement.conditions,[{id:'master_condition_condition-001', ...grant.payload}]);
+  snapshot.state.exilioManagement.conditions = [];
+  await handle('PUT','character',MASTER,{...original,sheetJson:JSON.stringify(snapshot)});
+  assert.deepEqual((await read()).state.exilioManagement.conditions,[]);
+});

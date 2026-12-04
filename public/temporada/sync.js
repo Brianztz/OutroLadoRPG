@@ -156,6 +156,17 @@ window.startSeasonSync=async function startSeasonSync(){
         if(!Array.isArray(to.clues))to.clues=[];
         if(!to.clues.some(existing=>existing.id===clue.id))to.clues.push(clue);
       }
+      const remoteConditions = from.exilioManagement?.conditions;
+      const condition = Array.isArray(remoteConditions)
+        ? remoteConditions.find(entry => entry?.id === 'master_condition_' + id) : null;
+      if (condition) {
+        to.exilioManagement ??= {};
+        const management = to.exilioManagement;
+        if (!Array.isArray(management.conditions)) management.conditions = [];
+        if (!management.conditions.some(entry => entry?.name === condition.name)) {
+          management.conditions.push(condition);
+        }
+      }
       seen.add(id);changed=true;
     }
     if(changed){to.masterGrantIds=[...seen];await applySnapshot(local);}
