@@ -575,7 +575,6 @@
         <button class="master-tab-button" type="button" data-master-tab="monsters" onclick="switchMasterTab('monsters')">👹 MONSTROS</button>
         <button class="master-tab-button" type="button" data-master-tab="equipment" onclick="switchMasterTab('equipment')">🎒 EQUIPAMENTOS</button>
         <button class="master-tab-button" type="button" data-master-tab="clues" onclick="switchMasterTab('clues')">🔎 PISTAS</button>
-        <button class="master-tab-button" type="button" data-master-tab="campaign" onclick="switchMasterTab('campaign')">CAMPANHA</button>
         <button class="master-tab-button" type="button" data-master-tab="rules" onclick="switchMasterTab('rules')">REGRAS</button>
         <button class="master-tab-button" type="button" data-master-tab="lumina" onclick="switchMasterTab('lumina')">🌐 LUMINA</button>
     </nav>
@@ -655,19 +654,7 @@
         <div id="master-clues-grid" class="master-clues-grid"></div>
     </section>
 
-    <section id="master-tab-campaign" class="master-tab-panel master-campaign" aria-label="Organização da campanha">
-      <header class="campaign-heading"><div><small>ARQUIVO DA MESA</small><h2>Campanha</h2><p>Prepare a sessão, investigue seus mistérios e controle o que os jogadores veem.</p></div><span id="campaign-sync" role="status">Carregando…</span></header>
-      <nav class="campaign-subtabs" aria-label="Ferramentas da campanha">
-        <button data-campaign-view="sessions" type="button" aria-pressed="true">Sessões</button><button data-campaign-view="mysteries" type="button" aria-pressed="false">Mistérios</button><button data-campaign-view="npcs" type="button" aria-pressed="false">NPCs</button><button data-campaign-view="stage" type="button" aria-pressed="false">Cena e apresentação</button>
-      </nav>
-      <section id="campaign-records"><div class="campaign-toolbar"><input id="campaign-search" type="search" placeholder="Pesquisar registros…"><button id="campaign-add" type="button">+ NOVO REGISTRO</button></div><div id="campaign-grid" class="campaign-grid"></div></section>
-      <section id="campaign-stage" hidden><div class="campaign-stage-grid">
-        <article class="campaign-card"><h3>Cena atual</h3><p id="campaign-scene-status">Nenhuma cena ativa.</p><label>Título da cena<input id="campaign-scene-title" maxlength="120" placeholder="Ex.: Chegada à cabana"></label><div class="campaign-actions"><button id="campaign-start-scene" type="button">INICIAR CENA</button><button id="campaign-end-scene" type="button">ENCERRAR</button></div><small>Uma nova cena libera os usos de habilidades por cena nas fichas sincronizadas. Não altera PV ou PM.</small></article>
-        <article class="campaign-card"><h3>Apresentação aos jogadores</h3><p id="campaign-presentation-status">Nenhum material em exibição.</p><label>Material das pistas<select id="campaign-clue"><option value="">Selecionar uma pista (opcional)</option></select></label><label>Título público<input id="campaign-presentation-title" maxlength="120" placeholder="Título que os jogadores verão"></label><label>Texto público<textarea id="campaign-presentation-text" maxlength="6000" rows="4" placeholder="Somente as informações que deseja revelar"></textarea></label><label>Imagem<input type="file" id="campaign-presentation-image" accept="image/png,image/jpeg,image/webp"></label><img id="campaign-presentation-preview" alt="Prévia da apresentação" hidden><button id="campaign-clear-image" type="button" hidden>REMOVER IMAGEM</button><div class="campaign-actions"><button id="campaign-show" type="button">APRESENTAR À MESA</button><button id="campaign-hide" type="button">ENCERRAR EXIBIÇÃO</button></div><small>O material aparece para os jogadores desta mesa; não é enviado ao inventário automaticamente.</small></article>
-      </div></section>
-    </section>
     <section id="master-tab-rules" class="master-tab-panel master-campaign" aria-label="Consulta de regras"><header class="campaign-heading"><div><small>EXÍLIO 3.0</small><h2>Referência rápida</h2><p>Condições e regras de consulta durante a sessão.</p></div></header><input id="campaign-rule-search" type="search" placeholder="Pesquisar regra ou condição…"><div id="campaign-rules-grid" class="campaign-grid"></div></section>
-    <dialog id="campaign-editor" class="campaign-editor" aria-labelledby="campaign-editor-title"><form id="campaign-editor-form"><header class="campaign-heading"><h2 id="campaign-editor-title">Novo registro</h2><button type="button" id="campaign-editor-close" aria-label="Fechar">×</button></header><label id="campaign-title-label">Nome<input id="campaign-record-title" maxlength="120" required></label><label id="campaign-date-wrap">Data<input id="campaign-record-date" type="date"></label><label>Local<input id="campaign-record-location" maxlength="120"></label><label>Status<select id="campaign-record-status"></select></label><label>Informações privadas<textarea id="campaign-record-detail" rows="6" maxlength="6000"></textarea></label><label id="campaign-links-label">Vínculos<select id="campaign-record-links" multiple size="5"></select><small>Selecione pistas, NPCs ou mistérios relacionados.</small></label><div class="campaign-actions"><button type="submit" id="campaign-editor-save">SALVAR REGISTRO</button></div></form></dialog>
     <section id="master-tab-lumina" class="lumina-workspace master-tab-panel">
         <div class="lumina-master-panel">
             <h2 class="lumina-master-brand">L<span>u</span>m<span>i</span>n<span>a</span></h2>
@@ -1403,15 +1390,14 @@
         }
 
         function switchMasterTab(tab) {
-            const selectedTab = tab === 'catalog' ? 'monsters' : ['monsters','equipment','clues','lumina','campaign','rules'].includes(tab) ? tab : 'combat';
+            const selectedTab = tab === 'catalog' ? 'monsters' : ['monsters','equipment','clues','lumina','rules'].includes(tab) ? tab : 'combat';
             document.querySelectorAll('.master-tab-button').forEach(button => button.classList.toggle('active', button.dataset.masterTab === selectedTab));
             document.querySelectorAll('.master-tab-panel').forEach(panel => panel.classList.toggle('active', panel.id === `master-tab-${selectedTab}`));
             localStorage.setItem(masterStorageKey('mestre_active_tab'), selectedTab);
             if (selectedTab === 'equipment') renderMasterCatalog();
             if (selectedTab === 'clues') renderMasterClues();
             if (selectedTab === 'lumina') renderLuminaControl();
-            if (selectedTab === 'campaign') window.MasterCampaign?.open();
-            if (selectedTab === 'rules') window.MasterCampaign?.rules();
+            if (selectedTab === 'rules') window.MasterRules?.render();
         }
 
         function normalizeCatalogText(value) {
@@ -3924,6 +3910,6 @@
         switchMasterTab(localStorage.getItem(masterStorageKey('mestre_active_tab')));
     </script>
     <script src="/bestiary-exilio-master.js?v=monster-modal-v2"></script>
-    <script src="/master-campaign.js?v=1"></script>
+    <script src="/master-rules.js?v=1"></script>
 </body>
 </html>
