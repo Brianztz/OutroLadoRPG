@@ -38,7 +38,7 @@ test('novas ferramentas usam a paleta oficial de Vestígios sem mudar as abas ex
   assert(theme.includes(token+':'));assert(css.includes('var('+token+','));
  }
  assert(!/#(?:090f19|152331|273d50|344b60|111b27|0f1924|3b5164)\b/i.test(css));
- for(const tab of ['combat','monsters','equipment','clues','lumina','rules'])assert(html.includes('data-master-tab="'+tab+'"'));
+ for(const tab of ['combat','monsters','clues','lumina','rules'])assert(html.includes('data-master-tab="'+tab+'"'));
  assert(html.indexOf('master-campaign.css?v=paleta-vestigios-20261128')<html.indexOf('</head>'));
  assert(sheet.includes('master-campaign.css?v=paleta-vestigios-20261128'));
 });

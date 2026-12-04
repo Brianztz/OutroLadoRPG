@@ -579,6 +579,7 @@
     <link rel="stylesheet" href="/master-campaign.css?v=paleta-vestigios-20261128">
     <link rel="stylesheet" href="/master-rules.css?v=1">
     <link rel="stylesheet" href="/temporada/master-responsive.css?v=1">
+    <link rel="stylesheet" href="/temporada/equipment-panel.css?v=1">
 </head>
 <body>
     <header class="mestre-top-bar">
@@ -631,7 +632,6 @@
     <nav class="master-tabs" aria-label="Seções do Escudo do Mestre">
         <button class="master-tab-button active" type="button" data-master-tab="combat" onclick="switchMasterTab('combat')">⚔️ COMBATE</button>
         <button class="master-tab-button" type="button" data-master-tab="monsters" onclick="switchMasterTab('monsters')">👹 MONSTROS</button>
-        <button class="master-tab-button" type="button" data-master-tab="equipment" onclick="switchMasterTab('equipment')">🎒 EQUIPAMENTOS</button>
         <button class="master-tab-button" type="button" data-master-tab="clues" onclick="switchMasterTab('clues')">🔎 PISTAS</button>
         <button class="master-tab-button" type="button" data-master-tab="rules" onclick="switchMasterTab('rules')">REGRAS</button>
         <button class="master-tab-button" type="button" data-master-tab="lumina" onclick="switchMasterTab('lumina')">🌐 LUMINA</button>
@@ -663,6 +663,12 @@
 
     <main id="master-tab-combat" class="content-wrapper master-tab-panel active">
         <section class="players-section">
+            <div class="equipment-launch">
+                <button id="equipment-button" type="button" aria-haspopup="dialog" aria-controls="master-tab-equipment" onclick="openMasterEquipment()">
+                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="4"/><path d="M9 5V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1M7 21v-6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v6M9 9h6"/></svg>
+                    Equipamentos
+                </button>
+            </div>
             
             <div id="players-board" class="players-container">
                 <div id="players-empty" class="players-empty"><strong>Aguardando jogadores</strong>Assim que uma ficha for aberta, ela aparecerá aqui automaticamente.</div>
@@ -683,26 +689,29 @@
 
 
     <!-- Catálogo da mesa: inclui itens oficiais e os equipamentos personalizados já salvos. -->
-    <section id="master-tab-equipment" class="catalog-workspace master-tab-panel" aria-label="Equipamentos e armas da mesa">
-        <div class="monsters-toolbar">
-            <div>
-                <h2 class="monsters-toolbar-title">🎒 Equipamentos · Catálogo</h2>
-                <div class="monsters-toolbar-info">Equipamentos oficiais e criações da sua mesa. Escolha quem vai receber cada item.</div>
-            </div>
-            <button class="btn-create-catalog-entry" type="button" onclick="openCatalogCreator()">+ CRIAR ITEM / ARMA</button>
+    <dialog id="master-tab-equipment" class="catalog-workspace" aria-labelledby="equipment-title">
+        <div class="equipment-header">
+            <h2 id="equipment-title">Equipamentos</h2>
+            <button class="btn-create-catalog-entry" type="button" onclick="openCatalogCreator()">+ Criar item / arma</button>
+            <button class="equipment-close" type="button" aria-label="Fechar equipamentos" onclick="document.getElementById('master-tab-equipment').close()">×</button>
         </div>
-        <div class="catalog-toolbar">
-            <input id="catalog-search" class="catalog-search" type="search" placeholder="Pesquisar arma ou item..." oninput="renderMasterCatalog()">
-            <div class="catalog-filters">
-                <button class="catalog-filter active" type="button" data-catalog-filter="all" onclick="setMasterCatalogFilter('all')">TODOS</button>
-                <button class="catalog-filter" type="button" data-catalog-filter="weapons" onclick="setMasterCatalogFilter('weapons')">ARMAS</button>
-                <button class="catalog-filter" type="button" data-catalog-filter="items" onclick="setMasterCatalogFilter('items')">ITENS</button>
-                <button class="catalog-filter" type="button" data-catalog-filter="custom" onclick="setMasterCatalogFilter('custom')">CRIADOS POR MIM</button>
-            </div>
-            <span id="catalog-count" class="catalog-count">0 RESULTADOS</span>
+        <div class="equipment-search">
+            <input id="catalog-search" class="catalog-search" type="search" aria-label="Pesquisar equipamentos" placeholder="Pesquisar equipamentos…" oninput="renderMasterCatalog()" autofocus>
+            <span id="catalog-count" class="catalog-count" role="status"></span>
         </div>
-        <div id="catalog-grid" class="catalog-grid"></div>
-    </section>
+        <div class="equipment-layout">
+            <div class="catalog-filters" role="group" aria-label="Categorias de equipamentos">
+                <button class="catalog-filter active" type="button" data-catalog-filter="all" aria-pressed="true">Todos</button>
+                <button class="catalog-filter" type="button" data-catalog-filter="custom" aria-pressed="false">Minhas criações</button>
+                <button class="catalog-filter" type="button" data-catalog-filter="weapons" aria-pressed="false">Corpo a corpo</button>
+                <button class="catalog-filter" type="button" data-catalog-filter="ranged" aria-pressed="false">Disparo</button>
+                <button class="catalog-filter" type="button" data-catalog-filter="ammo" aria-pressed="false">Munições</button>
+                <button class="catalog-filter" type="button" data-catalog-filter="armor" aria-pressed="false">Proteções</button>
+                <button class="catalog-filter" type="button" data-catalog-filter="items" aria-pressed="false">Utilitários</button>
+            </div>
+            <div id="catalog-grid" class="catalog-grid"></div>
+        </div>
+    </dialog>
 
     <section id="master-tab-clues" class="clues-workspace master-tab-panel">
         <div class="clues-toolbar">
@@ -1479,11 +1488,10 @@
         }
 
         function switchMasterTab(tab) {
-            const selectedTab = tab === 'catalog' ? 'monsters' : ['monsters','equipment','clues','lumina','rules'].includes(tab) ? tab : 'combat';
+            const selectedTab = tab === 'catalog' ? 'monsters' : ['monsters','clues','lumina','rules'].includes(tab) ? tab : 'combat';
             document.querySelectorAll('.master-tab-button').forEach(button => button.classList.toggle('active', button.dataset.masterTab === selectedTab));
             document.querySelectorAll('.master-tab-panel').forEach(panel => panel.classList.toggle('active', panel.id === `master-tab-${selectedTab}`));
             localStorage.setItem(masterStorageKey('mestre_active_tab'), selectedTab);
-            if (selectedTab === 'equipment') renderMasterCatalog();
             if (selectedTab === 'clues') renderMasterClues();
             if (selectedTab === 'lumina') renderLuminaControl();
             if (selectedTab === 'rules') window.MasterRules?.render();
@@ -1530,8 +1538,24 @@
             localStorage.setItem(masterStorageKey('mestre_custom_catalog_state'), JSON.stringify(customCatalogEntries));
         }
 
+        const equipmentDialog = document.getElementById('master-tab-equipment');
+        const equipmentPopups = ['catalog-creator-modal', 'catalog-recipient-modal'].map(id => document.getElementById(id));
+
+        function openMasterEquipment() {
+            if (equipmentDialog.open) return;
+            equipmentDialog.append(...equipmentPopups);
+            renderMasterCatalog();
+            equipmentDialog.showModal();
+        }
+
+        equipmentDialog.addEventListener('close', () => {
+            document.body.append(...equipmentPopups);
+        });
+        equipmentDialog.querySelectorAll('[data-catalog-filter]').forEach(button => {
+            button.onclick = () => setMasterCatalogFilter(button.dataset.catalogFilter);
+        });
+
         function openCatalogCreator() {
-            switchMasterTab('equipment');
             document.getElementById('catalog-creator-type').value = 'item';
             document.getElementById('catalog-creator-name').value = '';
             document.getElementById('catalog-creator-weight').value = 1;
@@ -1597,8 +1621,13 @@
         }
 
         function setMasterCatalogFilter(filter) {
-            masterCatalogFilter = ['weapons','items','custom'].includes(filter) ? filter : 'all';
-            document.querySelectorAll('.catalog-filter').forEach(button => button.classList.toggle('active', button.dataset.catalogFilter === masterCatalogFilter));
+            masterCatalogFilter = filter;
+            equipmentDialog.querySelectorAll('.catalog-filter').forEach(button => {
+                const selected = button.dataset.catalogFilter === filter;
+                button.classList.toggle('active', selected);
+                button.setAttribute('aria-pressed', String(selected));
+            });
+            document.getElementById('catalog-grid').scrollTop = 0;
             renderMasterCatalog();
         }
 
@@ -1622,6 +1651,14 @@
             return true;
         }
 
+        function equipmentCategory(item) {
+            if (item.catalogType === 'Disparo') return 'ranged';
+            if (item.catalogKind === 'weapons') return 'weapons';
+            if (item.catalogType === 'Munição') return 'ammo';
+            if (/^proteção\b/i.test(item.name)) return 'armor';
+            return 'items';
+        }
+
         function renderMasterCatalog() {
             const grid = document.getElementById('catalog-grid');
             if (!grid) return;
@@ -1629,8 +1666,7 @@
             const query = normalizeCatalogText(document.getElementById('catalog-search').value.trim());
             const filtered = entries.filter(item => {
                 if (masterCatalogFilter === 'custom' && !item.custom) return false;
-                if (masterCatalogFilter === 'weapons' && item.catalogKind !== 'weapons') return false;
-                if (masterCatalogFilter === 'items' && item.catalogKind !== 'items') return false;
+                if (!['all', 'custom'].includes(masterCatalogFilter) && equipmentCategory(item) !== masterCatalogFilter) return false;
                 const searchable = normalizeCatalogText([
                     item.name, item.desc, item.dmg, item.crit, item.range,
                     item.skill, item.ammo, item.catalogType, item.custom ? 'personalizado criado' : 'oficial'
@@ -1651,13 +1687,16 @@
             }
 
             const groups = [
-                { title: 'Suas criações', subtitle: 'Armas e itens criados para a mesa', type: 'custom',
-                    items: filtered.filter(item => item.custom) },
-                { title: 'Armas do catálogo', subtitle: 'Equipamentos oficiais', type: 'weapons',
-                    items: filtered.filter(item => !item.custom && item.catalogKind === 'weapons') },
-                { title: 'Itens do catálogo', subtitle: 'Equipamentos, proteções e munições oficiais', type: 'items',
-                    items: filtered.filter(item => !item.custom && item.catalogKind === 'items') }
-            ];
+                ['custom', 'Minhas criações'],
+                ['weapons', 'Corpo a corpo'],
+                ['ranged', 'Disparo'],
+                ['ammo', 'Munições'],
+                ['armor', 'Proteções'],
+                ['items', 'Utilitários']
+            ].map(([type, title]) => ({
+                type, title,
+                items: filtered.filter(item => (item.custom ? 'custom' : equipmentCategory(item)) === type)
+            }));
 
             for (const group of groups) {
                 if (!group.items.length) continue;
@@ -1669,9 +1708,7 @@
                 const name = document.createElement('div');
                 const title = document.createElement('h3');
                 title.textContent = group.title;
-                const subtitle = document.createElement('p');
-                subtitle.textContent = group.subtitle;
-                name.append(title, subtitle);
+                name.append(title);
                 const count = document.createElement('span');
                 count.className = 'catalog-group-count';
                 count.textContent = String(group.items.length).padStart(2, '0');
@@ -3971,6 +4008,10 @@
         document.getElementById('initiative-value-input').addEventListener('keydown', event => { if (event.key === 'Enter') addManualInitiative(); });
         document.addEventListener('keydown', event => {
             if (event.key !== 'Escape') return;
+            if (equipmentDialog.open) {
+                if (!equipmentPopups.some(popup => popup.classList.contains('open'))) return;
+                event.preventDefault();
+            }
             if (document.getElementById('master-dice-popup').classList.contains('open')) closeMasterDicePopup();
             else if (document.getElementById('catalog-creator-modal').classList.contains('open')) closeCatalogCreator();
             else if (document.getElementById('catalog-recipient-modal').classList.contains('open')) closeCatalogRecipientPopup();
