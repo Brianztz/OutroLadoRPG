@@ -1,0 +1,71 @@
+/* Escudo compacto em notebooks, tablets e celulares. */
+@media (max-width: 1280px), (max-height: 800px) {
+  body, body.combat-mode-active { padding: clamp(8px, 1vw, 14px); }
+  .mestre-top-bar { padding: 10px 14px; gap: 10px; margin-bottom: 10px; }
+  .mestre-top-bar .top-title { font-size: clamp(17px, 2vw, 22px); line-height: 1.2; }
+  .master-top-actions { gap: 5px; }
+  .master-top-actions .master-action-icon {
+    width: 38px; height: 38px; min-width: 38px; min-height: 38px;
+  }
+  .master-top-actions .master-action-icon svg { width: 19px; height: 19px; }
+  .master-tabs { gap: 3px; margin-bottom: 10px; padding: 4px; }
+  .master-tab-button { min-height: 36px; padding: 7px 10px; letter-spacing: .02em; }
+  .content-wrapper, .players-container, .master-clues-grid { gap: 10px; }
+  .players-container { grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); }
+  #master-tab-monsters .monsters-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+    gap: 12px; padding: 3px 1px 12px;
+  }
+  #master-tab-monsters .monster-card-header { padding: 12px; gap: 8px; }
+  #master-tab-monsters .monster-card-name { font-size: 18px; overflow-wrap: anywhere; }
+  #master-tab-monsters .monster-section-label { margin: 12px 12px 6px; }
+  #master-tab-monsters .monster-card-core { margin: 10px 12px 0; }
+  .monster-modal .monster-modal-header { padding: 9px 14px; }
+  .monster-modal .monster-modal-title { font-size: 19px; }
+  .monster-modal-tabs { padding: 6px 12px; gap: 6px; }
+  .monster-modal-tab { min-height: 36px; padding: 7px; }
+  .monster-modal-panel .monster-modal-body { padding: 10px; gap: 10px; }
+  .monster-modal .monster-form-section { padding: 10px; }
+  .monster-modal .monster-form-section-title { margin-bottom: 8px; padding-bottom: 6px; }
+  .monster-modal .monster-input, .monster-modal .monster-textarea {
+    min-height: 36px; padding: 7px 8px; min-width: 0; max-width: 100%;
+  }
+  .monster-modal .monster-form-grid { gap: 8px; }
+  .monster-modal .monster-form-field { min-width: 0; overflow-wrap: anywhere; }
+  #master-tab-rules .master-rules-header { padding: 14px; gap: 12px; }
+  #master-tab-rules .master-rules-header h2 { font-size: 1.5rem; }
+  #master-tab-rules .master-rule-entry { padding: 10px 14px; }
+  #master-tab-rules .master-rules-layout { gap: 12px; }
+}
+
+@media (max-width: 850px) {
+  .master-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .master-tab-button { min-width: 0; white-space: normal; overflow-wrap: anywhere; padding: 7px 3px; }
+  .mestre-top-bar > div, .master-tab-panel, .content-wrapper, .players-container { min-width: 0; }
+  .connection-info { overflow-wrap: anywhere; }
+  .players-container { padding-right: 0; }
+  .monster-modal .monster-form-grid.six,
+  .monster-modal .monster-form-grid.exilio-skills-form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #master-tab-monsters .monster-attributes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 540px) {
+  .mestre-top-bar { padding: 9px; gap: 8px; }
+  .master-top-actions { width: 100%; flex-wrap: wrap; }
+  .master-tab-button { font-size: .69rem; letter-spacing: 0; }
+  .monster-modal .monster-form-grid.exilio-skills-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .monster-modal .monster-modal-title { font-size: 17px; }
+  .monster-modal .monster-form-field label { letter-spacing: 0; }
+  .monster-modal .monster-input, .monster-modal .monster-textarea { font-size: 16px; }
+}
+
+@media (max-width: 390px) {
+  .master-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .monster-modal .monster-form-grid.six { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-height: 500px) {
+  .monster-modal .monster-modal-header { padding: 5px 10px; }
+  .monster-modal-tabs { padding: 4px 8px; }
+  .monster-modal .monster-modal-eyebrow { display: none; }
+}
