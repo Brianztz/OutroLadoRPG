@@ -76,7 +76,7 @@ test('fichas de criaturas e Bestiário usam visual por Matriz sem remover açõe
   assert(html.includes('monster-traits'));
   assert(html.includes('monster-actions-summary'));
   assert(html.includes('monster-current-life'));
-  assert(html.includes('monster-current-mental'));
+  assert.doesNotMatch(html, /monster-current-mental|monster-form-mental/);
   assert(html.includes('monster-edit'));
   assert(html.includes('monster-remove'));
   assert(html.includes('monster-attribute'));
