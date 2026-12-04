@@ -42,3 +42,32 @@ test('novas ferramentas usam a paleta oficial de Vestígios sem mudar as abas ex
  assert(html.indexOf('master-campaign.css?v=paleta-vestigios-20261128')<html.indexOf('</head>'));
  assert(sheet.includes('master-campaign.css?v=paleta-vestigios-20261128'));
 });
+
+test('Condição lista as opções da ficha e envia a duração ao jogador escolhido', async () => {
+  const html = read('public/mestre-temporada.html');
+  const dom = new JSDOM(html,{runScripts:'outside-only'});
+  try {
+    const w = dom.window, doc = w.document;
+    w.HTMLDialogElement.prototype.showModal = function(){this.open=true;};
+    w.eval(read('public/master-rules.js'));
+    const calls=[];
+    w.savedPlayerSheets=[{code:'P1',name:'Ana'},{code:'P2',name:'Bia'}];
+    w.connectedPlayers=new Map();
+    w.refreshSavedPlayerSheets=async()=>{};
+    w.masterTableCode='MESA';
+    w.OLFirebase={seasonScopedTable:()=> 'T2_MESA'};
+    w.OLNative={grantCharacterContent:async (...args)=>calls.push(args)};
+    w.eval(html.slice(html.indexOf('const conditionDialog ='),html.indexOf('const equipmentDialog =')));
+    doc.querySelector('.equipment-launch #condition-button').click();
+    const select=doc.getElementById('condition-name');
+    const official=JSON.parse(read('public/temporada/sheet.js').match(/const officialConditions=(.+?)\.map/)[1]);
+    assert.deepEqual([...select.options].slice(1).map(o=>o.value),official.map(c=>c[1]));
+    doc.getElementById('condition-player').value='P2';
+    select.value='Lento';
+    select.dispatchEvent(new w.Event('change'));
+    doc.getElementById('condition-remaining').value='2';
+    doc.getElementById('condition-send').click();
+    await Promise.resolve();
+    assert.deepEqual(JSON.parse(JSON.stringify(calls[0].slice(0,4))),['T2_MESA',['P2'],'condition',{name:'Lento',scope:'turno',remaining:2}]);
+  } finally {dom.window.close();}
+});

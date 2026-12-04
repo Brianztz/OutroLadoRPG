@@ -108,6 +108,9 @@ for (const name of ['', ...groups.map(([group]) => group)]) {
 }
 
 search.oninput = renderRules;
-window.MasterRules = { render: renderRules };
+window.MasterRules = {
+    render: renderRules,
+    conditions: groups.filter(([name]) => ['Condições físicas', 'Condições mentais', 'Estados críticos'].includes(name))
+};
 if (document.getElementById('master-tab-rules').classList.contains('active')) renderRules();
 })();

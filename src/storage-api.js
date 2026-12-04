@@ -92,8 +92,17 @@ function nativeSheetHash(value) {
   }
   return (hash >>> 0).toString(16).padStart(8, '0');
 }
+const conditionNames = new Set(["Sangramento","Queimando","Atordoado","Imobilizado","Caído","Lento","Exausto","Envenenado","Cego","Surdo","Amedrontado","Apavorado","Confuso","Desorientado","Dominado","Perturbado","Incapacitado","Morrendo","Estabilizado","Inconsciente","Lesão Grave","Colapso Mental"]);
+const conditionScopes = new Set(['manual', 'turno', 'rodada', 'cena', 'confronto']);
+
 function normalizeMasterGrant(type, source, id) {
   if (!source || typeof source !== 'object' || Array.isArray(source)) return null;
+  if (type === 'condition') {
+    const { name, scope, remaining } = source;
+    if (!conditionNames.has(name) || !conditionScopes.has(scope) ||
+        !Number.isInteger(remaining) || remaining < 1 || remaining > 99) return null;
+    return { id: 'master_condition_' + id, name, scope, remaining };
+  }
   if (type === 'item') {
     const name = String(source.n || '').trim().slice(0, 120);
     if (!name) return null;
@@ -156,7 +165,16 @@ async function mergeMasterGrants(storage, root, payload) {
     const entry = grants[i].data;
     const content = normalizeMasterGrant(entry.type, entry.payload, missing[i]);
     if (!content) throw new Error('Invalid master delivery');
-    if (entry.type === 'item') {
+    if (entry.type === 'condition') {
+      if (!state.exilioManagement || typeof state.exilioManagement !== 'object' || Array.isArray(state.exilioManagement)) {
+        state.exilioManagement = {};
+      }
+      const management = state.exilioManagement;
+      if (!Array.isArray(management.conditions)) management.conditions = [];
+      if (!management.conditions.some(condition => condition?.name === content.name)) {
+        management.conditions.push(content);
+      }
+    } else if (entry.type === 'item') {
       if (!state.inventory || typeof state.inventory !== 'object') {
         state.inventory = { items: [], equipped: { weapon: null, armor: null, important: null, backpack: null } };
       }
@@ -309,7 +327,7 @@ export async function handleStorageRequest(request, ctx, env) {
     try { grant = JSON.parse(serialized); } catch (_) { return json({ error: 'invalid_json' }, 400); }
     const codes = [...new Set((Array.isArray(grant?.codes) ? grant.codes : []).map(asCode).filter(Boolean))];
     if (!codes.length || codes.length > 200) return json({ error: 'invalid_recipients' }, 400);
-    if (!['item', 'clue'].includes(grant?.type)
+    if (!['item', 'clue', 'condition'].includes(grant?.type)
       || !normalizeMasterGrant(grant.type, grant.payload, 'check')) {
       return json({ error: 'invalid_delivery' }, 400);
     }

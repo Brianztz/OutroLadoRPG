@@ -579,7 +579,7 @@
     <link rel="stylesheet" href="/master-campaign.css?v=paleta-vestigios-20261128">
     <link rel="stylesheet" href="/master-rules.css?v=1">
     <link rel="stylesheet" href="/temporada/master-responsive.css?v=1">
-    <link rel="stylesheet" href="/temporada/equipment-panel.css?v=1">
+    <link rel="stylesheet" href="/temporada/equipment-panel.css?v=2">
 </head>
 <body>
     <header class="mestre-top-bar">
@@ -668,6 +668,10 @@
                     <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="4"/><path d="M9 5V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1M7 21v-6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v6M9 9h6"/></svg>
                     Equipamentos
                 </button>
+                <button id="condition-button" type="button" aria-haspopup="dialog" aria-controls="condition-dialog">
+                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5" stroke-linejoin="round" stroke-linecap="round"/></svg>
+                    Condição
+                </button>
             </div>
             
             <div id="players-board" class="players-container">
@@ -689,6 +693,32 @@
 
 
     <!-- Catálogo da mesa: inclui itens oficiais e os equipamentos personalizados já salvos. -->
+    <dialog id="condition-dialog" aria-labelledby="condition-title">
+        <form id="condition-form">
+            <header class="equipment-header">
+                <h2 id="condition-title">Aplicar condição</h2>
+                <button type="button" class="equipment-close" aria-label="Fechar condições" onclick="this.closest('dialog').close()">×</button>
+            </header>
+            <div class="condition-fields">
+                <label>Jogador<select id="condition-player" required></select></label>
+                <label>Condição<select id="condition-name" required><option value="">Escolha uma condição</option></select></label>
+                <p id="condition-effect" hidden></p>
+                <div class="condition-duration">
+                    <label>Duração<select id="condition-scope">
+                        <option value="manual">Até remover</option>
+                        <option value="turno">Turnos</option>
+                        <option value="rodada">Rodadas</option>
+                        <option value="cena">Cenas</option>
+                        <option value="confronto">Confrontos</option>
+                    </select></label>
+                    <label hidden>Quantidade<input id="condition-remaining" type="number" min="1" max="99" required value="1" disabled></label>
+                </div>
+                <button type="submit" id="condition-send">Aplicar condição</button>
+                <div id="condition-status" role="status" aria-live="polite"></div>
+            </div>
+        </form>
+    </dialog>
+
     <dialog id="master-tab-equipment" class="catalog-workspace" aria-labelledby="equipment-title">
         <div class="equipment-header">
             <h2 id="equipment-title">Equipamentos</h2>
@@ -1537,6 +1567,86 @@
         function saveCustomCatalogEntries() {
             localStorage.setItem(masterStorageKey('mestre_custom_catalog_state'), JSON.stringify(customCatalogEntries));
         }
+
+        const conditionDialog = document.getElementById('condition-dialog');
+        const conditionPlayer = document.getElementById('condition-player');
+        const conditionName = document.getElementById('condition-name');
+        const conditionScope = document.getElementById('condition-scope');
+        const conditionRemaining = document.getElementById('condition-remaining');
+        const conditionStatus = document.getElementById('condition-status');
+        const conditionSend = document.getElementById('condition-send');
+        let conditionRequest = null;
+
+        function refreshConditionPlayers() {
+            const previous = conditionPlayer.value;
+            const players = new Map(savedPlayerSheets.map(player => [String(player.code), player.name || player.code]));
+            for (const [code, player] of connectedPlayers) players.set(String(code), player.nome || players.get(String(code)) || code);
+            conditionPlayer.replaceChildren(new Option(players.size ? 'Escolha um jogador' : 'Nenhum jogador disponível', ''));
+            for (const [code, name] of [...players].sort((a,b) => a[1].localeCompare(b[1], 'pt-BR'))) {
+                conditionPlayer.add(new Option(name === code ? code : name + ' · ' + code, code));
+            }
+            if (players.has(previous)) conditionPlayer.value = previous;
+        }
+
+        function refreshConditionDuration() {
+            const manual = conditionScope.value === 'manual';
+            conditionRemaining.disabled = manual;
+            conditionRemaining.parentElement.hidden = manual;
+        }
+
+        document.getElementById('condition-button').onclick = () => {
+            if (conditionName.options.length === 1) {
+                for (const [group, entries] of window.MasterRules.conditions) {
+                    const section = document.createElement('optgroup');
+                    section.label = group;
+                    for (const [name, effect] of entries) {
+                        const option = new Option(name, name);
+                        option.dataset.effect = effect;
+                        section.append(option);
+                    }
+                    conditionName.append(section);
+                }
+            }
+            document.getElementById('condition-form').reset();
+            conditionStatus.textContent = '';
+            document.getElementById('condition-effect').hidden = true;
+            conditionPlayer.value = '';
+            refreshConditionDuration();
+            refreshConditionPlayers();
+            conditionDialog.showModal();
+            void refreshSavedPlayerSheets();
+        };
+        conditionScope.onchange = refreshConditionDuration;
+        conditionName.onchange = () => {
+            const effect = document.getElementById('condition-effect');
+            effect.textContent = conditionName.selectedOptions[0]?.dataset.effect || '';
+            effect.hidden = !effect.textContent;
+            conditionScope.value = ['Atordoado','Lento','Amedrontado','Apavorado'].includes(conditionName.value) ? 'turno' : 'manual';
+            conditionRemaining.value = 1;
+            refreshConditionDuration();
+        };
+        document.getElementById('condition-form').onsubmit = async event => {
+            event.preventDefault();
+            if (conditionSend.disabled) return;
+            const code = conditionPlayer.value;
+            const player = conditionPlayer.selectedOptions[0].textContent;
+            const scope = conditionScope.value;
+            const payload = {name: conditionName.value, scope, remaining: scope === 'manual' ? 1 : Number(conditionRemaining.value)};
+            const physical = OLFirebase.seasonScopedTable(masterTableCode, 'temporada');
+            const key = JSON.stringify([physical, code, payload]);
+            if (conditionRequest?.key !== key) conditionRequest = {key, id: crypto.randomUUID()};
+            conditionSend.disabled = true;
+            conditionStatus.textContent = 'Enviando…';
+            try {
+                await OLNative.grantCharacterContent(physical, [code], 'condition', payload, conditionRequest.id);
+                conditionRequest = null;
+                conditionStatus.textContent = payload.name + ' enviada para ' + player + '.';
+            } catch (error) {
+                conditionStatus.textContent = 'Falha ao enviar. Tente novamente.';
+            } finally {
+                conditionSend.disabled = false;
+            }
+        };
 
         const equipmentDialog = document.getElementById('master-tab-equipment');
         const equipmentPopups = ['catalog-creator-modal', 'catalog-recipient-modal'].map(id => document.getElementById(id));
@@ -3959,6 +4069,7 @@
                 savedPlayerSheetsLoading = false;
                 if (tableAtStart === masterTableCode) {
                     renderSavedPlayerSheets();
+                    if (conditionDialog.open) refreshConditionPlayers();
                     if (document.getElementById('catalog-recipient-modal').classList.contains('open')) renderCatalogRecipients();
                 }
             }
@@ -4008,6 +4119,7 @@
         document.getElementById('initiative-value-input').addEventListener('keydown', event => { if (event.key === 'Enter') addManualInitiative(); });
         document.addEventListener('keydown', event => {
             if (event.key !== 'Escape') return;
+            if (conditionDialog.open) return;
             if (equipmentDialog.open) {
                 if (!equipmentPopups.some(popup => popup.classList.contains('open'))) return;
                 event.preventDefault();
@@ -4030,6 +4142,6 @@
         switchMasterTab(localStorage.getItem(masterStorageKey('mestre_active_tab')));
     </script>
     <script src="/bestiary-exilio-master.js?v=monster-modal-v3"></script>
-    <script src="/master-rules.js?v=3"></script>
+    <script src="/master-rules.js?v=4"></script>
 </body>
 </html>

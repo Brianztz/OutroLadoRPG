@@ -1,11 +1,11 @@
-.equipment-launch { display: flex; justify-content: flex-end; margin-bottom: 10px; }
-#equipment-button, .equipment-close {
+.equipment-launch { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-bottom: 10px; }
+#equipment-button, #condition-button, .equipment-close {
     display: inline-flex; align-items: center; justify-content: center; gap: 9px;
     min-height: 40px; padding: 8px 15px; border: 1px solid #a35b43;
     border-radius: 8px; background: #442219; color: #ffe2d0;
     font: 700 .89rem Arial, sans-serif; cursor: pointer;
 }
-#equipment-button:hover, .equipment-close:hover { background: #693124; }
+#equipment-button:hover, #condition-button:hover, .equipment-close:hover { background: #693124; }
 body:has(#master-tab-equipment[open]) { overflow: hidden; }
 #master-tab-equipment {
     width: min(1100px, calc(100% - 24px)); height: min(790px, calc(100dvh - 24px));
@@ -45,3 +45,24 @@ body:has(#master-tab-equipment[open]) { overflow: hidden; }
     .equipment-header { flex-wrap: wrap; }
     #master-tab-equipment .equipment-header .btn-create-catalog-entry { order: 1; width: 100%; min-height: 34px; }
 }
+
+#condition-dialog {
+    width: min(460px, calc(100% - 24px)); max-height: calc(100dvh - 24px);
+    margin: auto; padding: 0; color: #ffebde; background: #19100e;
+    border: 1px solid #85503d; border-radius: 14px; box-shadow: 0 24px 80px #000b;
+}
+#condition-dialog::backdrop { background: #080505ce; backdrop-filter: blur(4px); }
+.condition-fields { display: grid; gap: 14px; padding: 18px; }
+.condition-fields label:not([hidden]) { display: grid; gap: 6px; min-width: 0; font: 700 14px Arial,sans-serif; }
+.condition-fields :is(select, input, button) {
+    min-width: 0; width: 100%; min-height: 42px; padding: 9px;
+    border: 1px solid #774331; border-radius: 7px; color: #ffeadc; background: #261815; font-size: 16px;
+}
+.condition-duration { display: flex; gap: 10px; }
+.condition-duration label:first-child { flex: 1; }
+.condition-duration label:last-child { width: 105px; }
+#condition-effect { margin: 0; border-left: 3px solid #bd6f4e; padding: 10px 12px; background: #2d1b16; line-height: 1.5; }
+#condition-send { background: #903620; color: white; font-weight: bold; cursor: pointer; }
+#condition-send:disabled { opacity: .6; }
+#condition-status:empty { display: none; }
+#condition-status { overflow-wrap: anywhere; color: #ffc9ab; }
