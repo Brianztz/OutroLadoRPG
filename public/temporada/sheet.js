@@ -404,10 +404,36 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
     $('skill-result').textContent='';refreshSkill();$('skill-drawer').showModal();
   }
   // Seletor rápido: não abre nem altera o painel de treinamento.
+  function hasUtility(id){
+    return inventoryState().items.some(item =>
+      item.type === 'gear' && Number(item.quantity ?? 1) > 0 &&
+      (item.location !== 'backpack' || equippedBackpack()) &&
+      inventoryCatalogEntry(item)?.id === id
+    );
+  }
+
+  function skillUtility(name, options){
+    const medical = name === 'MEDICINA';
+    if (!medical && name !== 'CRIME' && name !== 'OFÍCIO') return null;
+    const id = medical ? 'util-kit-medico' : 'util-ferramentas';
+    if (!hasUtility(id)) return null;
+
+    const label = document.createElement('label');
+    label.className = 'skill-utility';
+    const repair = name === 'OFÍCIO';
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = !repair;
+    label.append(checkbox, repair ? 'Reparo · Ferramentas +2' : medical ? 'Kit Médico +2' : 'Ferramentas +2');
+    options.append(label);
+    return () => checkbox.checked && hasUtility(id) ? (medical ? 'Kit Médico' : 'Ferramentas') : '';
+  }
+
   function openQuickSkillRoll(el){
     const name=el.dataset.skill,dialog=$('skill-quick-roll-dialog'),options=$('skill-quick-roll-options');
     $('skill-quick-roll-title').textContent=displaySkillName(name)+' · Escolha o atributo';
     options.replaceChildren();
+    const utility = skillUtility(name, options);
     for(const [key,label] of Object.entries(newAttributeNames)){
       const value=Number(state.attrs[key])||0;
       const button=document.createElement('button');
@@ -415,7 +441,7 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
       button.textContent=label+' ('+(value>=0?'+':'')+value+')';
       button.setAttribute('aria-label','Rolar '+displaySkillName(name)+' com '+label);
       button.addEventListener('click',()=>{
-        const pool=rollExilioSkill(name,key);
+        const pool=rollExilioSkill(name,key,utility?.());
         dialog.close();
         showSkillDice(pool,'TOTAL',displaySkillName(name));
       });
@@ -452,14 +478,14 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
     $('skill-bonus').value=bonus;
     save();display();refreshSkill();$('skill-result').textContent='';return true;
   }
-  function rollExilioSkill(name,attributeKey,random=Math.random){
+  function rollExilioSkill(name,attributeKey,utility='',random=Math.random){
     if(!Object.prototype.hasOwnProperty.call(newAttributeNames,attributeKey))throw Error('Escolha um atributo válido.');
     const attribute=Number(state.attrs[attributeKey])||0,domain=Number(state.skillDomains?.[name])||0,bonus=Number(state.skillBonuses?.[name])||0;
     const dice=[Math.floor(random()*10)+1,Math.floor(random()*10)+1];
     const condition=conditionModifier(name,attributeKey);
-    const total=dice[0]+dice[1]+attribute+domain+bonus+condition;
-    const detail='2d10 ['+dice.join(', ')+'] + '+exilioAttributeLabels[attributeKey]+' ('+attribute+') + Domínio '+domain+(bonus?' + bônus '+bonus:'')+(condition?' + condições ('+condition+')':'')+' = '+total;
-    return {dice,kept:dice,value:total,lowest:false,detail};
+    const total=dice[0]+dice[1]+attribute+domain+bonus+condition+(utility ? 2 : 0);
+    const detail='2d10 ['+dice.join(', ')+'] + '+exilioAttributeLabels[attributeKey]+' ('+attribute+') + Domínio '+domain+(bonus?' + bônus '+bonus:'')+(condition?' + condições ('+condition+')':'')+(utility?' + '+utility+' (2)':'')+' = '+total;
+    return {dice,kept:dice,value:total,lowest:false,detail,medicalKit:utility==='Kit Médico'};
   }
   $('skill-training').addEventListener('change',saveSkillSettings);
   $('skill-bonus').addEventListener('change',saveSkillSettings);
@@ -473,6 +499,7 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
     if(!selectedSkill||!saveSkillSettings())return;
     const picker=$('skill-roll-attribute-picker'),options=$('skill-roll-attribute-options');
     options.replaceChildren();
+    const utility = skillUtility(selectedSkill.dataset.skill, options);
     for(const [key,label] of Object.entries(newAttributeNames)){
       const attr=Number(state.attrs[key])||0;
       const button=document.createElement('button');button.type='button';
@@ -480,7 +507,7 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
       button.setAttribute('aria-label','Rolar '+displaySkillName(selectedSkill.dataset.skill)+' com '+label+' ('+attr+')');
       button.addEventListener('click',()=>{
         if(!selectedSkill)return;
-        const name=selectedSkill.dataset.skill,pool=rollExilioSkill(name,key);
+        const name=selectedSkill.dataset.skill,pool=rollExilioSkill(name,key,utility?.());
         const output=$('skill-result');output.dataset.result='TOTAL';output.textContent=pool.detail;
         picker.hidden=true;
         showSkillDice(pool,'TOTAL',displaySkillName(name));
@@ -493,7 +520,14 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
   
   let diceTimer=null,diceURL=null;
   function cleanupSkillDice(){clearTimeout(diceTimer);diceTimer=null;$('skill-dice-animation').onload=null;$('skill-dice-animation').onerror=null;if(diceURL){URL.revokeObjectURL(diceURL);diceURL=null;}$('skill-dice-animation').removeAttribute('src');}
+  $('kit-healing-roll').onclick = () => {
+    if (!hasUtility('util-kit-medico')) return;
+    const value = 1 + Math.floor(Math.random()*6);
+    $('skill-dice-popup').close();
+    showSkillDice({dice:[value],kept:[value],value,detail:'Some '+value+' PV à cura base.'},'CURA ADICIONAL','Kit Médico · 1d6');
+  };
   function showSkillDice(pool,label,name){
+    $('kit-healing-roll').hidden = !pool.medicalKit;
 window.dispatchEvent(new CustomEvent('season:roll',{detail:{pool,label,name}}));
     cleanupSkillDice();$('skill-dice-title').textContent=name;$('skill-dice-reveal').hidden=true;
     $('skill-dice-number').textContent=pool.value;$('skill-dice-class').textContent=label;$('skill-dice-class').dataset.result=label;
@@ -1431,6 +1465,30 @@ function appendWeaponAmmo(card,a){const spec=weaponAmmoSpec(a);if(!spec)return;c
   // Kits iniciais usam somente equipamentos ilustrados do livro, sem alterar itens salvos.
   const starterCatalog=[{"name":"Lanterna","desc":"Ilumina locais escuros.","id":"starter-gear-3","type":"gear","weight":1,"category":"Equipamentos","book3":true,"image":"/temporada/assets/exilio-crops/exilio-item-lanterna.png"},{"name":"Pistola Semiautomática","id":"starter-weapon-59","type":"weapon","weight":1,"book3":true,"category":"Armas de fogo","dmg":"1d10","range":"30m","skill":"Pontaria","crit":"×1","atk":1,"ammo":"Curta","capacity":10,"image":"/temporada/assets/exilio-crops/exilio-item-pistola-semiautomatica.png","desc":"Equipamento inicial do Exílio 3.0."},{"name":"Faca","id":"starter-weapon-60","type":"weapon","weight":1,"book3":true,"category":"Armas corpo a corpo","dmg":"1d4","range":"2m","skill":"Confronto","crit":"×1","atk":1,"image":"/temporada/assets/exilio-crops/exilio-item-faca.png","desc":"Equipamento inicial do Exílio 3.0."},{"name":"Soqueira","id":"starter-weapon-61","type":"weapon","weight":1,"book3":true,"category":"Armas corpo a corpo","dmg":"1d4","range":"Toque","skill":"Confronto","crit":"×1","atk":1,"image":"/temporada/assets/exilio-crops/exilio-item-soqueira.png","desc":"Equipamento inicial do Exílio 3.0."},{"name":"Martelo","id":"starter-weapon-62","type":"weapon","weight":1,"book3":true,"category":"Armas corpo a corpo","dmg":"1d6","range":"2m","skill":"Confronto","crit":"×1","atk":1,"image":"/temporada/assets/exilio-crops/exilio-item-martelo.png","desc":"Equipamento inicial do Exílio 3.0."},{"name":"Machete","id":"starter-weapon-63","type":"weapon","weight":1,"book3":true,"category":"Armas corpo a corpo","dmg":"1d6","range":"2m","skill":"Confronto","crit":"×1","atk":1,"image":"/temporada/assets/exilio-crops/exilio-item-machete.png","desc":"Equipamento inicial do Exílio 3.0."},{"name":"Munição Curta","weight":1,"desc":"Um pacote de munição curta consumido ao recarregar uma arma compatível.","ammo":"Curta","category":"Munições","type":"gear","id":"starter-ammo-curta","image":"/temporada/assets/exilio-crops/exilio-item-municao-curta.png","book3":true}];
   itemCatalog.push(...starterCatalog);
+  const utilities = [
+  {
+    "id": "util-ferramentas",
+    "name": "Ferramentas",
+    "desc": "+2 em testes de Crime e de Ofício (Reparo).",
+    "weight": 1,
+    "image": "/temporada/assets/exilio-crops/exilio-item-ferramentas.png"
+  },
+  {
+    "id": "util-componentes-ritualisticos",
+    "name": "Componentes Ritualísticos",
+    "desc": "Auxiliam na conjuração de Manifestações.",
+    "weight": 1,
+    "image": "/temporada/assets/exilio-crops/exilio-item-componentes-ritualisticos.png"
+  },
+  {
+    "id": "util-kit-medico",
+    "name": "Kit Médico",
+    "desc": "+2 em testes de Medicina. Ao realizar uma cura, acrescente 1d6 aos PV recuperados.",
+    "weight": 1,
+    "image": "/temporada/assets/exilio-crops/exilio-item-kit-medico.png"
+  }
+];
+  itemCatalog.push(...utilities.map(item => ({...item, type:'gear', category:'Utilitários'})));
   // Exílio 3.0: imagens já existentes no acervo do projeto.
   // As ilustrações não substituem os nomes, danos ou requisitos das armas do livro.
   const exilioArtworkByName=new Map(itemCatalog.filter(item=>!item.book3&&item.image).map(item=>[item.name,item.image]));
@@ -1848,6 +1906,9 @@ add.onclick=()=>{
  if(!canLearnRitual(ritual)){toast('Este ritual exige IP suficiente e respeitar o limite de aprendizado da classe.');return;}
  if(ritualCommit(s=>{if(!s.known.includes(ritual.name))s.known.push(ritual.name);s.selected=ritual.name;}))renderRitualCatalog();
 };panel.append(add);return;}if(Number.isFinite(ritual.costPM)){
+ if (hasUtility('util-componentes-ritualisticos')) {
+   panel.append(ritualText('p','Componentes Ritualísticos disponíveis para auxiliar na conjuração.','skill-utility'));
+ }
  let modulationPM=0;
  let modulationName='';
  if(state.origin==='Canalizador'){

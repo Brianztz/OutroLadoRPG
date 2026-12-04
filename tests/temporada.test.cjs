@@ -551,3 +551,44 @@ test('revisar kit civil anterior remove proteção e arma de origem sem apagar i
   assert(!s.inventory.items.some(i=>i.name==='Lanterna'),'não repõe item já consumido ou descartado');
  }finally{app.dom.window.close();}
 });
+
+test('utilitários aplicam bônus uma vez, separam Reparo e permitem rolar a cura adicional', async () => {
+  const app = await setup({solo:true});
+  try {
+    const {w} = app;
+    const doc = w.document;
+    const state = w.SeasonSheet.getState();
+    state.inventory = {equipped:{},items:['ferramentas','kit-medico'].map(id => ({
+      id, name:id, image:'catalog:util-'+id, type:'gear', quantity:2, weight:1, location:'equipment'
+    }))};
+    w.SeasonSheet.applyState(state);
+    const rolls = [];
+    w.addEventListener('season:roll', event => rolls.push(event.detail.pool));
+    w.Math.random = () => 0;
+    function roll(name, checked) {
+      doc.querySelector('[data-skill="'+name+'"] .sheet-skill-details').click();
+      const options = doc.getElementById('skill-quick-roll-options');
+      const box = options.querySelector('input');
+      if (checked !== undefined) box.checked = checked;
+      options.querySelector('button').click();
+      return rolls.at(-1).value;
+    }
+    const close = () => doc.getElementById('skill-dice-popup').close();
+    const crime = roll('CRIME');
+    close();
+    assert.equal(crime,roll('CRIME',false)+2);
+    close();
+    const oficio = roll('OFÍCIO');
+    close();
+    assert.equal(roll('OFÍCIO',true),oficio+2);
+    close();
+    const medicine = roll('MEDICINA',false);
+    close();
+    assert.equal(roll('MEDICINA'),medicine+2);
+    const heal = doc.getElementById('kit-healing-roll');
+    assert.equal(heal.hidden,false);
+    heal.click();
+    assert.equal(rolls.at(-1).value,1);
+    assert.equal(heal.hidden,true);
+  } finally { app.dom.window.close(); }
+});
