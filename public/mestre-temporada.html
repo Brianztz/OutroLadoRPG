@@ -52,19 +52,65 @@
         .master-table-button span { color: #fff; letter-spacing: 1px; }
         .master-invite-button { min-height:40px; padding:9px 15px; border:1px solid rgba(101,227,183,.64); border-radius:7px; background:rgba(34,145,115,.16); color:#9ef0d0; font-size:.77em; font-weight:900; cursor:pointer; transition:.2s; }
         .master-invite-button:hover { background:rgba(34,145,115,.28); border-color:#9ef0d0; }
-        .master-invite-dialog { width:min(500px,calc(100vw - 28px)); max-height:calc(100vh - 40px); padding:0; border:1px solid rgba(139,204,246,.45); border-radius:16px; background:#07111c; color:var(--text-primary); box-shadow:0 24px 90px rgba(0,0,0,.9); }
-        .master-invite-dialog::backdrop { background:rgba(0,4,10,.8); backdrop-filter:blur(5px); }
-        .master-invite-content { padding:26px; display:grid; gap:14px; }
-        .master-invite-content h2 { margin:0; font-size:1.2rem; color:var(--accent-yellow); }
-        .master-invite-content p { margin:0; color:var(--text-secondary); font-size:.82rem; line-height:1.55; }
-        .master-invite-content label { display:grid; gap:6px; font-size:.77rem; font-weight:900; }
-        .master-invite-content input { width:100%; min-width:0; padding:12px; border:1px solid rgba(139,204,246,.45); border-radius:8px; background:#02070e; color:#f3f9ff; font:inherit; font-size:1rem; }
-        .master-invite-actions { display:flex; gap:9px; flex-wrap:wrap; }
-        .master-invite-actions button { flex:1; min-width:120px; padding:11px; border:1px solid rgba(139,204,246,.48); border-radius:8px; background:rgba(139,204,246,.14); color:#e6f5ff; font-weight:900; cursor:pointer; }
-        .master-invite-actions button.primary { background:rgba(35,153,121,.35); border-color:#72e5ba; color:#d6fff0; }
-        .master-invite-actions button:disabled { opacity:.45; cursor:wait; }
-        .master-invite-status { min-height:18px; color:#8ccfed; font-size:.77rem; overflow-wrap:anywhere; }
-        .master-invite-status.error { color:#ff939a; }
+        #master-invite-dialog {
+            width: min(540px, calc(100% - 24px));
+            max-height: calc(100dvh - 24px);
+            padding: 0;
+            border-color: #704032;
+            border-radius: 18px;
+            background: #18100f;
+        }
+        #master-invite-dialog::backdrop { background: rgba(8, 5, 5, .76); backdrop-filter: blur(4px); }
+        .master-invite-content { display: grid; gap: 20px; padding: clamp(16px, 5vw, 26px); }
+        .master-invite-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: start; }
+        .master-invite-content h2 { margin: 0; font-size: clamp(1.35rem, 5vw, 1.7rem); line-height: 1.2; }
+        .master-invite-header p { margin: 7px 0 0; color: #d3b7ab; font-size: .875rem; line-height: 1.5; }
+        .master-invite-field { display: grid; gap: 8px; min-width: 0; }
+        .master-invite-field label { font-size: .8rem; font-weight: 700; color: #f1d6c7; }
+        .master-invite-link-panel { padding: 14px; border: 1px solid #694034; border-radius: 12px; background: #231513; }
+        .master-invite-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+        #master-invite-dialog input {
+            box-sizing: border-box;
+            width: 100%;
+            min-width: 0;
+            min-height: 44px;
+            padding: 0 10px;
+            border: 1px solid #684338;
+            border-radius: 8px;
+            background: #140e0d;
+            color: #f7e4d8;
+            font: 500 .85rem ui-monospace, Consolas, monospace;
+            text-overflow: ellipsis;
+        }
+        #master-invite-dialog input:focus { text-overflow: clip; }
+        #master-invite-dialog input::placeholder { color: #c2a498; opacity: 1; }
+        .master-invite-control {
+            min-height: 44px;
+            padding: 0 12px;
+            border: 1px solid #744638;
+            border-radius: 8px;
+            background: #281916;
+            color: #f9e6da;
+            font-family: inherit;
+            font-size: .83rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .master-invite-control:hover:not(:disabled) { background: #3d241d; border-color: #ba745b; }
+        .master-invite-control.is-primary { background: #a33823; border-color: #d56549; color: #fff5ee; }
+        .master-invite-control.is-primary:hover:not(:disabled) { background: #bc462d; }
+        .master-invite-control:disabled { opacity: .55; cursor: default; }
+        .master-invite-control[hidden] { display: none; }
+        #master-invite-dialog :focus-visible { outline: 2px solid #ffba9d; outline-offset: 2px; }
+        .master-invite-close { width: 44px; padding: 0; font-size: 1.35rem; }
+        .master-invite-footer { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 14px; border-top: 1px solid #54342b; }
+        .master-invite-status { color: #dfbaaa; font-size: .8rem; line-height: 1.4; overflow-wrap: anywhere; }
+        .master-invite-status:empty { display: none; }
+        .master-invite-status.error { color: #ff9388; }
+        @media (max-width: 420px) {
+            .master-invite-row { grid-template-columns: minmax(0, 1fr); }
+            .master-invite-footer > button { flex: 1 1 auto; }
+        }
         .btn-create-catalog-entry { padding: 10px 15px; border: 1px solid var(--accent-blue); border-radius: 7px; background: rgba(139,204,246,0.1); color: var(--accent-blue); font-size: 0.75em; font-weight: 900; cursor: pointer; transition: 0.2s; }
         .btn-create-catalog-entry:hover { background: var(--accent-blue); color: #000; box-shadow: 0 0 12px rgba(139,204,246,0.25); }
         .combat-mode-button { min-height: 40px; padding: 8px 13px; border: 1px solid rgba(229,57,53,0.55); border-radius: 7px; background: rgba(229,57,53,0.08); color: #ff9691; cursor: pointer; font-weight: 900; letter-spacing: 0.04em; text-transform: uppercase; transition: 0.2s; }
@@ -548,25 +594,35 @@
         </div>
     </header>
 
-    <dialog id="master-invite-dialog" class="master-invite-dialog" aria-labelledby="master-invite-title">
+    <dialog id="master-invite-dialog" class="master-invite-dialog" aria-labelledby="master-invite-title" aria-describedby="master-invite-description">
         <div class="master-invite-content">
-            <h2 id="master-invite-title">✉ Convite para a mesa</h2>
-            <p>Compartilhe o mesmo link com todos os jogadores. Cada navegador recebe sua própria ficha. Para recuperar uma ficha em outro aparelho, use Gerenciar acessos.</p>
-            <label for="master-invite-table">CÓDIGO DA MESA
-                <input id="master-invite-table" type="text" maxlength="40" readonly autocomplete="off" spellcheck="false" placeholder="Ex.: AURORA">
-            </label>
-            <div class="master-invite-actions">
-                <button id="master-invite-generate" class="primary" type="button" onclick="generateMasterInvite()">OBTER LINK DA MESA</button>
-                <button id="master-invite-rotate" type="button" onclick="rotateMasterInvite()">RENOVAR LINK</button>
-                <button type="button" onclick="manageMasterInvites()">GERENCIAR ACESSOS</button>
-                <button type="button" onclick="copyMasterTableCode()">COPIAR CÓDIGO</button>
-                <button type="button" onclick="closeMasterInvite()">FECHAR</button>
+            <header class="master-invite-header">
+                <div>
+                    <h2 id="master-invite-title">Convite para a mesa</h2>
+                    <p id="master-invite-description">Envie o mesmo link a todos os jogadores. Cada navegador recebe sua própria ficha.</p>
+                </div>
+                <button class="master-invite-control master-invite-close" type="button" onclick="closeMasterInvite()" aria-label="Fechar convite" title="Fechar">×</button>
+            </header>
+            <div class="master-invite-field master-invite-link-panel">
+                <label for="master-invite-link">Link de convite</label>
+                <div class="master-invite-row">
+                    <input id="master-invite-link" type="text" readonly autocomplete="off" spellcheck="false" placeholder="Gere um link para compartilhar">
+                    <button id="master-invite-generate" class="master-invite-control is-primary" type="button" onclick="generateMasterInvite()">Obter link da mesa</button>
+                    <button id="master-invite-copy" class="master-invite-control is-primary" type="button" onclick="copyMasterInvite()" disabled hidden>Copiar link</button>
+                </div>
+                <div id="master-invite-status" class="master-invite-status" role="status" aria-live="polite"></div>
             </div>
-            <label for="master-invite-link">LINK DE CONVITE
-                <input id="master-invite-link" type="text" readonly autocomplete="off" placeholder="Obtenha o link acima">
-            </label>
-            <div class="master-invite-actions"><button id="master-invite-copy" type="button" onclick="copyMasterInvite()" disabled>COPIAR LINK</button></div>
-            <div id="master-invite-status" class="master-invite-status" role="status" aria-live="polite"></div>
+            <div class="master-invite-field">
+                <label for="master-invite-table">Código da mesa</label>
+                <div class="master-invite-row">
+                    <input id="master-invite-table" type="text" maxlength="40" readonly autocomplete="off" spellcheck="false">
+                    <button class="master-invite-control" type="button" onclick="copyMasterTableCode()">Copiar código</button>
+                </div>
+            </div>
+            <footer class="master-invite-footer">
+                <button class="master-invite-control" type="button" onclick="manageMasterInvites()">Gerenciar acessos</button>
+                <button id="master-invite-rotate" class="master-invite-control" type="button" onclick="rotateMasterInvite()">Renovar link</button>
+            </footer>
         </div>
     </dialog>
 
@@ -1212,7 +1268,7 @@
             const status = document.getElementById('master-invite-status');
             if(!masterInvitePending){status.textContent=link.value?'Link pronto. Compartilhe com seus jogadores.':'';status.classList.remove('error');}
             dialog.showModal();
-            document.getElementById('master-invite-table').focus();
+            dialog.querySelector(link.value ? '#master-invite-copy' : '#master-invite-generate').focus();
         }
 
         function closeMasterInvite() {
@@ -1226,6 +1282,7 @@
             const link=document.getElementById('master-invite-link'),status=document.getElementById('master-invite-status');
             const rotateButton=document.getElementById('master-invite-rotate');
             const table=masterTableCode;
+            const restoreFocus = [button, copy, rotateButton].includes(document.activeElement);
             masterInvitePending=true;button.disabled=true;rotateButton.disabled=true;copy.disabled=true;link.value='';
             status.classList.remove('error');status.textContent='Obtendo o convite da mesa…';
             try{
@@ -1241,7 +1298,21 @@
                 status.textContent='Convite pronto! Envie o mesmo link a todos os jogadores.';
             }catch(error){
                 status.classList.add('error');status.textContent='Não foi possível gerar o link: '+(error.message||'tente novamente.');
-            }finally{masterInvitePending=false;button.disabled=false;rotateButton.disabled=false;copy.disabled=!link.value;}
+            } finally {
+                const hasLink = Boolean(link.value);
+                masterInvitePending = false;
+                button.disabled = false;
+                button.hidden = hasLink;
+                copy.disabled = !hasLink;
+                copy.hidden = !hasLink;
+                rotateButton.disabled = false;
+                if (restoreFocus && document.getElementById('master-invite-dialog').open) {
+                    const active = document.activeElement;
+                    if (active === document.body || [button, copy, rotateButton].includes(active)) {
+                        (hasLink ? copy : button).focus();
+                    }
+                }
+            }
         }
         function rotateMasterInvite(){
             if(window.confirm('Renovar o link da mesa? O anterior deixará de aceitar entradas, mas as fichas existentes serão preservadas.'))return generateMasterInvite(true);
