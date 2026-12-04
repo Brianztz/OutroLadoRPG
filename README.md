@@ -43,7 +43,7 @@ O comando `npm start` inicia o servidor Express legado; para testar o backend at
 | `tests/` | Testes automatizados |
 | `server.js` | Servidor Express/Socket.IO legado |
 
-O armazenamento ativo configurado no Worker usa Durable Objects com SQLite. Arquivos Firebase e nomes de adaptadores legados permanecem para compatibilidade; não representam o backend de produção configurado.
+O armazenamento ativo configurado no Worker usa Durable Objects com SQLite. O adaptador `public/firebase-client.js` mantém o nome histórico por compatibilidade com as páginas e acessa a API do Worker.
 
 ## Testes e publicação
 
@@ -66,7 +66,7 @@ Validação manual em uma mesa de teste, sem usar fichas reais:
 
 Não publique credenciais, chaves privadas, códigos de acesso ou backups de jogadores. Não use dados reais em testes. Evite alterações de esquema ou exclusões de armazenamento sem revisão e backup.
 
-Mais informações: [documentação de Vestígios](docs/vestigios.md). [Documentação histórica da ficha](docs/ficha-temporada.md) descreve a integração anterior e não deve ser usada como guia de publicação atual.
+Mais informações na [documentação de Vestígios](docs/vestigios.md).
 
 ## Ficha avulsa e entrada na mesa
 
