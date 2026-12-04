@@ -13,9 +13,21 @@ test('Campanha saiu do Escudo e a busca da aba Regras continua funcionando',()=>
   w.eval(read('public/master-rules.js'));
   w.MasterRules.render();
   const search=d.getElementById('campaign-rule-search');
+  const results=d.getElementById('campaign-rules-grid');
+  const filters=[...d.querySelectorAll('.master-rule-filter')];
+  assert.equal(results.querySelectorAll('h3').length,7);
+  const combat=filters.find(button=>button.textContent==='Combate');
+  combat.click();
+  assert.equal(combat.getAttribute('aria-pressed'),'true');
+  assert.deepEqual([...results.querySelectorAll('h3')].map(title=>title.textContent),['Combate']);
+  search.value='iniciativa';
+  search.dispatchEvent(new w.Event('input'));
+  assert.deepEqual([...results.querySelectorAll('h4')].map(title=>title.textContent),['Iniciativa']);
   search.value='Sangramento';
   search.dispatchEvent(new w.Event('input'));
-  assert.match(d.getElementById('campaign-rules-grid').textContent,/Sangramento/);
+  assert.match(results.textContent,/Nenhuma regra encontrada/);
+  filters.find(button=>button.textContent==='Todas').click();
+  assert.match(results.textContent,/Sangramento/);
  }finally{dom.window.close();}
 });
 

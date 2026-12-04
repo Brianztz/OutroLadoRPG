@@ -710,7 +710,18 @@
         <div id="master-clues-grid" class="master-clues-grid"></div>
     </section>
 
-    <section id="master-tab-rules" class="master-tab-panel master-campaign" aria-label="Consulta de regras"><header class="campaign-heading"><div><small>EXÍLIO 3.0</small><h2>Referência rápida</h2><p>Condições e regras de consulta durante a sessão.</p></div></header><input id="campaign-rule-search" type="search" placeholder="Pesquisar regra ou condição…"><div id="campaign-rules-grid" class="campaign-grid"></div></section>
+    <section id="master-tab-rules" class="master-tab-panel master-campaign" aria-label="Consulta de regras">
+        <header class="campaign-heading">
+            <div><small>EXÍLIO 3.0</small><h2>Referência rápida</h2></div>
+        </header>
+        <div class="master-rules-toolbar">
+            <label class="master-rules-search" for="campaign-rule-search">Buscar regra ou condição
+                <input id="campaign-rule-search" type="search" placeholder="Ex.: Sangramento ou Iniciativa">
+            </label>
+            <div id="master-rules-filters" class="master-rules-filters" role="group" aria-label="Filtrar por categoria"></div>
+        </div>
+        <div id="campaign-rules-grid"></div>
+    </section>
     <section id="master-tab-lumina" class="lumina-workspace master-tab-panel">
         <div class="lumina-master-panel">
             <h2 class="lumina-master-brand">L<span>u</span>m<span>i</span>n<span>a</span></h2>
@@ -3981,6 +3992,6 @@
         switchMasterTab(localStorage.getItem(masterStorageKey('mestre_active_tab')));
     </script>
     <script src="/bestiary-exilio-master.js?v=monster-modal-v2"></script>
-    <script src="/master-rules.js?v=1"></script>
+    <script src="/master-rules.js?v=2"></script>
 </body>
 </html>
