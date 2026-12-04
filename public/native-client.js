@@ -24,7 +24,7 @@
   }
   function query(table, kind, edition, code) {
     const params = new URLSearchParams({ mesa: tableCode(table), kind });
-    if (edition) params.set('edicao', edition === 'temporada' ? 'temporada' : 'classic');
+    if (edition) params.set('edicao', edition);
     if (code) params.set('codigo', code);
     return base + 'storage?' + params.toString();
   }

@@ -1,5 +1,5 @@
 /* Bridges native Socket.IO (local Express) to the same isolated table IDs
- * used by the Cloudflare websocket transport. No effect on classic clients.
+ * used by the Cloudflare websocket transport.
  */
 (function(global){
  'use strict';

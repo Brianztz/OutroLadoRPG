@@ -202,7 +202,11 @@ export async function handleStorageRequest(request, ctx, env) {
   const url = new URL(request.url);
   const kind = url.searchParams.get('kind');
   const code = asCode(url.searchParams.get('codigo'));
-  const edition = url.searchParams.get('edicao') === 'temporada' ? 'temporada' : 'classic';
+  const requestedEdition = url.searchParams.get('edicao');
+  if (requestedEdition !== null && requestedEdition !== 'temporada') {
+    return json({ error: 'invalid_edition' }, 400);
+  }
+  const edition = 'temporada';
   const bearer = /^Bearer (.+)$/.exec(request.headers.get('Authorization') || '')?.[1] || '';
   const masterSecret = String(env.MASTER_DATA_TOKEN || '');
   const session = await currentSession(request, ctx, env);
@@ -214,7 +218,6 @@ export async function handleStorageRequest(request, ctx, env) {
   // Private campaign data and intentionally public table material have separate
   // storage keys and authorization. Never return master notes to a player.
   if(kind==='master-planner'||kind==='table-stage'){
-    if(edition!=='temporada')return json({error:'season_required'},400);
     const stage=kind==='table-stage';
     if(!master&&(!stage||request.method!=='GET'||session?.role!=='player'||session.edition!=='temporada'))return json({error:'master_credential_required'},403);
     const key=stage?'content:table-stage:v1':'content:master-planner:v1';
@@ -254,7 +257,6 @@ export async function handleStorageRequest(request, ctx, env) {
   if(kind==='table-invite'){
     if(request.method!=='POST')return json({error:'method_not_allowed'},405);
     if(!master)return json({error:'master_credential_required'},403);
-    if(edition!=='temporada')return json({error:'invalid_edition'},400);
     const rotate=url.searchParams.get('rotate')==='1';
     const record=await ctx.storage.transaction(async storage=>{
       const prior=await storage.get('invite:shared:v1');
@@ -301,7 +303,6 @@ export async function handleStorageRequest(request, ctx, env) {
   if (kind === 'grant') {
     if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
     if (!master) return json({ error: 'master_credential_required' }, 403);
-    if (edition !== 'temporada') return json({ error: 'season_required' }, 400);
     const serialized = await request.text();
     if (serialized.length > MAX_JSON_LENGTH) return json({ error: 'payload_too_large' }, 413);
     let grant;
@@ -343,7 +344,7 @@ export async function handleStorageRequest(request, ctx, env) {
     const entries = await ctx.storage.list({ prefix });
     const codes = new Set();
     for (const key of entries.keys()) {
-      const match = /^sheet:(?:classic|temporada):([A-Z0-9_-]{1,40}):(?:owner-sha256|manifest)$/.exec(key);
+      const match = /^sheet:temporada:([A-Z0-9_-]{1,40}):(?:owner-sha256|manifest)$/.exec(key);
       if (match) codes.add(match[1]);
       if (codes.size >= 200) break;
     }
@@ -412,7 +413,7 @@ export async function handleStorageRequest(request, ctx, env) {
     try {
       const result = await getStored(ctx.storage, root);
       if (!result) return json({ error: 'not_found' }, 404);
-      if (kind === 'character' && edition === 'temporada') {
+      if (kind === 'character') {
         result.data = await mergeMasterGrants(ctx.storage, root, result.data);
       }
       return json({ ok: true, ...result });
@@ -426,11 +427,11 @@ export async function handleStorageRequest(request, ctx, env) {
   let payload;
   try { payload = JSON.parse(serialized); } catch { return json({ error: 'invalid_json' }, 400); }
   try {
-    if (kind === 'character' && edition === 'temporada') {
+    if (kind === 'character') {
       payload = await mergeMasterGrants(ctx.storage, root, payload);
     }
     const result = await putStored(ctx.storage, root, payload);
-    if (!result.error && kind === 'character' && edition === 'temporada') {
+    if (!result.error && kind === 'character') {
       // Atualizar a geração ativa somente após o salvamento completo da ficha.
       // Preservar a geração vazia permite abrir fichas legadas sem migração destrutiva.
       const sheet = typeof payload?.sheetJson === 'string' ? JSON.parse(payload.sheetJson) : null;

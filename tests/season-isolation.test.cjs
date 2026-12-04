@@ -99,7 +99,7 @@ test('Durable storage separates characters by season and room',()=>{
   assert(storage.includes("'sheet:' + edition + ':' + code"));
   assert(compat.includes('function seasonScopedTable(table, edition = null)'));
   assert(compat.includes("global.OLSeasonSpace.tableId(table, 'temporada')"));
-  assert(worker.includes("sheetType: data && data.sheetType === 'temporada'"));
+  assert(worker.includes("sheetType: 'temporada'"));
 });
 
 test('all season realtime entry points load the namespace first',()=>{
