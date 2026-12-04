@@ -77,18 +77,18 @@ function renderRules() {
         if (!matches.length) continue;
 
         const section = element('section', '', 'master-rules-section');
-        const cards = element('div', '', 'campaign-grid');
+        const cards = element('div', '', 'master-rules-entries');
         section.append(element('h3', name), cards);
 
         for (const [title, detail] of matches) {
-            const card = element('article', '', 'campaign-card');
+            const card = element('article', '', 'master-rule-entry');
             card.append(element('h4', title), element('p', detail));
             cards.append(card);
         }
         sections.push(section);
     }
 
-    const empty = element('p', 'Nenhuma regra encontrada.', 'campaign-empty');
+    const empty = element('p', 'Nenhuma regra encontrada.', 'master-rules-empty');
     empty.setAttribute('role', 'status');
     results.replaceChildren(...(sections.length ? sections : [empty]));
 }
