@@ -167,7 +167,10 @@ export async function handleSessionRequest(request, ctx, env) {
   }
 
   const role = data && data.role;
-  let edition = data && data.edition === 'temporada' ? 'temporada' : 'classic';
+  if (data?.edition != null && data.edition !== 'temporada') {
+    return response({error:'invalid_edition'},400);
+  }
+  const edition = 'temporada';
   let code = '';
   let credentialHash = '';
   let recovered=false;
@@ -206,7 +209,7 @@ export async function handleSessionRequest(request, ctx, env) {
     code = playerCode(data && data.code);
     const ownerHash = await ctx.storage.get('sheet:' + edition + ':' + code + ':owner-sha256');
     if (useAccount || typeof data.username === 'string') {
-      if (edition !== 'temporada' || !code || !ownerHash)
+      if (!code || !ownerHash)
         return response({error:'invalid_credentials'},401);
       const verified=await verifyAccount('player',code);
       // Revoking an old invitation also invalidates its registered login.

@@ -23,7 +23,7 @@ function fakeContext() {
 }
 function call(method, kind, bearer, body, extra = '') {
   return new Request('https://example.com/api/storage?mesa=MESA&kind=' + kind +
-    '&codigo=HERO&edicao=classic' + extra, {
+    '&codigo=HERO&edicao=temporada' + extra, {
     method,
     headers: bearer ? { Authorization: 'Bearer ' + bearer } : {},
     body: body === undefined ? undefined : JSON.stringify(body)
@@ -92,8 +92,8 @@ test('session login is HttpOnly, player session cannot access another sheet', as
     new Request('https://example.com/api/session?mesa=MESA', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(role==='master'
-        ? {role,username:'mestre',password:key,edition:'classic'}
-        : {role,key,code,edition:'classic'})
+        ? {role,username:'mestre',password:key,edition:'temporada'}
+        : {role,key,code,edition:'temporada'})
     }), ctx, env);
   let res = await login('master', 'wrong');
   assert.equal(res.status, 401);

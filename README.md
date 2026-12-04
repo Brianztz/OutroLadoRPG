@@ -1,6 +1,6 @@
 # Outro Lado RPG — Vestígios
 
-Plataforma digital da campanha **Outro Lado: Vestígios**, baseada no sistema **Exílio 3.0**. Outro Lado é a campanha; Exílio é o sistema de regras.
+Plataforma digital da campanha **Outro Lado: Vestígios**, baseada no sistema **Exílio 3.0**. Outro Lado é a campanha e Exílio é o sistema de regras. Vestígios é a única ficha disponível. Os endereços antigos redirecionam para ela, e os dados existentes de Vestígios conservam as mesmas chaves de armazenamento.
 
 ## Funcionalidades
 

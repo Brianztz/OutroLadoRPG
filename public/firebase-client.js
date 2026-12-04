@@ -24,7 +24,7 @@
   }
   function query(table, kind, edition, code) {
     const params = new URLSearchParams({ mesa: tableCode(table), kind });
-    if (edition) params.set('edicao', edition === 'temporada' ? 'temporada' : 'classic');
+    if (edition) params.set('edicao', edition);
     if (code) params.set('codigo', code);
     return base + 'storage?' + params.toString();
   }
@@ -330,7 +330,7 @@
       updatedAt: new Date().toISOString()
     };
     const saved = await global.OLNative.writeCharacter(seasonScopedTable(requestedTable),
-      metadata.sheetVariant || (global.OLSeasonSpace?.isSeasonPage?.() ? 'temporada' : 'classic'),
+      metadata.sheetVariant || 'temporada',
       code, payload);
     // O hash local permanece separado do hash remoto caso uma entrega do
     // mestre tenha sido incluída no servidor durante o salvamento.
@@ -391,7 +391,7 @@
     const user = await getCurrentUser();
     if (user?.role !== 'master') throw Error('Somente o mestre pode remover jogadores.');
     await global.OLNative.provisionPlayer(seasonScopedTable(table), 
-      global.OLSeasonSpace?.isSeasonPage?.() ? 'temporada' : 'classic', normalizePlayerCode(code));
+      'temporada', normalizePlayerCode(code));
     return { playerCode: normalizePlayerCode(code), tableId: seasonScopedTable(table) };
   }
   async function signOut() {
