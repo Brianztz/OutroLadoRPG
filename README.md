@@ -94,9 +94,9 @@ No escudo, escolha **Obter link da mesa** e envie o mesmo endereço a todos. O s
 
 A lista de habilidades adquiridas oferece registro de uso e desconto do custo explícito (PM ou PD conforme o livro atualmente publicado), com confirmação do custo efetivo e limites por período. O jogador avança turno/rodada/cena/confronto/investigação conforme o mestre. Efeitos narrativos e descontos condicionais continuam sob decisão do mestre. Condições manuais permitem indicar perícia e modificador acordados, com duração e remoção; não introduzem penalidades oficiais novas. O painel reúne recuperação curta/longa existente, evolução, notas sincronizadas com a ficha e histórico limitado a 80 registros. Jogadores conectados podem gerar um link privado de recuperação separado do convite compartilhado; apenas seu hash fica no servidor, e um novo link invalida o anterior. A renovação individual do mestre invalida os links de recuperação antigos.
 
-## Escudo do Mestre: Campanha e referência
+## Escudo do Mestre e referência de regras
 
-A aba Campanha reúne sessões, mistérios e NPCs privados, com vínculos entre registros e pistas. Os registros ficam na nuvem da mesa, com revisão para evitar sobrescrever alterações concorrentes. A aba Regras inclui condições oficiais e referência rápida. Cena e apresentação compartilham apenas título/texto/imagem explicitamente publicados; cada ficha conectada consulta a mesa periodicamente e libera usos por cena uma vez por identificador de cena. Imagens são comprimidas para limitar o tráfego. O mestre encerra a apresentação sem remover pistas já enviadas. O acesso ao caderno privado é exclusivo do mestre.
+A aba Regras inclui condições oficiais e referência rápida para consultar durante a sessão.
 
 ### Kits de ocupação
 
