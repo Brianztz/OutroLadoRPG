@@ -127,7 +127,10 @@ test('Filtros armas, itens e personalizados e busca continuam funcionando',()=>{
         assert.equal(h.document.querySelectorAll('.catalog-group').length,1);
         h.ctx.masterCatalogFilter='weapons';
         h.run('renderMasterCatalog()');
-        assert.equal(h.document.querySelectorAll('.catalog-card').length,2);
+        assert.equal(h.document.querySelectorAll('.catalog-card').length,1);
+        h.ctx.masterCatalogFilter='ranged';
+        h.run('renderMasterCatalog()');
+        assert.equal(h.document.querySelector('.catalog-card').dataset.catalogId,'custom-weapon-1');
         h.ctx.masterCatalogFilter='items';
         h.run('renderMasterCatalog()');
         assert.equal(h.document.querySelectorAll('.catalog-card').length,2);

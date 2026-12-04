@@ -30,21 +30,20 @@ test('escudo: barra do mestre possui só cinco ações por ícones acessíveis',
   assert.equal(document.getElementById('master-invite-table').type, 'text');
 });
 
-test('escudo: criação de item/arma está na aba Equipamentos, junto ao catálogo salvo', () => {
+test('escudo: criação de item/arma está no painel Equipamentos, junto ao catálogo salvo', () => {
   const tab = document.querySelector('[data-master-tab="equipment"]');
   const panel = document.getElementById('master-tab-equipment');
-  assert(tab);
+  assert.equal(tab,null);
   assert(panel);
-  assert.equal(tab.getAttribute('onclick'), "switchMasterTab('equipment')");
-  assert(panel.classList.contains('master-tab-panel'));
+  assert.equal(panel.tagName, 'DIALOG');
+  assert.equal(document.querySelector('.players-section #equipment-button').getAttribute('aria-controls'), panel.id);
+  assert.equal(panel.querySelectorAll('[data-catalog-filter]').length, 7);
   assert(panel.querySelector('#catalog-grid'));
   assert(panel.querySelector('#catalog-search'));
   assert(panel.querySelector('#catalog-count'));
   assert.equal(panel.querySelector('.btn-create-catalog-entry').getAttribute('onclick'), 'openCatalogCreator()');
   assert.equal(document.querySelector('.master-top-actions .btn-create-catalog-entry'), null);
   assert.equal(document.getElementById('master-items-catalog-legacy'), null);
-  assert(html.includes("if (selectedTab === 'equipment') renderMasterCatalog();"));
-  assert(html.includes("function openCatalogCreator() {\n            switchMasterTab('equipment');"));
   assert(html.includes("customCatalogEntries = loadCustomCatalogEntries()"));
   assert(html.includes("...customCatalogEntries"));
 });
