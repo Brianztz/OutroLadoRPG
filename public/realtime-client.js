@@ -150,7 +150,7 @@
             url.search = '';
             url.searchParams.set('mesa', table);
             if (this._season) url.searchParams.set('temporada', '2');
-            url.searchParams.set('aviso', 'Você foi removido desta mesa pelo mestre.');
+            url.searchParams.set('aviso', 'O mestre removeu você da mesa. Para voltar, abra o link de convite novamente.');
             global.setTimeout(() => global.location.replace(url.href), 0);
             return true;
         }

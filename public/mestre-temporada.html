@@ -6,7 +6,7 @@
     <title>Vestígios · Escudo do Mestre · Vestígios</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <script src="/season-space.js?v=3"></script>
-    <script src="firebase-client.js?v=escudo-campanha-20261128"></script>
+    <script src="firebase-client.js?v=remover-jogador-20261205"></script>
     <script>
         window.addEventListener('DOMContentLoaded', () => OLFirebase.guardPage('master'));
     </script>
@@ -535,6 +535,7 @@
         .master-sheet-entry small { color:#baa89c; display:block; margin-top:5px; font-size:.74rem; }
         .master-sheet-entry button { flex-shrink:0; min-height:40px; border-radius:8px; border:1px solid #d28568; background:#6d2c1b; color:#ffded0; font-size:.75rem; font-weight:900; padding:9px 13px; cursor:pointer; }
         .master-sheet-entry button:hover:not(:disabled) { background:#92432b; }
+        .master-sheet-entry .sheet-remove { background:transparent; color:#ffac9e; border-color:#88463e; }
         .master-sheet-entry button:disabled { opacity:.45; cursor:not-allowed; }
         .master-sheets-footer { display:flex; flex-wrap:wrap; align-items:center; gap:12px; justify-content:space-between; }
         .master-sheets-footer button { padding:10px 15px; border-radius:8px; border:1px solid #98604a; background:#332018; color:#f9d8c7; cursor:pointer; font-weight:800; }
@@ -4016,8 +4017,8 @@
         async function removePlayerFromTable(code) {
             code = String(code || '').trim().toUpperCase();
             const player = connectedPlayers.get(code);
-            const playerName = String(player && player.nome || 'este jogador');
-            if (!code || !confirm(`Remover ${playerName} da mesa ${masterTableCode}? O jogador será desconectado e precisará entrar na mesa novamente para voltar.`)) return;
+            const playerName = String(player?.nome || savedPlayerSheets.find(item => item.code === code)?.name || code);
+            if (!code || !confirm(`Remover ${playerName} da mesa ${masterTableCode}? A ficha será preservada. Para voltar, o jogador precisará abrir o link de convite novamente.`)) return;
 
             const button = document.querySelector(`#player-${CSS.escape(code)} .btn-remove-player`);
             if (button) {
@@ -4025,20 +4026,16 @@
                 button.textContent = 'REMOVENDO...';
             }
 
-            // A expulsão em tempo real é imediata. A remoção do vínculo no Firestore
-            // impede que a sessão continue autorizada depois do redirecionamento.
-            socket.emit('kick_player', { mesa: masterTableCode, codigo: code });
-            removePlayer(code, masterTableCode);
-            removePlayerFromInitiative(code);
-
             try {
-                if (!window.OLFirebase || typeof OLFirebase.removeTablePlayer !== 'function') {
-                    throw new Error('Recarregue a página para remover o acesso do jogador.');
-                }
                 await OLFirebase.removeTablePlayer(masterTableCode, code);
+                removePlayer(code, masterTableCode, 'removed_by_master');
+                removePlayerFromInitiative(code);
+                savedPlayerSheets = savedPlayerSheets.filter(item => item.code !== code);
+                renderSavedPlayerSheets();
+                document.getElementById('master-sheets-status').textContent = playerName + ' saiu da mesa. Ficha preservada.';
             } catch (error) {
-                console.error('O jogador foi desconectado, mas o vínculo da mesa não pôde ser removido:', error);
-                alert(`O jogador foi desconectado agora, mas não foi possível remover o acesso salvo no servidor. ${error && error.message ? error.message : 'Tente novamente após recarregar a página.'}`);
+                if (button) { button.disabled = false; button.textContent = 'REMOVER'; }
+                alert('Não foi possível confirmar a remoção. Atualize a lista e tente novamente.');
             }
         }
 
@@ -4099,7 +4096,17 @@
                     closeSavedPlayerSheets();
                     abrirFicha(code);
                 });
-                row.append(info,open);
+                const remove = document.createElement('button');
+                remove.type = 'button';
+                remove.className = 'sheet-remove';
+                remove.textContent = 'REMOVER';
+                remove.setAttribute('aria-label', 'Remover ' + name.textContent + ' da mesa');
+                remove.addEventListener('click', async () => {
+                    remove.disabled = true;
+                    try { await removePlayerFromTable(code); }
+                    finally { remove.disabled = false; }
+                });
+                row.append(info,open,remove);
                 list.append(row);
             }
             if (status.textContent === 'Carregando fichas da mesa…') {

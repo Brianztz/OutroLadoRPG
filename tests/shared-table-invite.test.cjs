@@ -133,3 +133,28 @@ test('master notebook is private, stage is authorized and separately scoped; rev
  assert.equal((await (await h.store('T2_A','table-stage','GET',null,player,false,'&revision='+published.revision)).json()).unchanged,true);
  assert.equal((await h.store('T2_A','table-stage','PUT',{revision:published.revision,data:{scene:null,presentation:{...presentation.presentation,image:'javascript:alert(1)'}}},'',master)).status,400);
 });
+test('master removal blocks saved sessions and restores only through a valid invite',async()=>{
+ const h=await harness(), table='T2_A';
+ const invite=(await (await h.store(table,'table-invite','POST',null,'',true)).json()).invite;
+ const join={action:'join-table',invite};
+ const first=await h.room(table,join), old=cookie(first), {code}=await first.json();
+ const remove=master=>h.store(table,'player-access','POST',null,old,master,'&remove=1&codigo='+code);
+ const list=async()=> (await (await h.store(table,'player-list','GET',null,'',true)).json()).players;
+ assert.equal((await remove(false)).status,403);
+ assert.equal((await remove(true)).status,200);
+ assert.equal((await h.room(table,null,old)).status,401);
+ assert.equal((await list()).length,0);
+ assert.notEqual((await h.room(table,{...join,invite:'a'.repeat(64),previouslyJoined:true},old)).status,200);
+ const back=await h.room(table,{...join,previouslyJoined:true},old);
+ assert.equal((await back.json()).code,code);
+ assert.equal((await h.room(table,null,cookie(back))).status,200);
+ assert.equal((await h.room(table,null,old)).status,401);
+ assert.equal((await list()).length,1);
+ const key=(await (await h.store(table,'player-access','POST',null,'',true,'&renew=1&codigo='+code)).json()).playerKey;
+ const individual={role:'player',edition:'temporada',code,key};
+ const prior=cookie(await h.room(table,individual));
+ await remove(true);
+ assert.equal((await h.room(table,null,prior)).status,401);
+ assert.equal((await h.room(table,individual)).status,200);
+ assert.equal((await h.room(table,null,prior)).status,401);
+});
