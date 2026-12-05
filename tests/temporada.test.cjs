@@ -627,7 +627,7 @@ test('damage animation uses the actual types and shows the final total with modi
   try{
     const {w}=app,doc=w.document;let faces=[],pool;
     w.CanvasRenderingContext2D=class {};
-    const ctx=new Proxy({clearRect(){faces=[];},fillText(v){faces.push(v);}}, {get:(o,k)=>o[k]??(()=>{})});
+    const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),clearRect(){faces=[];},fillText(v){if(this.fillStyle==='#fff4d8')faces.push(v);}}, {get:(o,k)=>o[k]??(()=>{})});
     doc.getElementById('skill-dice-animation').getContext=()=>ctx;
     w.matchMedia=()=>({matches:true});
     w.addEventListener('season:roll',event=>{pool=event.detail.pool;});
@@ -651,12 +651,12 @@ test('faceted damage dice settle on the real face for every common polyhedron',a
   const app=await setup();
   try{
     const {w}=app,canvas=w.document.getElementById('skill-dice-animation');
-    const numbers=[],polygons=[];let points=0,revealed=false;
+    const numbers=[],neighborNumbers=[],polygons=[];let points=0,revealed=false;
     w.CanvasRenderingContext2D=class {};
     const ctx=new Proxy({
       createLinearGradient:()=>({addColorStop(){}}),
       beginPath(){points=0;},moveTo(){points++;},lineTo(){points++;},
-      fill(){polygons.push(points);},fillText(v){numbers.push(v);}
+      fill(){polygons.push(points);},fillText(v){if(this.fillStyle==='#fff4d8')numbers.push(v);else neighborNumbers.push(v);}
     },{get:(o,k)=>o[k]??(()=>{})});
     canvas.getContext=()=>ctx;w.matchMedia=()=>({matches:true});
     const dice=[{sides:4,value:3},{sides:6,value:5},{sides:8,value:7},{sides:10,value:9},{sides:12,value:11},{sides:20,value:19}];
@@ -664,6 +664,7 @@ test('faceted damage dice settle on the real face for every common polyhedron',a
     assert.equal(revealed,true);
     assert.deepEqual(numbers,['3','5','7','9','11','19']);
     assert(polygons.length>=12,'all polyhedra have several shaded facets');
+    assert(neighborNumbers.length>=6,'neighboring faces carry engraved numbers');
     assert.equal(app.errors.length,0);
   }finally{app.dom.window.close();}
 });
@@ -683,5 +684,19 @@ test('damage final value includes potency and flat modifiers exactly once on a c
     assert.equal(doc.getElementById('skill-dice-number').textContent,'16');
     assert.equal(doc.getElementById('skill-dice-reveal').hidden,false);
     assert.equal(app.sent.filter(p=>p.e==='rolagem_feita').at(-1).d.resultado,16);
+  }finally{app.dom.window.close();}
+});
+
+test('damage d10 pair shares the original action animation geometry and palette',async()=>{
+  const app=await setup();
+  try{
+    const {w}=app,canvas=w.document.getElementById('skill-dice-animation');
+    const marks=[];w.CanvasRenderingContext2D=class {};
+    const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),clearRect(){marks.length=0;},translate(x,y){marks.push(['translate',x,y]);},scale(x,y){marks.push(['scale',x,y]);},fillText(v){marks.push(['text',v]);}}, {get:(o,k)=>o[k]??(()=>{})});
+    canvas.getContext=()=>ctx;w.matchMedia=()=>({matches:true});
+    w.OLDice.play(canvas,[2,1],()=>{});const action=JSON.stringify(marks);
+    w.OLDice.playDamage(canvas,[{sides:10,value:2},{sides:10,value:1}],()=>{});
+    assert.equal(canvas.width,840);assert.equal(canvas.height,340);
+    assert.equal(JSON.stringify(marks),action);
   }finally{app.dom.window.close();}
 });
