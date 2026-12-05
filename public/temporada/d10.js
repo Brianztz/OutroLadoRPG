@@ -171,6 +171,55 @@
     }
     ctx.restore();
   }
+  // Frontal result icons: the final value is centered in the silhouette, not
+  // skewed along a face. Preserve the action animation until the last fraction.
+  function drawSettledDamageDie(ctx,die,x,y,size,index){
+    const side=index%2?1:-1,hue=side<0?12:27,saturation=side<0?73:29;
+    const ring=(n,r=1,offset=0)=>Array.from({length:n},(_,i)=>[Math.sin(offset+i*2*Math.PI/n)*r,-Math.cos(offset+i*2*Math.PI/n)*r]);
+    const hex=ring(6),dec=ring(10,1,Math.PI/10);
+    ctx.save();ctx.translate(x,y);ctx.scale(size,size);
+    function facet(points,light){
+      const glow=ctx.createLinearGradient?.(0,-1,0,1),top='hsl('+hue+' '+saturation+'% '+(18+light*35)+'%)',bottom='hsl('+hue+' '+saturation+'% '+(8+light*20)+'%)';
+      if(glow?.addColorStop){glow.addColorStop(0,top);glow.addColorStop(1,bottom);}
+      ctx.beginPath();points.forEach(([a,b],i)=>i?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.closePath();
+      ctx.fillStyle=glow?.addColorStop?glow:top;ctx.fill();ctx.lineWidth=.016;ctx.lineJoin='round';ctx.strokeStyle='#f5bc86';ctx.stroke();
+    }
+    if(die.sides===6){
+      facet([[-.78,-.78],[.78,-.78],[.78,.78],[-.78,.78]],.8);
+    }else if(die.sides===4||die.sides===3){
+      facet([[0,-.98],[.98,.75],[-.98,.75]],.83);
+    }else if(die.sides===8){
+      const [a,b,c,d,e,f]=hex,p=[.72,.36],q=[-.72,.36];
+      facet([a,b,c,p],.48);facet([c,d,e,q,p],.25);facet([e,f,a,q],.58);facet([a,p,q],.91);
+    }else if(die.sides===10){
+      const [a,b,c,d,e,f]=hex,p=[0,-1],q=[0,.47],l=[-.92,.28],r=[.92,.28];
+      facet([a,b,r,q],.50);facet([r,d,q],.25);facet([d,l,q],.32);facet([l,f,a,q],.58);
+      facet([p,q,l],.81);facet([p,r,q],.94);
+    }else if(die.sides===12){
+      const inner=ring(5,.65),outer=dec;
+      for(let i=0;i<5;i++){
+        const j=(i+1)%5,k=i*2;
+        facet([inner[i],outer[(k+9)%10],outer[k],outer[(k+1)%10],inner[j]], [.62,.42,.23,.38,.65][i]);
+      }
+      facet(inner,.86);
+    }else if(die.sides===20){
+      const [a,b,c,d,e,f]=hex,l=[-.58,-.22],r=[.58,-.22],p=[0,.68];
+      facet([a,b,r,l],.52);facet([a,l,f],.69);facet([b,c,r],.38);facet([c,d,p,r],.26);facet([d,e,l,p],.32);facet([e,f,l],.51);facet([l,r,p],.94);
+    }else{
+      const outer=ring(8),inner=ring(8,.67);
+      for(let i=0;i<8;i++){const j=(i+1)%8;facet([outer[i],outer[j],inner[j],inner[i]],.25+.08*(7-i));}
+      facet(inner,.87);
+    }
+    ctx.font='bold '+(die.value>=100?.45:die.value>=10?.57:.68)+'px Georgia,serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff4d8';
+    ctx.fillText(String(die.value),0,die.sides===4||die.sides===3?.16:0);
+    ctx.restore();
+  }
+  function drawDamageTransition(ctx,die,x,y,size,progress,index){
+    const blend=Math.max(0,Math.min(1,(progress-.76)/.24)),ease=blend*blend*(3-2*blend);
+    if(ease<1){ctx.save();ctx.globalAlpha=1-ease;drawDamageDie(ctx,die,x,y,size,progress,index);ctx.restore();}
+    if(ease>0){ctx.save();ctx.globalAlpha=ease;drawSettledDamageDie(ctx,die,x,y,size,index);ctx.restore();}
+  }
   function playDamage(canvas,dice,reveal){
     stop(canvas);
     const valid=validDamageDice(dice);
@@ -183,7 +232,7 @@
     const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,start=performance.now(),duration=1300;
     function frame(now){
       const elapsed=reduced?duration:Math.max(0,now-start);ctx.clearRect(0,0,canvas.width,canvas.height);
-      dice.forEach((die,index)=>{const row=Math.floor(index/columns),column=index%columns,count=Math.min(columns,dice.length-row*columns);drawDamageDie(ctx,die,420+(column-(count-1)/2)*cell,9+(row+.5)*cell,size,Math.min(1,elapsed/(1100+index%3*100)),index);});
+      dice.forEach((die,index)=>{const row=Math.floor(index/columns),column=index%columns,count=Math.min(columns,dice.length-row*columns);drawDamageTransition(ctx,die,420+(column-(count-1)/2)*cell,9+(row+.5)*cell,size,Math.min(1,elapsed/(1100+index%3*100)),index);});
       if(elapsed<duration)frames.set(canvas,requestAnimationFrame(frame));else{frames.delete(canvas);reveal(true);}
     }
     frame(start);
