@@ -373,14 +373,15 @@
         }
 
         .portrait-roll-die {
-            position: absolute;
-            inset: 0;
-            display: block;
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-            opacity: 1;
-            filter: brightness(3.15) contrast(1.08) saturate(0.82);
+            position:absolute;
+            width:150%;
+            height:auto;
+            top:20%;
+            left:-25%;
+            transition:transform .24s ease;
+        }
+        .portrait-roll-result.revealed .portrait-roll-die {
+            transform:translateY(-60%) scale(.8);
         }
 
         .portrait-roll-number {
@@ -743,6 +744,7 @@
             .portrait-remove { opacity: 0.78; pointer-events: auto; transform: scale(0.92); }
         }
     </style>
+<script src="/temporada/d10.js?v=1"></script>
 </head>
 <body>
     <button id="overlay-table-button" class="overlay-table-button" type="button" onclick="chooseOverlayTable()" title="Escolher a mesa exibida no overlay">MESA: <span id="overlay-table-code">PADRAO</span></button>
@@ -783,12 +785,7 @@
         const overlayTableCode = document.getElementById('overlay-table-code');
         const players = new Map();
         const previousVitals = new Map();
-        const rollDieAssetBase = window.location.protocol === 'file:' ? './assets/' : '/assets/';
-        const rollDiePrimaryAsset = `${rollDieAssetBase}dado-rolagem-completo.gif`;
-        const rollDieFallbackAsset = `${rollDieAssetBase}dado-rolagem.gif`;
-        const rollDiePreloader = new Image();
-        rollDiePreloader.onerror = () => { rollDiePreloader.src = rollDieFallbackAsset; };
-        rollDiePreloader.src = rollDiePrimaryAsset;
+
         const clueInspectionLayer = document.getElementById('clue-inspection-layer');
         const clueInspectionObject = document.getElementById('clue-inspection-object');
         const clueInspectionBook = document.getElementById('clue-inspection-book');
@@ -1164,7 +1161,7 @@
                     <img class="portrait-image" data-layer="a" alt="" hidden>
                     <img class="portrait-image" data-layer="b" alt="" hidden>
                     <div class="portrait-roll-result" aria-hidden="true">
-                        <img class="portrait-roll-die" alt="">
+                        <canvas class="portrait-roll-die" width="840" height="340" aria-hidden="true"></canvas>
                         <span class="portrait-roll-number">0</span>
                         <span class="portrait-roll-label">RESULTADO</span>
                     </div>
@@ -1257,45 +1254,16 @@
             const label = result && result.querySelector('.portrait-roll-label');
             if (!result || !die || !number || !label) return;
 
-            if (result._revealTimer) clearTimeout(result._revealTimer);
-            if (result._hideTimer) clearTimeout(result._hideTimer);
-            result._rollSequence = (Number(result._rollSequence) || 0) + 1;
-            const rollSequence = result._rollSequence;
+            clearTimeout(result._hideTimer);
             number.textContent = rollResultText(data.resultado);
             label.textContent = rollResultLabel(data);
             result.style.setProperty('--roll-result-color', rollResultColor(data));
             result.classList.remove('show', 'revealed');
 
-            let animationStarted = false;
-            const startAnimation = () => {
-                if (animationStarted || rollSequence !== result._rollSequence) return;
-                animationStarted = true;
-                die.onload = null;
-                die.onerror = null;
-                void result.offsetWidth;
-                result.classList.add('show');
-                result._revealTimer = setTimeout(() => result.classList.add('revealed'), 1450);
-                result._hideTimer = setTimeout(() => result.classList.remove('show', 'revealed'), 3400);
-            };
-
-            const loadDie = (source, isFallback = false) => {
-                if (rollSequence !== result._rollSequence) return;
-                die.style.display = 'block';
-                die.onload = startAnimation;
-                die.onerror = () => {
-                    if (!isFallback) loadDie(rollDieFallbackAsset, true);
-                    else {
-                        die.style.display = 'none';
-                        startAnimation();
-                    }
-                };
-                die.removeAttribute('src');
-                void die.offsetWidth;
-                die.src = `${source}#roll-${Date.now()}`;
-                if (die.complete && die.naturalWidth > 0) requestAnimationFrame(startAnimation);
-            };
-
-            loadDie(rollDiePrimaryAsset);
+            void result.offsetWidth;
+            result.classList.add('show');
+            window.OLDice.play(die,data.d10,()=>result.classList.add('revealed'));
+            result._hideTimer=setTimeout(()=>result.classList.remove('show','revealed'),3400);
         }
 
         function updatePlayerWidget(data) {

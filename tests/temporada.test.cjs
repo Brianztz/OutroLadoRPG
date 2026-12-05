@@ -11,6 +11,7 @@ async function setup({view='',cloud=null,solo=false,extraQuery='',storage={}}={}
  w.confirm=()=>true;
  w.OLFirebase={guardPage:async role=>{authCalls.push(role);return true;},getCurrentUser:async()=>({uid:'user1'}),normalizeTableCode:s=>(s||'PADRAO').toUpperCase(),hashCharacterSheet:hash,loadCharacter:async(t,v)=>{assert.equal(v,'temporada');return cloud;},saveCharacter:async(t,s,m)=>{assert.equal(m.sheetVariant,'temporada');writes.push(JSON.parse(s));return {sheetHash:hash(s)};},watchCharacter:async(t,fn,v)=>{assert.equal(v,'temporada');watcher=fn;return ()=>{};}};
  w.io=()=>{if(solo)throw Error('Ficha avulsa não deve abrir socket');return {connected:true,on:(e,f)=>handlers[e]=f,emit:(e,d)=>sent.push({e,d})};};
+ w.eval(fs.readFileSync(path.join(root,'public/temporada/d10.js'),'utf8'));
  w.eval(fs.readFileSync(path.join(root,'public/temporada/sync.js'),'utf8'));w.eval(fs.readFileSync(path.join(root,'public/temporada/sheet.js'),'utf8'));
  await delay(80);assert.deepEqual(errors,[]);assert(w.SeasonSheet,'sheet initialized');
  return {dom,w,writes,sent,handlers,errors,watcher,authCalls};
@@ -615,6 +616,7 @@ test('2d10 animados terminam nos dois valores sorteados sem alterar a soma',asyn
     assert.equal(reveal.hidden,false);
     assert.equal(faces[faces.length/2-1],String(pool.dice[0]));
     assert.equal(faces.at(-1),String(pool.dice[1]));
+    assert.deepEqual(app.sent.filter(p=>p.e==='rolagem_feita').at(-1).d.d10,pool.dice);
     assert.equal(doc.getElementById('skill-dice-number').textContent,String(pool.value));
     assert.equal(app.errors.length,0);
   }finally{app.dom.window.close();}
