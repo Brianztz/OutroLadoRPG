@@ -755,3 +755,22 @@ test('action and damage 2d10 share the exact same settled geometry and centered 
     assert.equal(done,2);
   }finally{app.dom.window.close();}
 });
+
+test('catalogo dos 60 rituais explica efeitos e limitações sem mudar os dados de conjuração',()=>{
+  const code=fs.readFileSync(path.join(root,'public/temporada/sheet.js'),'utf8');
+  const rituals=JSON.parse(code.match(/const ritualCatalogOffline=(\[.*?\])\.map\(/)[1]);
+  assert.equal(rituals.length,60);
+  assert.equal(new Set(rituals.map(r=>r[0])).size,60);
+  for(const [name,cost,range,duration,resistance,desc] of rituals){
+    assert(desc.length>=150,name+' descrição detalhada');
+    assert(Number.isInteger(cost)&&cost>0&&range&&duration&&resistance,name+' metadados');
+  }
+  const find=name=>rituals.find(r=>r[0]===name);
+  assert.deepEqual(find('Cicatrização').slice(1,5),[3,'Toque','Instantâneo','—']);
+  assert.match(find('Cicatrização')[5],/1d6 PV/);
+  assert.match(find('Cicatrização')[5],/não estabiliza.*Morrendo/);
+  assert.match(find('Correntes Invisíveis')[5],/Imobilizado.*movimento 0/);
+  assert.match(find('Véu de Distorção')[5],/\+2 em Esquiva/);
+  assert.match(find('Gravidade da Ausência')[5],/2d6.*Caído.*sucesso evita ambos/);
+  assert.match(find('Réquiem dos Quatro Sinos')[5],/2d8.*1d4 PM/);
+});
