@@ -774,3 +774,36 @@ test('catalogo dos 60 rituais explica efeitos e limitações sem mudar os dados 
   assert.match(find('Gravidade da Ausência')[5],/2d6.*Caído.*sucesso evita ambos/);
   assert.match(find('Réquiem dos Quatro Sinos')[5],/2d8.*1d4 PM/);
 });
+
+test('os rituais pertencem a uma das seis Matrizes e o catálogo permite filtrar por Matriz e Grau',async()=>{
+ const code=fs.readFileSync(path.join(root,'public/temporada/sheet.js'),'utf8');
+ const rituals=JSON.parse(code.match(/const ritualCatalogOffline=(\[.*?\])\.map\(/)[1]);
+ const matrices=['Medo','Lembrança','Carne','Ruptura','Eco','Vazio'];
+ assert.equal(rituals.length,60);
+ for(const row of rituals)assert(matrices.includes(row[6]),row[0]);
+ for(const m of matrices)assert(rituals.some(row=>row[6]===m),m);
+ const app=await setup();
+ try{
+  const {w}=app,doc=w.document,filter=doc.getElementById('ritual-filter-element'),grade=doc.getElementById('ritual-filter-circle');
+  const state=w.SeasonSheet.getState();state.rituals={known:['Cicatrização'],selected:'Cicatrização',cursedItemId:null};w.SeasonSheet.applyState(state);
+  assert(doc.getElementById('ritual-saved-list').textContent.includes('Carne'));
+  assert(doc.getElementById('ritual-detail-content').textContent.includes('Matriz Paranormal'));
+  doc.getElementById('ritual-acquire').click();
+  assert.equal(filter.hidden,false);
+  assert.equal(doc.querySelectorAll('#ritual-catalog-list .ritual-catalog-entry').length,60);
+  for(const m of matrices){
+   filter.value=m;filter.dispatchEvent(new w.Event('change'));
+   const cards=Array.from(doc.querySelectorAll('#ritual-catalog-list .ritual-catalog-entry'));
+   assert.equal(cards.length,rituals.filter(row=>row[6]===m).length);
+   assert(cards.every(card=>card.querySelector('.ritual-matrix-chip').textContent===m));
+  }
+  filter.value='Carne';filter.dispatchEvent(new w.Event('change'));grade.value='1';grade.dispatchEvent(new w.Event('change'));
+  const cards=Array.from(doc.querySelectorAll('#ritual-catalog-list .ritual-catalog-entry'));
+  assert.equal(cards.length,rituals.slice(0,20).filter(row=>row[6]==='Carne').length);
+  cards.find(card=>card.textContent.includes('Cicatrização')).click();
+  assert(doc.getElementById('ritual-catalog-preview').textContent.includes('Matriz Paranormal'));
+  assert(doc.getElementById('ritual-catalog-preview').textContent.includes('Carne'));
+  assert.deepEqual(Array.from(w.SeasonSheet.getState().rituals.known),['Cicatrização']);
+  assert.equal(app.errors.length,0);
+ }finally{app.dom.window.close();}
+});
