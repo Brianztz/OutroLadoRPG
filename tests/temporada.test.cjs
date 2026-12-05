@@ -663,8 +663,8 @@ test('faceted damage dice settle on the real face for every common polyhedron',a
     w.OLDice.playDamage(canvas,dice,value=>{revealed=value;});
     assert.equal(revealed,true);
     assert.deepEqual(numbers,['3','5','7','9','11','19']);
-    assert(polygons.length>=12,'all polyhedra have several shaded facets');
-    assert(neighborNumbers.length>=6,'neighboring faces carry engraved numbers');
+    assert(polygons.length>=12,'polyhedral icons retain shaded facets');
+    assert.equal(neighborNumbers.length,0,'only the central result remains at rest');
     assert.equal(app.errors.length,0);
   }finally{app.dom.window.close();}
 });
@@ -687,16 +687,18 @@ test('damage final value includes potency and flat modifiers exactly once on a c
   }finally{app.dom.window.close();}
 });
 
-test('damage d10 pair shares the original action animation geometry and palette',async()=>{
+test('damage d10 pair spins and settles with exactly one centered value per die',async()=>{
   const app=await setup();
   try{
     const {w}=app,canvas=w.document.getElementById('skill-dice-animation');
-    const marks=[];w.CanvasRenderingContext2D=class {};
-    const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),clearRect(){marks.length=0;},translate(x,y){marks.push(['translate',x,y]);},scale(x,y){marks.push(['scale',x,y]);},fillText(v){marks.push(['text',v]);}}, {get:(o,k)=>o[k]??(()=>{})});
-    canvas.getContext=()=>ctx;w.matchMedia=()=>({matches:true});
-    w.OLDice.play(canvas,[2,1],()=>{});const action=JSON.stringify(marks);
-    w.OLDice.playDamage(canvas,[{sides:10,value:2},{sides:10,value:1}],()=>{});
+    const marks=[];let next,revealed=false;w.CanvasRenderingContext2D=class {};
+    const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),clearRect(){marks.length=0;},translate(x,y){marks.push(['translate',x,y]);},scale(x,y){marks.push(['scale',x,y]);},fillText(v,x,y){marks.push(['text',v,x,y]);}}, {get:(o,k)=>o[k]??(()=>{})});
+    canvas.getContext=()=>ctx;w.matchMedia=()=>({matches:false});w.requestAnimationFrame=fn=>{next=fn;return 1;};
+    w.OLDice.playDamage(canvas,[{sides:10,value:2},{sides:10,value:1}],()=>{revealed=true;});
+    assert.equal(revealed,false);assert.equal(typeof next,'function');
+    next(w.performance.now()+1500);
     assert.equal(canvas.width,840);assert.equal(canvas.height,340);
-    assert.equal(JSON.stringify(marks),action);
+    assert.deepEqual(marks.filter(m=>m[0]==='text'),[['text','2',0,0],['text','1',0,0]]);
+    assert.equal(revealed,true);
   }finally{app.dom.window.close();}
 });
