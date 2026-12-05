@@ -527,17 +527,26 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
   };
   function showSkillDice(pool,label,name){
     $('kit-healing-roll').hidden = !pool.medicalKit;
-    const d10=/^2d10\b/i.test(pool.detail||'')?pool.dice:undefined;
+    const isDamage=Array.isArray(pool.damageDice);
+    const d10=!isDamage&&/^2d10\b/i.test(pool.detail||'')?pool.dice:undefined;
     window.dispatchEvent(new CustomEvent('season:roll',{detail:{pool,label,name,d10}}));
     cleanupSkillDice();$('skill-dice-title').textContent=name;$('skill-dice-reveal').hidden=true;
     $('skill-dice-number').textContent=pool.value;$('skill-dice-class').textContent=label;$('skill-dice-class').dataset.result=label;
     const canvas=$('skill-dice-animation'),popup=$('skill-dice-popup');
-    $('skill-dice-detail').textContent='Girando os dados…';
+    popup.classList.toggle('damage-dice-only',isDamage);
+    $('skill-dice-detail').textContent='';
+    $('skill-dice-class').hidden=true;
+    $('skill-dice-detail').hidden=true;
     popup.showModal();
-    const reveal=()=>{
-      $('skill-dice-reveal').hidden=false;
-      $('skill-dice-detail').textContent=pool.detail||pool.dice.join(', ');
-    };
+    if(isDamage){
+      const revealDamage=animated=>{
+        $('skill-dice-reveal').hidden=animated;
+        if(!animated)$('skill-dice-number').textContent=pool.damageDice.length?pool.damageDice.map(d=>d.value).join(' · '):String(pool.value);
+      };
+      if(window.OLDice?.playDamage)window.OLDice.playDamage(canvas,pool.damageDice,revealDamage);else revealDamage(false);
+      return;
+    }
+    const reveal=()=>{$('skill-dice-reveal').hidden=false;};
     if(window.OLDice)window.OLDice.play(canvas,d10,reveal);
     else reveal();
   }
@@ -1179,18 +1188,18 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
   }
   function rollDamage(formula,critical,bonus,random=Math.random,multiplier=2){
     let total=Number(bonus)||0;
-    const dice=[];
+    const dice=[],damageDice=[];
     const times=critical?Math.max(1,Math.min(10,Math.trunc(Number(multiplier)||1))):1;
     for(const term of damageTerms(formula)){
       if(term.sides){
         // Multiplica a quantidade dos dados de dano, nunca o bônus fixo.
         for(let i=0;i<term.count*times;i++){
           const die=1+Math.floor(random()*term.sides);
-          dice.push(die);total+=term.sign*die;
+          dice.push(die);damageDice.push({sides:term.sides,value:die,sign:term.sign});total+=term.sign*die;
         }
       }else total+=term.sign*term.flat;
     }
-    return {value:total,dice,lowest:false,multiplier:times};
+    return {value:total,dice,damageDice,lowest:false,multiplier:times};
   }
   function attackValues(a){
     const distance=/PRECISÃO|PONTARIA/i.test(String(a.skill||''))||a.ranged===true;

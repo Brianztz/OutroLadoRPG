@@ -621,3 +621,48 @@ test('2d10 animados terminam nos dois valores sorteados sem alterar a soma',asyn
     assert.equal(app.errors.length,0);
   }finally{app.dom.window.close();}
 });
+
+test('damage animation uses the actual types and values, with no visible duplicate total',async()=>{
+  const app=await setup();
+  try{
+    const {w}=app,doc=w.document;let faces=[],pool;
+    w.CanvasRenderingContext2D=class {};
+    const ctx=new Proxy({clearRect(){faces=[];},fillText(v){faces.push(v);}}, {get:(o,k)=>o[k]??(()=>{})});
+    doc.getElementById('skill-dice-animation').getContext=()=>ctx;
+    w.matchMedia=()=>({matches:true});
+    w.addEventListener('season:roll',event=>{pool=event.detail.pool;});
+    const state=w.SeasonSheet.getState();
+    state.combat={move:6,defense:0,attacks:[{id:'mixed',name:'Teste de dano',skill:'CONFRONTO',damage:'1d4+2d6+3',attr:'none',mult:2}]};
+    w.SeasonSheet.applyState(state);
+    doc.querySelector('#combat-attacks .combat-roll-row button:nth-child(2)').click();
+    assert.deepEqual(Array.from(pool.damageDice,d=>d.sides),[4,6,6]);
+    assert.deepEqual(faces,Array.from(pool.damageDice,d=>String(d.value)));
+    assert.equal(pool.value,pool.damageDice.reduce((n,d)=>n+d.value,3));
+    assert.equal(doc.getElementById('skill-dice-reveal').hidden,true);
+    assert.equal(doc.getElementById('skill-dice-class').hidden,true);
+    assert.equal(doc.getElementById('skill-dice-detail').hidden,true);
+    assert.deepEqual(app.sent.filter(p=>p.e==='rolagem_feita').at(-1).d.damageDice,pool.damageDice);
+    assert.equal(app.errors.length,0);
+  }finally{app.dom.window.close();}
+});
+
+test('faceted damage dice settle on the real face for every common polyhedron',async()=>{
+  const app=await setup();
+  try{
+    const {w}=app,canvas=w.document.getElementById('skill-dice-animation');
+    const numbers=[],polygons=[];let points=0,revealed=false;
+    w.CanvasRenderingContext2D=class {};
+    const ctx=new Proxy({
+      createLinearGradient:()=>({addColorStop(){}}),
+      beginPath(){points=0;},moveTo(){points++;},lineTo(){points++;},
+      fill(){polygons.push(points);},fillText(v){numbers.push(v);}
+    },{get:(o,k)=>o[k]??(()=>{})});
+    canvas.getContext=()=>ctx;w.matchMedia=()=>({matches:true});
+    const dice=[{sides:4,value:3},{sides:6,value:5},{sides:8,value:7},{sides:10,value:9},{sides:12,value:11},{sides:20,value:19}];
+    w.OLDice.playDamage(canvas,dice,value=>{revealed=value;});
+    assert.equal(revealed,true);
+    assert.deepEqual(numbers,['3','5','7','9','11','19']);
+    assert(polygons.length>=24,'all polyhedra have several shaded facets');
+    assert.equal(app.errors.length,0);
+  }finally{app.dom.window.close();}
+});

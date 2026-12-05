@@ -489,3 +489,6 @@ body.season-readable-zoom #page-principal:not([hidden]){
 /* Ficha avulsa: controles só aparecem quando o contexto permite. */
 #season-tables-menu[hidden],#season-copy-solo[hidden],#season-join-table[hidden],#season-solo-note[hidden]{display:none!important}
 #season-solo-note{flex-basis:100%;font:12px/1.5 Arial,sans-serif;color:#e5c3ab;padding:4px 2px}
+
+/* Numeric-only roll presentation; damage shows the individual dice, including reduced motion. */
+#skill-dice-popup #skill-dice-class[hidden],#skill-dice-popup #skill-dice-detail[hidden]{display:none!important}#skill-dice-popup.damage-dice-only #skill-dice-animation{visibility:visible;width:min(100%,420px)}#skill-dice-popup.damage-dice-only #skill-dice-number{font-size:clamp(24px,7vw,54px);overflow-wrap:anywhere}

@@ -384,7 +384,7 @@
             transform:translateY(-60%) scale(.8);
         }
 
-        .portrait-roll-number {
+        .portrait-roll-result.damage-dice-only .portrait-roll-die {top:50%;transform:translateY(-50%);width:170%;left:-35%;max-height:160px;object-fit:contain;} .portrait-roll-result.damage-dice-only .portrait-roll-number{font-size:1.4rem;white-space:normal;overflow-wrap:anywhere;} .portrait-roll-number {
             position: relative;
             z-index: 1;
             display: block;
@@ -744,7 +744,7 @@
             .portrait-remove { opacity: 0.78; pointer-events: auto; transform: scale(0.92); }
         }
     </style>
-<script src="/temporada/d10.js?v=1"></script>
+<script src="/temporada/d10.js?v=3"></script>
 </head>
 <body>
     <button id="overlay-table-button" class="overlay-table-button" type="button" onclick="chooseOverlayTable()" title="Escolher a mesa exibida no overlay">MESA: <span id="overlay-table-code">PADRAO</span></button>
@@ -1257,12 +1257,19 @@
             clearTimeout(result._hideTimer);
             number.textContent = rollResultText(data.resultado);
             label.textContent = rollResultLabel(data);
+            label.style.display = 'none';
+            const isDamage=Array.isArray(data.damageDice);
+            result.classList.toggle('damage-dice-only',isDamage);
             result.style.setProperty('--roll-result-color', rollResultColor(data));
             result.classList.remove('show', 'revealed');
 
             void result.offsetWidth;
             result.classList.add('show');
-            window.OLDice.play(die,data.d10,()=>result.classList.add('revealed'));
+            if(isDamage){
+                window.OLDice.playDamage(die,data.damageDice,animated=>{
+                    if(!animated){number.textContent=data.damageDice.length?data.damageDice.map(d=>d.value).join(' · '):rollResultText(data.resultado);result.classList.add('revealed');}
+                });
+            }else window.OLDice.play(die,data.d10,()=>result.classList.add('revealed'));
             result._hideTimer=setTimeout(()=>result.classList.remove('show','revealed'),3400);
         }
 
