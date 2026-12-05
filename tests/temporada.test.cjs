@@ -614,8 +614,7 @@ test('2d10 animados terminam nos dois valores sorteados sem alterar a soma',asyn
     assert.equal(reveal.hidden,true);
     next(w.performance.now()+1400);
     assert.equal(reveal.hidden,false);
-    assert.equal(faces[faces.length/2-1],String(pool.dice[0]));
-    assert.equal(faces.at(-1),String(pool.dice[1]));
+    assert.deepEqual(faces,Array.from(pool.dice,String));
     assert.deepEqual(app.sent.filter(p=>p.e==='rolagem_feita').at(-1).d.d10,pool.dice);
     assert.equal(doc.getElementById('skill-dice-number').textContent,String(pool.value));
     assert.equal(app.errors.length,0);
@@ -728,5 +727,31 @@ test('damage dice keep one mesh throughout the final frames instead of crossfadi
     assert.equal(alphas.length,0,'no opacity crossfade between meshes');
     assert.equal(transforms.length,1);
     assert(Math.abs(transforms[0][4])<1e-8&&Math.abs(transforms[0][5])<1e-8,'result is centered on the front face');
+  }finally{app.dom.window.close();}
+});
+
+test('action and damage 2d10 share the exact same settled geometry and centered results',async()=>{
+  const app=await setup();
+  try{
+    const {w}=app,canvas=w.document.getElementById('skill-dice-animation');
+    const marks=[];let done=0;w.CanvasRenderingContext2D=class {};
+    const ctx=new Proxy({
+      createLinearGradient:()=>({addColorStop(){}}),
+      clearRect(){marks.length=0;},
+      moveTo(...args){marks.push(['move',...args]);},
+      lineTo(...args){marks.push(['line',...args]);},
+      translate(...args){marks.push(['translate',...args]);},
+      transform(...args){marks.push(['transform',...args]);},
+      scale(...args){marks.push(['scale',...args]);},
+      fillText(...args){marks.push(['text',...args]);}
+    },{get:(o,k)=>o[k]??(()=>{})});
+    canvas.getContext=()=>ctx;w.matchMedia=()=>({matches:true});
+    w.OLDice.play(canvas,[3,9],()=>{done++;});
+    const action=JSON.stringify(marks),dimensions=[canvas.width,canvas.height];
+    assert.deepEqual(marks.filter(m=>m[0]==='text'),[['text','3',0,0],['text','9',0,0]]);
+    w.OLDice.playDamage(canvas,[{sides:10,value:3},{sides:10,value:9}],()=>{done++;});
+    assert.equal(JSON.stringify(marks),action);
+    assert.deepEqual([canvas.width,canvas.height],dimensions);
+    assert.equal(done,2);
   }finally{app.dom.window.close();}
 });
