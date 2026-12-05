@@ -1332,7 +1332,6 @@
                 : (data.fullData?.charStatus && typeof data.fullData.charStatus === 'object' ? data.fullData.charStatus : {});
             const unconscious = isActiveFlag(statusData.inconsciente);
             const dying = isActiveFlag(statusData.morrendo);
-            const combatActive = isActiveFlag(data.modoCombate);
 
             article.setAttribute('aria-label', name);
             article.style.setProperty('--player-color', playerColor);
@@ -1369,7 +1368,6 @@
             if (previous) {
                 if (lifeCurrent < previous.life) restartTimedEffect(article, 'damage-hit', 720);
                 if (sanityCurrent < previous.sanity) restartTimedEffect(article, 'sanity-hit', 980);
-                if (!previous.combat && combatActive) restartTimedEffect(article, 'combat-entering', 940);
             }
             const portrait = article.querySelector('.portrait');
             const portraitImages = [...portrait.querySelectorAll('.portrait-image')];
@@ -1429,7 +1427,7 @@
                 fallback.style.display = 'grid';
             }
 
-            previousVitals.set(code, { life: lifeCurrent, sanity: sanityCurrent, ammo: rangedWeapon ? ammoCurrent : null, combat: combatActive, unconscious });
+            previousVitals.set(code, { life: lifeCurrent, sanity: sanityCurrent, ammo: rangedWeapon ? ammoCurrent : null, unconscious });
             sortWidgets();
             updateTurnHighlight();
             hideConnectionMessage();
@@ -1514,9 +1512,13 @@
 
         function updateTurnHighlight() {
             const activeCode = activePlayerCode();
+            const combatActive = initiativeState.combatMode === true;
             grid.querySelectorAll('.player-widget').forEach(widget => {
-                const player = players.get(widget.dataset.code);
-                const combatActive = Boolean(player && isActiveFlag(player.modoCombate));
+                if (combatActive && !widget.classList.contains('combat-mode')) {
+                    restartTimedEffect(widget, 'combat-entering', 940);
+                } else if (!combatActive) {
+                    widget.classList.remove('combat-entering');
+                }
                 widget.classList.toggle('active-turn', combatActive && Boolean(activeCode) && widget.dataset.code === activeCode);
                 widget.classList.toggle('combat-mode', combatActive);
                 widget.querySelector('.identity').classList.toggle('hidden', combatActive);

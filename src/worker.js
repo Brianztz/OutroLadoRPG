@@ -54,7 +54,8 @@ function normalizeInitiativeState(rawState) {
         entries,
         activeId: activeId && entries.some(entry => entry.id === activeId) ? activeId : null,
         round: Math.max(0, Math.floor(Number(source.round) || 0)),
-        started: Boolean(source.started && activeId)
+        started: Boolean(source.started && activeId),
+        combatMode: source.combatMode === true
     };
 }
 
