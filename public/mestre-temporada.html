@@ -1508,6 +1508,7 @@
         let combatModeEnabled = localStorage.getItem(masterStorageKey('mestre_combat_mode')) === '1';
 
         function setCombatMode(enabled) {
+            const changed = combatModeEnabled !== Boolean(enabled);
             combatModeEnabled = Boolean(enabled);
             localStorage.setItem(masterStorageKey('mestre_combat_mode'), combatModeEnabled ? '1' : '0');
             const drawer = document.getElementById('initiative-drawer');
@@ -1525,6 +1526,7 @@
                 button.title = actionLabel;
             }
             if (combatModeEnabled) renderInitiative();
+            if (changed) publishInitiativeState();
         }
 
         function toggleCombatMode() {
@@ -3702,7 +3704,16 @@
 
         function saveInitiativeState() {
             localStorage.setItem(masterStorageKey(`mestre_initiative_state_${masterTableCode}`), JSON.stringify(initiativeState));
-            if (socket && socket.connected) socket.emit('initiative_state_change', { ...initiativeState, mesa: masterTableCode });
+            publishInitiativeState();
+        }
+
+        function publishInitiativeState() {
+            if (!socket?.connected) return;
+            socket.emit('initiative_state_change', {
+                ...initiativeState,
+                mesa: masterTableCode,
+                combatMode: combatModeEnabled
+            });
         }
 
         function sortInitiativeEntries() {
@@ -4153,7 +4164,7 @@
         socket.on('connect', () => {
             updateConnection(true);
             socket.emit('master_ready', { mesa: masterTableCode });
-            socket.emit('initiative_state_change', { ...initiativeState, mesa: masterTableCode });
+            publishInitiativeState();
             socket.emit('lumina_master_set',{ mesa: masterTableCode,enabled: luminaEnabled });
         });
         socket.on('disconnect', () => updateConnection(false));
