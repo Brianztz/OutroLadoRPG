@@ -663,7 +663,7 @@ test('faceted damage dice settle on the real face for every common polyhedron',a
     w.OLDice.playDamage(canvas,dice,value=>{revealed=value;});
     assert.equal(revealed,true);
     assert.deepEqual(numbers,['3','5','7','9','11','19']);
-    assert(polygons.length>=12,'polyhedral icons retain shaded facets');
+    assert(polygons.length>=12,'the same solid polyhedra retain shaded facets');
     assert.equal(neighborNumbers.length,0,'only the central result remains at rest');
     assert.equal(app.errors.length,0);
   }finally{app.dom.window.close();}
@@ -700,5 +700,33 @@ test('damage d10 pair spins and settles with exactly one centered value per die'
     assert.equal(canvas.width,840);assert.equal(canvas.height,340);
     assert.deepEqual(marks.filter(m=>m[0]==='text'),[['text','2',0,0],['text','1',0,0]]);
     assert.equal(revealed,true);
+  }finally{app.dom.window.close();}
+});
+
+test('damage dice keep one mesh throughout the final frames instead of crossfading icons',async()=>{
+  const app=await setup();
+  try{
+    const {w}=app,canvas=w.document.getElementById('skill-dice-animation');
+    let next,polygons=[],points=[],alphas=[],transforms=[];
+    w.CanvasRenderingContext2D=class {};
+    const ctx=new Proxy({
+      createLinearGradient:()=>({addColorStop(){}}),
+      clearRect(){polygons=[];transforms=[];},
+      beginPath(){points=[];},moveTo(x,y){points.push([x,y]);},lineTo(x,y){points.push([x,y]);},
+      fill(){polygons.push(points.slice());},transform(...args){transforms.push(args);}
+    },{get:(o,k)=>o[k]??(()=>{}),set(o,k,v){if(k==='globalAlpha')alphas.push(v);o[k]=v;return true;}});
+    canvas.getContext=()=>ctx;w.matchMedia=()=>({matches:false});w.requestAnimationFrame=fn=>{next=fn;return 1;};
+    w.OLDice.playDamage(canvas,[{sides:6,value:4}],()=>{});
+    const start=w.performance.now();
+    next(start+1080);
+    const before=polygons.find(p=>p.length===4);
+    assert(before,'the cube is still made of square faces near rest');
+    next(start+1400);
+    assert.equal(polygons.length,1,'cube stops facing one square face');
+    assert.equal(polygons[0].length,4);
+    const [a,b]=polygons[0];assert(Math.abs(a[0]-b[0])<1e-8||Math.abs(a[1]-b[1])<1e-8,'face ends axis aligned');
+    assert.equal(alphas.length,0,'no opacity crossfade between meshes');
+    assert.equal(transforms.length,1);
+    assert(Math.abs(transforms[0][4])<1e-8&&Math.abs(transforms[0][5])<1e-8,'result is centered on the front face');
   }finally{app.dom.window.close();}
 });

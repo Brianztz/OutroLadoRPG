@@ -129,22 +129,28 @@
     const c=x*Math.cos(ay)+b*Math.sin(ay),d=b*Math.cos(ay)-x*Math.sin(ay);
     return [c*Math.cos(az)-a*Math.sin(az),c*Math.sin(az)+a*Math.cos(az),d];
   }
-  // Damage shares the original action dice's copper/bronze gradients, thin
-  // gold edges, orthographic projection, and numbers engraved on visible faces.
+  // One solid mesh from the first frame to the last. The angular offsets
+  // decay to zero, leaving the selected face aimed directly at the camera.
+  // No replacement icon, geometry crossfade or final-frame shape swap.
   function drawDamageDie(ctx,die,x,y,size,progress,index){
-    const side=index%2?1:-1;
-    if(die.sides===10){drawD10(ctx,die.value,side,progress,{x,y,size});return;}
-    const mesh=meshFor(die.sides),chosen=(die.value-1)%mesh.length,target=mesh[chosen];
-    const axisY=norm(sub(target.center,target.points[0])),axisX=cross(axisY,target.n);
+    const side=index%2?1:-1,mesh=meshFor(die.sides),chosen=(die.value-1)%mesh.length,target=mesh[chosen];
+    const up=norm(sub(target.center,target.points[0])),right=cross(up,target.n);
+    // A square face ends with horizontal/vertical edges rather than a diamond.
+    // The triangular face of the d20 points down, as in a standard d20 icon.
+    const roll=die.sides===6?Math.PI/4:die.sides===20?Math.PI:0;
+    const axisX=add(mul(right,Math.cos(roll)),mul(up,Math.sin(roll)));
+    const axisY=add(mul(up,Math.cos(roll)),mul(right,-Math.sin(roll)));
     const remaining=(1-progress)**3;
-    const tiltX=.34+remaining*10,tiltY=side*(.40+remaining*13),tiltZ=side*.075;
-    const toView=p=>rotate3([dot(p,axisX),dot(p,axisY),dot(p,target.n)],tiltX,tiltY,tiltZ);
+    const toView=p=>rotate3([dot(p,axisX),dot(p,axisY),dot(p,target.n)],remaining*10,side*remaining*13,side*remaining*5);
+    // The settled face's center is the fixed local origin for the result.
+    const center=toView(target.center),offset=progress*progress*(3-2*progress);
     ctx.save();
     ctx.translate(x+side*65*remaining*size/116,y-32*Math.abs(Math.sin(progress*3*Math.PI))*(1-progress)*size/116);
-    ctx.rotate(side*remaining*5);ctx.scale(size,size);
+    ctx.scale(size,size);
     const hue=side<0?12:27,saturation=side<0?73:29;
-    const visible=mesh.map((face,i)=>({i,points:face.points.map(toView),center:toView(face.center),n:toView(face.n)}))
-      .filter(face=>face.n[2]>.015).sort((a,b)=>a.center[2]-b.center[2]);
+    const project=p=>{const [a,b,z]=toView(p);return [a-center[0]*offset,b-center[1]*offset,z];};
+    const visible=mesh.map((face,i)=>({i,points:face.points.map(project),center:project(face.center),n:toView(face.n)}))
+      .filter(face=>face.n[2]>.00001).sort((a,b)=>a.center[2]-b.center[2]);
     const front=visible.reduce((a,b)=>!a||b.n[2]>a.n[2]?b:a,null);
     for(const face of visible){
       const light=face.n[2],glow=ctx.createLinearGradient?.(0,-1,0,1);
@@ -153,72 +159,27 @@
       ctx.beginPath();face.points.forEach(([a,b],j)=>j?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.closePath();
       ctx.fillStyle=glow?.addColorStop?glow:top;ctx.fill();ctx.lineJoin='round';ctx.lineWidth=.017;ctx.strokeStyle='#f5bc86';ctx.stroke();
     }
-    // Draw neighboring numbers on their own faces, and the leading number last.
-    // This keeps the actual result legible without inventing a separate roll.
+    // Side-face lettering gradually becomes inconspicuous as the die settles;
+    // the central face stays attached to the very same rotating solid.
     const labels=visible.filter(f=>f!==front&&f.n[2]>.16);
     if(front)labels.push(front);
     for(const face of labels){
-      const light=face.n[2],value=progress>=1&&face===front?die.value:1+(die.value-1+face.i-chosen+mesh.length*die.sides)%die.sides;
+      const isResult=face.i===chosen,light=face.n[2];
+      const sideInk=Math.max(0,Math.min(1,(.96-progress)/.26));
+      const ink=isResult?Math.min(1,light+.45*progress):Math.min(.92,light)*sideInk;
+      if(ink<=.005)continue;
+      const value=1+(die.value-1+face.i-chosen+mesh.length*die.sides)%die.sides;
       const u=norm([face.n[2],0,-face.n[0]]),v=cross(face.n,u);
       const [px,py]=face.center;
       const radius=Math.min(...face.points.map(p=>Math.hypot(...sub(p,face.center))));
-      const fontSize=Math.max(.18,Math.min(.61,radius*(value>=100?.66:value>=10?.86:1.06)));
+      const fontSize=Math.max(.18,Math.min(.66,radius*(value>=100?.66:value>=10?.86:1.10)));
       ctx.save();ctx.beginPath();face.points.forEach(([a,b],j)=>j?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.closePath();ctx.clip();
       ctx.transform(u[0],u[1],v[0],v[1],px,py);
       ctx.font='bold '+fontSize+'px Georgia,serif';ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.fillStyle=progress>=1&&face===front?'#fff4d8':'rgba(255,244,216,'+Math.min(.92,light)+')';
+      ctx.fillStyle=ink>=1?'#fff4d8':'rgba(255,244,216,'+ink+')';
       ctx.fillText(String(value),0,0);ctx.restore();
     }
     ctx.restore();
-  }
-  // Frontal result icons: the final value is centered in the silhouette, not
-  // skewed along a face. Preserve the action animation until the last fraction.
-  function drawSettledDamageDie(ctx,die,x,y,size,index){
-    const side=index%2?1:-1,hue=side<0?12:27,saturation=side<0?73:29;
-    const ring=(n,r=1,offset=0)=>Array.from({length:n},(_,i)=>[Math.sin(offset+i*2*Math.PI/n)*r,-Math.cos(offset+i*2*Math.PI/n)*r]);
-    const hex=ring(6),dec=ring(10,1,Math.PI/10);
-    ctx.save();ctx.translate(x,y);ctx.scale(size,size);
-    function facet(points,light){
-      const glow=ctx.createLinearGradient?.(0,-1,0,1),top='hsl('+hue+' '+saturation+'% '+(18+light*35)+'%)',bottom='hsl('+hue+' '+saturation+'% '+(8+light*20)+'%)';
-      if(glow?.addColorStop){glow.addColorStop(0,top);glow.addColorStop(1,bottom);}
-      ctx.beginPath();points.forEach(([a,b],i)=>i?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.closePath();
-      ctx.fillStyle=glow?.addColorStop?glow:top;ctx.fill();ctx.lineWidth=.016;ctx.lineJoin='round';ctx.strokeStyle='#f5bc86';ctx.stroke();
-    }
-    if(die.sides===6){
-      facet([[-.78,-.78],[.78,-.78],[.78,.78],[-.78,.78]],.8);
-    }else if(die.sides===4||die.sides===3){
-      facet([[0,-.98],[.98,.75],[-.98,.75]],.83);
-    }else if(die.sides===8){
-      const [a,b,c,d,e,f]=hex,p=[.72,.36],q=[-.72,.36];
-      facet([a,b,c,p],.48);facet([c,d,e,q,p],.25);facet([e,f,a,q],.58);facet([a,p,q],.91);
-    }else if(die.sides===10){
-      const [a,b,c,d,e,f]=hex,p=[0,-1],q=[0,.47],l=[-.92,.28],r=[.92,.28];
-      facet([a,b,r,q],.50);facet([r,d,q],.25);facet([d,l,q],.32);facet([l,f,a,q],.58);
-      facet([p,q,l],.81);facet([p,r,q],.94);
-    }else if(die.sides===12){
-      const inner=ring(5,.65),outer=dec;
-      for(let i=0;i<5;i++){
-        const j=(i+1)%5,k=i*2;
-        facet([inner[i],outer[(k+9)%10],outer[k],outer[(k+1)%10],inner[j]], [.62,.42,.23,.38,.65][i]);
-      }
-      facet(inner,.86);
-    }else if(die.sides===20){
-      const [a,b,c,d,e,f]=hex,l=[-.58,-.22],r=[.58,-.22],p=[0,.68];
-      facet([a,b,r,l],.52);facet([a,l,f],.69);facet([b,c,r],.38);facet([c,d,p,r],.26);facet([d,e,l,p],.32);facet([e,f,l],.51);facet([l,r,p],.94);
-    }else{
-      const outer=ring(8),inner=ring(8,.67);
-      for(let i=0;i<8;i++){const j=(i+1)%8;facet([outer[i],outer[j],inner[j],inner[i]],.25+.08*(7-i));}
-      facet(inner,.87);
-    }
-    ctx.font='bold '+(die.value>=100?.45:die.value>=10?.57:.68)+'px Georgia,serif';
-    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff4d8';
-    ctx.fillText(String(die.value),0,die.sides===4||die.sides===3?.16:0);
-    ctx.restore();
-  }
-  function drawDamageTransition(ctx,die,x,y,size,progress,index){
-    const blend=Math.max(0,Math.min(1,(progress-.76)/.24)),ease=blend*blend*(3-2*blend);
-    if(ease<1){ctx.save();ctx.globalAlpha=1-ease;drawDamageDie(ctx,die,x,y,size,progress,index);ctx.restore();}
-    if(ease>0){ctx.save();ctx.globalAlpha=ease;drawSettledDamageDie(ctx,die,x,y,size,index);ctx.restore();}
   }
   function playDamage(canvas,dice,reveal){
     stop(canvas);
@@ -232,7 +193,7 @@
     const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,start=performance.now(),duration=1300;
     function frame(now){
       const elapsed=reduced?duration:Math.max(0,now-start);ctx.clearRect(0,0,canvas.width,canvas.height);
-      dice.forEach((die,index)=>{const row=Math.floor(index/columns),column=index%columns,count=Math.min(columns,dice.length-row*columns);drawDamageTransition(ctx,die,420+(column-(count-1)/2)*cell,9+(row+.5)*cell,size,Math.min(1,elapsed/(1100+index%3*100)),index);});
+      dice.forEach((die,index)=>{const row=Math.floor(index/columns),column=index%columns,count=Math.min(columns,dice.length-row*columns);drawDamageDie(ctx,die,420+(column-(count-1)/2)*cell,9+(row+.5)*cell,size,Math.min(1,elapsed/(1100+index%3*100)),index);});
       if(elapsed<duration)frames.set(canvas,requestAnimationFrame(frame));else{frames.delete(canvas);reveal(true);}
     }
     frame(start);
