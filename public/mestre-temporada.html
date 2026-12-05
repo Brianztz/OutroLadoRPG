@@ -281,7 +281,7 @@
         .master-dice-popup { position: fixed; inset: 0; z-index: 11000; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.86); }
         .master-dice-popup.open { display: flex; }
         .master-dice-box { position: relative; width: min(460px,90vw); min-height: 300px; padding: 28px; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(139,204,246,0.22); border-radius: 16px; background: #040a13 center / cover no-repeat; box-shadow: 0 22px 70px rgba(0,0,0,0.9); text-align: center; }
-        .master-dice-animation { position: absolute; z-index: 1; inset: 50% auto auto 50%; display: block; width: min(92%,390px); height: min(92%,280px); object-fit: contain; opacity: 0.98; transform: translate(-50%,-50%); filter: brightness(2.75) contrast(1.08) saturate(0.86) drop-shadow(0 0 12px rgba(139,204,246,0.34)); pointer-events: none; }
+        .master-dice-animation { width:min(100%,350px);height:auto;filter:drop-shadow(0 5px 12px #0009); } .master-dice-box { flex-direction:column; } .master-dice-content:not(.revealed) { position:absolute; }
         .master-dice-content { position: relative; z-index: 2; opacity: 0; transform: scale(0.88); transition: opacity 0.22s, transform 0.22s; }
         .master-dice-content.revealed { opacity: 1; transform: scale(1); }
         .master-dice-name { color: var(--text-primary); font-size: 0.85em; font-weight: 900; text-transform: uppercase; }
@@ -581,6 +581,7 @@
     <link rel="stylesheet" href="/master-rules.css?v=1">
     <link rel="stylesheet" href="/temporada/master-responsive.css?v=1">
     <link rel="stylesheet" href="/temporada/equipment-panel.css?v=3">
+<script src="/temporada/d10.js?v=1"></script>
 </head>
 <body>
     <header class="mestre-top-bar">
@@ -1023,7 +1024,7 @@
 
     <div id="master-dice-popup" class="master-dice-popup" onclick="if(event.target===this) closeMasterDicePopup()">
         <div class="master-dice-box">
-            <img id="master-dice-animation" class="master-dice-animation" alt="Dado animado">
+            <canvas id="master-dice-animation" class="master-dice-animation" width="840" height="340" aria-hidden="true"></canvas>
             <div id="master-dice-content" class="master-dice-content">
                 <div id="master-dice-name" class="master-dice-name">ROLAGEM</div>
                 <div id="master-dice-number" class="master-dice-number">0</div>
@@ -1193,14 +1194,7 @@
         let monstersState = loadMonstersState();
         let editingMonsterId = null;
         let editingMonsterActions = [];
-        let monsterRollRevealTimer = null;
-        let masterDicePlaybackSequence = 0;
-        const masterRollAssetBase = window.location.protocol === 'file:' ? './assets/' : '/assets/';
-        const masterRollPrimaryAsset = `${masterRollAssetBase}dado-rolagem-completo.gif`;
-        const masterRollFallbackAsset = `${masterRollAssetBase}dado-rolagem.gif`;
-        const masterRollPreloader = new Image();
-        masterRollPreloader.onerror = () => { masterRollPreloader.src = masterRollFallbackAsset; };
-        masterRollPreloader.src = masterRollPrimaryAsset;
+
         const EXILIO_MASTER_CATALOG=[{"id":"catalog-0","name":"Mochila","img":"/temporada/assets/exilio-crops/exilio-item-mochila.png","desc":"Mochila equipada: aumenta a capacidade de 5 para 20 espaços (+15). Não ocupa espaços.","dmg":"","crit":"×2","atk":1,"range":"","skill":"CONFRONTO","weight":0,"ammo":"","capacity":0,"catalogKind":"items","catalogType":"Item"},{"id":"catalog-1","name":"Lanterna","img":"/temporada/assets/exilio-crops/exilio-item-lanterna.png","desc":"Ilumina lugares escuros. Você pode gastar uma ação de movimento para mirar a luz nos olhos de um ser em alcance curto e deixá-lo ofuscado por 1 rodada.","dmg":"","crit":"×2","atk":1,"range":"","skill":"CONFRONTO","weight":1,"ammo":"","capacity":0,"catalogKind":"items","catalogType":"Item"},{"id":"catalog-2","name":"Proteção Leve","img":"/temporada/assets/exilio-crops/exilio-item-protecao-leve.png","desc":"Jaqueta reforçada ou colete leve. Fornece +4 de Defesa quando equipada.","dmg":"","crit":"×2","atk":1,"range":"","skill":"CONFRONTO","weight":1,"ammo":"","capacity":0,"catalogKind":"items","catalogType":"Item"},{"id":"catalog-3","name":"Proteção Pesada","img":"/temporada/assets/exilio-crops/exilio-item-protecao-pesada.png","desc":"Colete e placas de proteção pesadas. Fornece +8 de Defesa quando equipada.","dmg":"","crit":"×2","atk":1,"range":"","skill":"CONFRONTO","weight":5,"ammo":"","capacity":0,"catalogKind":"items","catalogType":"Item"},{"id":"catalog-4","name":"Munição Curta","img":"/temporada/assets/exilio-crops/exilio-item-municao-curta.png","desc":"Um pacote de munição curta consumido ao recarregar uma arma compatível.","dmg":"","crit":"×2","atk":1,"range":"","skill":"CONFRONTO","weight":1,"ammo":"Curta","capacity":0,"catalogKind":"items","catalogType":"Munição"},{"id":"catalog-5","name":"Munição Longa","img":"/temporada/assets/exilio-crops/exilio-item-municao-longa.png","desc":"Um pacote de munição longa consumido ao recarregar uma arma compatível.","dmg":"","crit":"×2","atk":1,"range":"","skill":"CONFRONTO","weight":1,"ammo":"Longa","capacity":0,"catalogKind":"items","catalogType":"Munição"},{"id":"catalog-6","name":"Munição Pesada","img":"/temporada/assets/exilio-crops/exilio-item-municao-pesada.png","desc":"Um pacote de munição pesada consumido ao recarregar uma arma compatível.","dmg":"","crit":"×2","atk":1,"range":"","skill":"CONFRONTO","weight":1,"ammo":"Pesada","capacity":0,"catalogKind":"items","catalogType":"Munição"},{"id":"catalog-7","name":"Munição Especial","img":"/temporada/assets/exilio-crops/exilio-item-municao-especial.png","desc":"Um pacote de munição especial consumido ao recarregar uma arma compatível.","dmg":"","crit":"×2","atk":1,"range":"","skill":"CONFRONTO","weight":1,"ammo":"Especial","capacity":0,"catalogKind":"items","catalogType":"Munição"},{"id":"catalog-8","name":"Soqueira","img":"/temporada/assets/exilio-crops/exilio-item-soqueira.png","desc":"","dmg":"1d6","crit":"×2","atk":2,"range":"Toque","skill":"CONFRONTO","weight":1,"ammo":"","capacity":0,"catalogKind":"weapons","catalogType":"Corpo a corpo"},{"id":"catalog-9","name":"Faca","img":"/temporada/assets/exilio-crops/exilio-item-faca.png","desc":"","dmg":"1d4","crit":"×2","atk":1,"range":"Curto","skill":"CONFRONTO","weight":1,"ammo":"","capacity":0,"catalogKind":"weapons","catalogType":"Corpo a corpo"},{"id":"catalog-10","name":"Machado","img":"/temporada/assets/exilio-crops/exilio-item-machado.png","desc":"","dmg":"1d8","crit":"×3","atk":1,"range":"Curto","skill":"CONFRONTO","weight":2,"ammo":"","capacity":0,"catalogKind":"weapons","catalogType":"Corpo a corpo"},{"id":"catalog-11","name":"Machete","img":"/temporada/assets/exilio-crops/exilio-item-machete.png","desc":"","dmg":"1d6","crit":"×2","atk":1,"range":"Curto","skill":"CONFRONTO","weight":1,"ammo":"","capacity":0,"catalogKind":"weapons","catalogType":"Corpo a corpo"},{"id":"catalog-12","name":"Martelo","img":"/temporada/assets/exilio-crops/exilio-item-martelo.png","desc":"","dmg":"1d6","crit":"×2","atk":1,"range":"Curto","skill":"CONFRONTO","weight":1,"ammo":"","capacity":0,"catalogKind":"weapons","catalogType":"Corpo a corpo"},{"id":"catalog-13","name":"Marreta","img":"/temporada/assets/exilio-crops/exilio-item-marreta.png","desc":"","dmg":"1d10","crit":"×2","atk":1,"range":"Curto","skill":"CONFRONTO","weight":2,"ammo":"","capacity":0,"catalogKind":"weapons","catalogType":"Corpo a corpo"},{"id":"catalog-14","name":"Espada da Ordem","img":"/temporada/assets/exilio-crops/exilio-item-espada-da-ordem.png","desc":"","dmg":"1d8","crit":"×2","atk":1,"range":"Curto","skill":"CONFRONTO","weight":2,"ammo":"","capacity":0,"catalogKind":"weapons","catalogType":"Corpo a corpo"},{"id":"catalog-15","name":"Serra Elétrica","img":"/temporada/assets/exilio-crops/exilio-item-serra-eletrica.png","desc":"","dmg":"2d6","crit":"×2","atk":1,"range":"Curto","skill":"CONFRONTO","weight":2,"ammo":"","capacity":0,"catalogKind":"weapons","catalogType":"Corpo a corpo"},{"id":"catalog-16","name":"Pistola Antiga","img":"/temporada/assets/exilio-crops/exilio-item-pistola-antiga.png","desc":"","dmg":"1d12","crit":"×1","atk":1,"range":"Curto","skill":"PONTARIA","weight":1,"ammo":"Curta","capacity":8,"catalogKind":"weapons","catalogType":"Disparo"},{"id":"catalog-17","name":"Revolver","img":"/temporada/assets/exilio-crops/exilio-item-revolver.png","desc":"","dmg":"3d6","crit":"×2","atk":1,"range":"Curto","skill":"PONTARIA","weight":1,"ammo":"Curta","capacity":6,"catalogKind":"weapons","catalogType":"Disparo"},{"id":"catalog-18","name":"Pistola Semiautomática","img":"/temporada/assets/exilio-crops/exilio-item-pistola-semiautomatica.png","desc":"","dmg":"3d8","crit":"×2","atk":2,"range":"Curto","skill":"PONTARIA","weight":1,"ammo":"Curta","capacity":10,"catalogKind":"weapons","catalogType":"Disparo"},{"id":"catalog-19","name":"Escopeta","img":"/temporada/assets/exilio-crops/exilio-item-escopeta.png","desc":"","dmg":"4d6","crit":"×2","atk":1,"range":"Curto","skill":"PONTARIA","weight":2,"ammo":"Pesada","capacity":6,"catalogKind":"weapons","catalogType":"Disparo"},{"id":"catalog-20","name":"Escopeta (Cano Serrado)","img":"/temporada/assets/exilio-crops/exilio-item-escopeta-cano-serrado.png","desc":"","dmg":"4d4","crit":"×2","atk":1,"range":"Curto","skill":"PONTARIA","weight":1,"ammo":"Pesada","capacity":6,"catalogKind":"weapons","catalogType":"Disparo"},{"id":"catalog-21","name":"Rifle de Caça","img":"/temporada/assets/exilio-crops/exilio-item-rifle-de-caca.png","desc":"","dmg":"2d8","crit":"×3","atk":1,"range":"Longo","skill":"PONTARIA","weight":2,"ammo":"Longa","capacity":8,"catalogKind":"weapons","catalogType":"Disparo"},{"id":"catalog-22","name":"Rifle de Precisão","img":"/temporada/assets/exilio-crops/exilio-item-rifle-de-precisao.png","desc":"","dmg":"3d12","crit":"×4","atk":1,"range":"Longo","skill":"PONTARIA","weight":2,"ammo":"Longa","capacity":5,"catalogKind":"weapons","catalogType":"Disparo"},{"id":"catalog-23","name":"Rifle de Assalto","img":"/temporada/assets/exilio-crops/exilio-item-rifle-de-assalto.png","desc":"","dmg":"3d8","crit":"×2","atk":3,"range":"Longo","skill":"PONTARIA","weight":2,"ammo":"Longa","capacity":40,"catalogKind":"weapons","catalogType":"Disparo"},{"id":"catalog-24","name":"Balestra","img":"/temporada/assets/exilio-crops/exilio-item-balestra.png","desc":"","dmg":"4d12","crit":"×2","atk":1,"range":"Longo","skill":"PONTARIA","weight":2,"ammo":"Especial","capacity":1,"catalogKind":"weapons","catalogType":"Disparo"},{"id":"util-ferramentas","name":"Ferramentas","desc":"+2 em testes de Crime e de Ofício (Reparo).","weight":1,"img":"/temporada/assets/exilio-crops/exilio-item-ferramentas.png","catalogKind":"items","catalogType":"Item"},{"id":"util-componentes-ritualisticos","name":"Componentes Ritualísticos","desc":"Auxiliam na conjuração de Manifestações.","weight":1,"img":"/temporada/assets/exilio-crops/exilio-item-componentes-ritualisticos.png","catalogKind":"items","catalogType":"Item"},{"id":"util-kit-medico","name":"Kit Médico","desc":"+2 em testes de Medicina. Ao realizar uma cura, acrescente 1d6 aos PV recuperados.","weight":1,"img":"/temporada/assets/exilio-crops/exilio-item-kit-medico.png","catalogKind":"items","catalogType":"Item"}];
         let masterCatalogFilter = 'all';
         let customCatalogEntries = loadCustomCatalogEntries();
@@ -3364,35 +3358,7 @@
             return exilioInteger(monster.attrs[attribute])+exilioInteger(monster.skills[name]);
         }
 
-        function loadMasterDiceAnimation(image, playbackSequence, onReady) {
-            let ready = false;
-            const finish = () => {
-                if (ready || playbackSequence !== masterDicePlaybackSequence) return;
-                ready = true;
-                image.onload = null;
-                image.onerror = null;
-                onReady();
-            };
-            const load = (source, isFallback = false) => {
-                if (playbackSequence !== masterDicePlaybackSequence) return;
-                image.style.display = 'block';
-                image.onload = finish;
-                image.onerror = () => {
-                    if (!isFallback) load(masterRollFallbackAsset, true);
-                    else {
-                        image.style.display = 'none';
-                        finish();
-                    }
-                };
-                image.removeAttribute('src');
-                void image.offsetWidth;
-                image.src = `${source}#roll-${Date.now()}`;
-                if (image.complete && image.naturalWidth > 0) requestAnimationFrame(finish);
-            };
-            load(masterRollPrimaryAsset);
-        }
-
-        function showMasterDicePopup(number, name, result, color) {
+        function showMasterDicePopup(number, name, result, color, dice) {
             const popup = document.getElementById('master-dice-popup');
             const content = document.getElementById('master-dice-content');
             const box = popup.querySelector('.master-dice-box');
@@ -3405,22 +3371,11 @@
             resultElement.style.color = color;
             content.classList.remove('revealed');
             popup.classList.add('open');
-            clearTimeout(monsterRollRevealTimer);
-            const playbackSequence = ++masterDicePlaybackSequence;
-            if (diceAnimation) {
-                loadMasterDiceAnimation(diceAnimation, playbackSequence, () => {
-                    monsterRollRevealTimer = setTimeout(() => {
-                        if (playbackSequence === masterDicePlaybackSequence) content.classList.add('revealed');
-                    }, 1500);
-                });
-            } else {
-                monsterRollRevealTimer = setTimeout(() => content.classList.add('revealed'), 1500);
-            }
+            window.OLDice.play(diceAnimation,dice,()=>content.classList.add('revealed'));
         }
 
         function closeMasterDicePopup() {
-            masterDicePlaybackSequence++;
-            clearTimeout(monsterRollRevealTimer);
+            window.OLDice.stop(document.getElementById('master-dice-animation'));
             document.getElementById('master-dice-popup').classList.remove('open');
             document.getElementById('master-dice-content').classList.remove('revealed');
         }
@@ -3428,12 +3383,12 @@
         function rollMonsterAttribute(monsterId,attributeKey,label) {
             const monster=monstersState.find(item=>item.id===monsterId);if(!monster)return;
             const pool=rollExilioMonsterDice(monster.attrs[attributeKey]);
-            showMasterDicePopup(pool.value,monster.name+' — '+label+' ('+pool.dice.join(' + ')+')',pool.result,pool.color);
+            showMasterDicePopup(pool.value,monster.name+' — '+label+' ('+pool.dice.join(' + ')+')',pool.result,pool.color,pool.dice);
         }
         function rollMonsterSkill(monsterId,skillKey,label) {
             const monster=monstersState.find(item=>item.id===monsterId);if(!monster)return;
             const pool=rollExilioMonsterDice(monsterSkillModifier(monster,skillKey));
-            showMasterDicePopup(pool.value,monster.name+' — '+label+' ('+pool.dice.join(' + ')+')',pool.result,pool.color);
+            showMasterDicePopup(pool.value,monster.name+' — '+label+' ('+pool.dice.join(' + ')+')',pool.result,pool.color,pool.dice);
             if(skillKey==='INICIATIVA')applyMonsterInitiativeRoll(monster,pool.value);
         }
         function applyMonsterInitiativeRoll(monster,roll) {
@@ -3461,7 +3416,7 @@
             exilioMonsterCriticalState.set(action.id,pool.matched&&multiplier>1);
             showMasterDicePopup(pool.value,monster.name+' — '+(action.name||'Ataque')+' ('+pool.dice.join(' + ')+')',
                 pool.matched?'PAR IGUAL · ×'+multiplier+' SE ACERTAR':pool.result,
-                pool.matched?'var(--accent-red)':pool.color);
+                pool.matched?'var(--accent-red)':pool.color,pool.dice);
         }
         function rollMonsterActionDamage(monsterId,index) {
             const monster=monstersState.find(item=>item.id===monsterId);const action=monster?.actions[index];if(!action)return;
