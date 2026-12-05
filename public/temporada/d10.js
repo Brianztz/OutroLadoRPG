@@ -4,7 +4,7 @@
   const d10Step=Math.PI/5, pole=1.18, rise=pole*Math.tan(d10Step/2)**2;
   const belt=Array.from({length:10},(_,i)=>[Math.sin(i*d10Step),i%2?-rise:rise,Math.cos(i*d10Step)]);
   const faces=belt.map((point,i)=>[[0,i%2?pole:-pole,0],belt[(i+1)%10],point,belt[(i+9)%10]]);
-  function drawD10(ctx,result,side,progress){
+  function drawD10(ctx,result,side,progress,placement){
     const remaining=(1-progress)**3;
     const yaw=side*remaining*13, pitch=-Math.atan(1/(pole+rise))+remaining*10;
     const project=([x,y,z])=>{
@@ -13,9 +13,10 @@
         y*Math.sin(pitch)+depth*Math.cos(pitch)];
     };
     ctx.save();
-    ctx.translate(420+side*(161+65*remaining),170-32*Math.abs(Math.sin(progress*3*Math.PI))*(1-progress));
+    const size=placement?.size??116;
+    ctx.translate((placement?.x??420+side*161)+side*65*remaining*size/116,(placement?.y??170)-32*Math.abs(Math.sin(progress*3*Math.PI))*(1-progress)*size/116);
     ctx.rotate(side*(remaining*5+.075));
-    ctx.scale(116,116);
+    ctx.scale(size,size);
     const visible=faces.map((face,i)=>{
       const points=face.map(project);
       const [a,b,c,d]=points;
@@ -40,7 +41,7 @@
         a[0]*.37+c[0]*.63,a[1]*.37+c[1]*.63);
       ctx.scale(.01,.01);
       ctx.font='bold 44px Georgia,serif';ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.fillStyle='rgba(255,244,216,'+light+')';
+      ctx.fillStyle=placement&&progress>=1&&i===0?'#fff4d8':'rgba(255,244,216,'+light+')';
       ctx.fillText(String((result-1+i*3)%10+1),0,0);
       ctx.restore();
     }
@@ -73,64 +74,101 @@
   }
   // Damage carries real face values and sides, never a second random roll.
   const validDamageDice=dice=>Array.isArray(dice)&&dice.length>0&&dice.length<=4000&&dice.every(d=>d&&Number.isInteger(d.sides)&&d.sides>=1&&d.sides<=1000&&Number.isInteger(d.value)&&d.value>=1&&d.value<=d.sides);
-  // The same engraved copper aesthetic for every polyhedron: a broad numbered
-  // face, distinct surrounding facets, a lit upper edge and dark lower edges.
-  const outlines={
-    3:[[-.94,.72],[0,-1],[.94,.72]],
-    4:[[-.98,.75],[0,-1],[.98,.75]],
-    6:[[-.88,-.53],[0,-1],[.88,-.53],[.88,.53],[0,1],[-.88,.53]],
-    8:[[0,-1],[.91,-.08],[0,1],[-.91,-.08]],
-    10:[[0,-1],[.73,-.51],[.94,.22],[0,1],[-.94,.22],[-.73,-.51]],
-    12:[[0,-1],[.95,-.31],[.59,.82],[-.59,.82],[-.95,-.31]],
-    20:[[0,-1],[.88,-.5],[.88,.5],[0,1],[-.88,.5],[-.88,-.5]]
+  // Actual convex polyhedra, projected in three dimensions; the chosen face
+  // is aligned to the camera at rest. No additional random roll is performed.
+  const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,k)=>a.map(v=>v*k);
+  const dot=(a,b)=>a.reduce((sum,v,i)=>sum+v*b[i],0);
+  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const norm=a=>mul(a,1/(Math.hypot(...a)||1));
+  const centroid=points=>mul(points.reduce(add,[0,0,0]),1/points.length);
+  const phi=(1+Math.sqrt(5))/2;
+  const signs=[-1,1];
+  const cube=signs.flatMap(x=>signs.flatMap(y=>signs.map(z=>[x,y,z])));
+  const ico=signs.flatMap(a=>signs.flatMap(b=>[[0,a,b*phi],[a,b*phi,0],[b*phi,0,a]]));
+  const dodeca=[...cube,...signs.flatMap(a=>signs.flatMap(b=>[[0,a/phi,b*phi],[a/phi,b*phi,0],[b*phi,0,a/phi]]))];
+  function convexFaces(vertices){
+    const vs=vertices.map(norm),found=new Map(),epsilon=1e-6;
+    for(let i=0;i<vs.length-2;i++)for(let j=i+1;j<vs.length-1;j++)for(let k=j+1;k<vs.length;k++){
+      const raw=cross(sub(vs[j],vs[i]),sub(vs[k],vs[i]));if(Math.hypot(...raw)<epsilon)continue;
+      let n=norm(raw),h=dot(n,vs[i]);
+      const distances=vs.map(v=>dot(n,v)-h);
+      if(distances.some(v=>v>epsilon)&&distances.some(v=>v< -epsilon))continue;
+      if(h<0){n=mul(n,-1);h=-h;}
+      const ids=vs.map((v,id)=>Math.abs(dot(n,v)-h)<epsilon?id:-1).filter(id=>id>=0);
+      if(ids.length<3)continue;
+      const key=ids.join(',');if(found.has(key))continue;
+      const points=ids.map(id=>vs[id]),center=centroid(points),u=norm(sub(points[0],center)),v=cross(n,u);
+      points.sort((a,b)=>Math.atan2(dot(sub(a,center),v),dot(sub(a,center),u))-Math.atan2(dot(sub(b,center),v),dot(sub(b,center),u)));
+      found.set(key,points);
+    }
+    return [...found.values()];
+  }
+  const meshes={
+    4:convexFaces(cube.filter(v=>v[0]*v[1]*v[2]>0)),
+    6:convexFaces(cube),
+    8:convexFaces([[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]),
+    10:faces.map(face=>face.map(p=>mul(p,1/1.18))),
+    12:convexFaces(dodeca),20:convexFaces(ico)
   };
+  const meshCache=new Map();
+  function meshFor(sides){
+    if(meshCache.has(sides))return meshCache.get(sides);
+    // Nonstandard dice use a faceted prism; ordinary dice use their real geometry.
+    const count=Math.max(3,Math.min(12,sides)),radius=.86;
+    const fallback=()=>convexFaces([-1,1].flatMap(z=>Array.from({length:count},(_,i)=>[radius*Math.cos(i*2*Math.PI/count),radius*Math.sin(i*2*Math.PI/count),z*.5])));
+    const raw=meshes[sides]||fallback();
+    const mesh=raw.map(points=>{
+      const center=centroid(points);let n=norm(cross(sub(points[1],points[0]),sub(points[2],points[0])));
+      if(dot(n,center)<0)n=mul(n,-1);
+      return {points,center,n};
+    });
+    meshCache.set(sides,mesh);return mesh;
+  }
+  function rotate3([x,y,z],ax,ay,az){
+    const a=y*Math.cos(ax)-z*Math.sin(ax),b=y*Math.sin(ax)+z*Math.cos(ax);
+    const c=x*Math.cos(ay)+b*Math.sin(ay),d=b*Math.cos(ay)-x*Math.sin(ay);
+    return [c*Math.cos(az)-a*Math.sin(az),c*Math.sin(az)+a*Math.cos(az),d];
+  }
+  // Damage shares the original action dice's copper/bronze gradients, thin
+  // gold edges, orthographic projection, and numbers engraved on visible faces.
   function drawDamageDie(ctx,die,x,y,size,progress,index){
+    const side=index%2?1:-1;
+    if(die.sides===10){drawD10(ctx,die.value,side,progress,{x,y,size});return;}
+    const mesh=meshFor(die.sides),chosen=(die.value-1)%mesh.length,target=mesh[chosen];
+    const axisY=norm(sub(target.center,target.points[0])),axisX=cross(axisY,target.n);
     const remaining=(1-progress)**3;
-    const angle=remaining*(index%2?-1:1)*(5.8+(index%3)*1.3);
-    const outline=outlines[die.sides]||Array.from({length:8},(_,i)=>[Math.sin(i*Math.PI/4),-Math.cos(i*Math.PI/4)]);
-    const wobble=1-.36*Math.abs(Math.sin(remaining*11));
-    ctx.save();ctx.translate(x,y-remaining*size*.22*Math.abs(Math.sin(progress*6*Math.PI)));ctx.rotate(angle);ctx.scale(size*wobble,size);
-    function polygon(points,tone,front=false){
-      const top=['#cc8860','#a76340','#885036','#6a3827','#4b251d'][tone];
-      const bottom=['#80432c','#673221','#51271e','#3c1c17','#281210'][tone];
-      const glow=ctx.createLinearGradient?.(-.6,-.8,.6,.9);
-      if(glow?.addColorStop){glow.addColorStop(0,top);glow.addColorStop(.55,top);glow.addColorStop(1,bottom);}
-      ctx.beginPath();points.forEach(([a,b],i)=>i?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.closePath();
-      ctx.fillStyle=glow?.addColorStop?glow:top;ctx.fill();ctx.lineJoin='round';ctx.lineWidth=front?.024:.015;ctx.strokeStyle=front?'#e9b589':'#bb825d';ctx.stroke();
+    const tiltX=.34+remaining*10,tiltY=side*(.40+remaining*13),tiltZ=side*.075;
+    const toView=p=>rotate3([dot(p,axisX),dot(p,axisY),dot(p,target.n)],tiltX,tiltY,tiltZ);
+    ctx.save();
+    ctx.translate(x+side*65*remaining*size/116,y-32*Math.abs(Math.sin(progress*3*Math.PI))*(1-progress)*size/116);
+    ctx.rotate(side*remaining*5);ctx.scale(size,size);
+    const hue=side<0?12:27,saturation=side<0?73:29;
+    const visible=mesh.map((face,i)=>({i,points:face.points.map(toView),center:toView(face.center),n:toView(face.n)}))
+      .filter(face=>face.n[2]>.015).sort((a,b)=>a.center[2]-b.center[2]);
+    const front=visible.reduce((a,b)=>!a||b.n[2]>a.n[2]?b:a,null);
+    for(const face of visible){
+      const light=face.n[2],glow=ctx.createLinearGradient?.(0,-1,0,1);
+      const top='hsl('+hue+' '+saturation+'% '+(14+light*34)+'%)',bottom='hsl('+hue+' '+saturation+'% '+(4+light*15)+'%)';
+      if(glow?.addColorStop){glow.addColorStop(0,top);glow.addColorStop(1,bottom);}
+      ctx.beginPath();face.points.forEach(([a,b],j)=>j?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.closePath();
+      ctx.fillStyle=glow?.addColorStop?glow:top;ctx.fill();ctx.lineJoin='round';ctx.lineWidth=.017;ctx.strokeStyle='#f5bc86';ctx.stroke();
     }
-    const [a,b,c,d,e,f]=outline;
-    let face,numberY=0;
-    if(die.sides===6){
-      // A broad square front with a beveled top and two darker side facets.
-      face=[[-.58,-.55],[.58,-.55],[.58,.61],[-.58,.61]];
-      const [p,q,r,s]=face;
-      polygon([a,b,c,q,p],0);polygon([c,d,e,r,q],3);polygon([e,f,a,p,s,r],4);polygon(face,1,true);numberY=.03;
-    }else if(die.sides===8){
-      face=[[0,-.71],[.65,.32],[-.65,.32]];
-      const [p,q,r]=face;
-      polygon([a,b,q,p],0);polygon([b,c,q],3);polygon([c,d,r,q],4);polygon([d,a,p,r],2);polygon(face,1,true);numberY=.01;
-    }else if(die.sides===10){
-      face=[[0,-.76],[.59,-.1],[0,.73],[-.59,-.1]];
-      const [p,q,r,s]=face;
-      polygon([a,b,c,q,p],0);polygon([c,d,r,q],3);polygon([d,e,s,r],4);polygon([e,f,a,p,s],2);polygon(face,1,true);
-    }else if(die.sides===20){
-      face=[[0,-.68],[.59,.35],[-.59,.35]];
-      const [p,q,r]=face;
-      polygon([a,b,p],0);polygon([b,c,q,p],1);polygon([c,d,q],3);polygon([d,e,r,q],4);polygon([e,f,r],3);polygon([f,a,p,r],2);polygon(face,1,true);numberY=.02;
-    }else{
-      const ratio=die.sides===12?.68:die.sides===3||die.sides===4?.72:.65;
-      const offset=die.sides===3||die.sides===4?.14:0;
-      face=outline.map(([u,v])=>[u*ratio,v*ratio+offset]);
-      const tones=die.sides===12?[0,2,4,3,1]:[1,3,0,4,2,3,1,2];
-      for(let i=0;i<outline.length;i++){const j=(i+1)%outline.length;polygon([outline[i],outline[j],face[j],face[i]],tones[i%tones.length]);}
-      polygon(face,1,true);numberY=die.sides===3||die.sides===4?.24:0;
+    // Draw neighboring numbers on their own faces, and the leading number last.
+    // This keeps the actual result legible without inventing a separate roll.
+    const labels=visible.filter(f=>f!==front&&f.n[2]>.16);
+    if(front)labels.push(front);
+    for(const face of labels){
+      const light=face.n[2],value=progress>=1&&face===front?die.value:1+(die.value-1+face.i-chosen+mesh.length*die.sides)%die.sides;
+      const u=norm([face.n[2],0,-face.n[0]]),v=cross(face.n,u);
+      const [px,py]=face.center;
+      const radius=Math.min(...face.points.map(p=>Math.hypot(...sub(p,face.center))));
+      const fontSize=Math.max(.18,Math.min(.61,radius*(value>=100?.66:value>=10?.86:1.06)));
+      ctx.save();ctx.beginPath();face.points.forEach(([a,b],j)=>j?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.closePath();ctx.clip();
+      ctx.transform(u[0],u[1],v[0],v[1],px,py);
+      ctx.font='bold '+fontSize+'px Georgia,serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillStyle=progress>=1&&face===front?'#fff4d8':'rgba(255,244,216,'+Math.min(.92,light)+')';
+      ctx.fillText(String(value),0,0);ctx.restore();
     }
-    // Only the actual rolled value is printed, centered on the broad face.
-    const value=progress>=1?die.value:1+(die.value-1+Math.floor(remaining*23))%die.sides;
-    const fontSize=value>=100?.38:value>=10?.53:.65;
-    ctx.font='bold '+fontSize+'px Georgia,serif';ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.shadowColor='#24110d';ctx.shadowBlur=.025;ctx.shadowOffsetY=.025;
-    ctx.fillStyle='#fff1d6';ctx.fillText(String(value),0,numberY);
     ctx.restore();
   }
   function playDamage(canvas,dice,reveal){
@@ -140,13 +178,13 @@
     canvas.style.display=ctx?'block':'none';
     if(!ctx){reveal(false);return;}
     const columns=Math.min(dice.length,Math.max(1,Math.ceil(Math.sqrt(dice.length*2)),Math.min(4,dice.length)));
-    const rows=Math.ceil(dice.length/columns),cell=Math.min(300,840/columns);
-    canvas.width=840;canvas.height=Math.ceil(rows*cell+40);
-    const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,start=performance.now();
+    const rows=Math.ceil(dice.length/columns),cell=Math.min(322,840/columns),size=Math.min(116,cell*.37);
+    canvas.width=840;canvas.height=Math.ceil(rows*cell+18);
+    const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,start=performance.now(),duration=1300;
     function frame(now){
-      const elapsed=reduced?1300:Math.max(0,now-start);ctx.clearRect(0,0,canvas.width,canvas.height);
-      dice.forEach((die,index)=>{const row=Math.floor(index/columns),column=index%columns,count=Math.min(columns,dice.length-row*columns);drawDamageDie(ctx,die,420+(column-(count-1)/2)*cell,20+(row+.5)*cell,cell*.43,Math.min(1,elapsed/(1050+index%5*60)),index);});
-      if(elapsed<1300)frames.set(canvas,requestAnimationFrame(frame));else{frames.delete(canvas);reveal(true);}
+      const elapsed=reduced?duration:Math.max(0,now-start);ctx.clearRect(0,0,canvas.width,canvas.height);
+      dice.forEach((die,index)=>{const row=Math.floor(index/columns),column=index%columns,count=Math.min(columns,dice.length-row*columns);drawDamageDie(ctx,die,420+(column-(count-1)/2)*cell,9+(row+.5)*cell,size,Math.min(1,elapsed/(1100+index%3*100)),index);});
+      if(elapsed<duration)frames.set(canvas,requestAnimationFrame(frame));else{frames.delete(canvas);reveal(true);}
     }
     frame(start);
   }

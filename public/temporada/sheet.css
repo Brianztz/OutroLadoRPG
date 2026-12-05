@@ -492,3 +492,6 @@ body.season-readable-zoom #page-principal:not([hidden]){
 
 /* Numeric-only roll presentation; damage shows the individual dice, including reduced motion. */
 #skill-dice-popup #skill-dice-class[hidden],#skill-dice-popup #skill-dice-detail[hidden]{display:none!important}#skill-dice-popup.damage-dice-only #skill-dice-animation{visibility:visible;width:min(100%,420px)}#skill-dice-popup.damage-dice-only #skill-dice-number{font-size:clamp(24px,7vw,54px);overflow-wrap:anywhere}
+
+/* Final damage includes fixed modifiers and appears above the settled dice. */
+#skill-dice-popup.damage-dice-only #skill-dice-reveal{grid-row:1}#skill-dice-popup.damage-dice-only #skill-dice-animation{grid-row:2}#skill-dice-popup.damage-dice-only #skill-dice-number{font-size:clamp(48px,11vw,72px);color:#fff1d6}

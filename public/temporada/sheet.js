@@ -539,9 +539,9 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
     $('skill-dice-detail').hidden=true;
     popup.showModal();
     if(isDamage){
-      const revealDamage=animated=>{
-        $('skill-dice-reveal').hidden=animated;
-        if(!animated)$('skill-dice-number').textContent=pool.damageDice.length?pool.damageDice.map(d=>d.value).join(' · '):String(pool.value);
+      const revealDamage=()=>{
+        $('skill-dice-number').textContent=String(pool.value);
+        $('skill-dice-reveal').hidden=false;
       };
       if(window.OLDice?.playDamage)window.OLDice.playDamage(canvas,pool.damageDice,revealDamage);else revealDamage(false);
       return;
