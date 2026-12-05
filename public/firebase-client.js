@@ -117,7 +117,7 @@
   }
   async function provisionPlayer(table, edition, code, mode = '', name = '') {
     const url = query(table, 'player-access', edition, code);
-    const flag = mode === 'create' ? '&create=1' : mode === 'renew' ? '&renew=1' : '';
+    const flag = mode === 'create' ? '&create=1' : mode === 'renew' ? '&renew=1' : mode === 'remove' ? '&remove=1' : '';
     const displayName = name ? '&nome=' + encodeURIComponent(String(name).slice(0, 80)) : '';
     return api(url + flag + displayName, { method: 'POST' });
   }
@@ -391,7 +391,7 @@
     const user = await getCurrentUser();
     if (user?.role !== 'master') throw Error('Somente o mestre pode remover jogadores.');
     await global.OLNative.provisionPlayer(seasonScopedTable(table), 
-      'temporada', normalizePlayerCode(code));
+      'temporada', normalizePlayerCode(code), 'remove');
     return { playerCode: normalizePlayerCode(code), tableId: seasonScopedTable(table) };
   }
   async function signOut() {

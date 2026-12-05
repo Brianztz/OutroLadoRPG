@@ -139,6 +139,28 @@ export async function handleSessionRequest(request, ctx, env) {
       if(!stored||!fixedEqual(stored.key,invite))return response({error:'invalid_invite'},403);
       return response({ok:true,role:'player',code:existing.code,reused:true});
     }
+    // A revoked device can prove its identity only together with a valid room invite.
+    const device = sessionToken(request);
+    const prior = device && await ctx.storage.get('session:' + await digest(device));
+    if (prior?.role === 'player' && prior.edition === 'temporada' && prior.expiresAt > Date.now()) {
+      const root = 'sheet:temporada:' + prior.code;
+      const fresh = randomHex(32), freshHash = await digest(fresh);
+      const restored = await ctx.storage.transaction(async storage => {
+        const removal = await storage.get(root + ':removal');
+        const link = await storage.get(SHARED_INVITE_KEY);
+        if (!removal?.blocked || !link || !fixedEqual(link.key, invite)
+            || removal.previous !== prior.credentialHash
+            || removal.rotated !== await storage.get(root + ':owner-sha256')) return false;
+        await storage.put(root + ':removal', {...removal, blocked:false});
+        await storage.put('session:' + freshHash, {
+          role:'player', edition:'temporada', code:prior.code, credentialHash:removal.rotated,
+          invited:false, accountTokenHash:'', expiresAt:Date.now()+PLAYER_DEVICE_TTL_MS
+        });
+        return true;
+      });
+      if (restored) return response({ok:true,role:'player',code:prior.code,reused:true},200,
+        sessionCookie(request,fresh,false,false,PLAYER_DEVICE_TTL_MS));
+    }
     // A previously remembered browser must recover its own character, not silently replace it.
     if(data.previouslyJoined===true)return response({error:'existing_access_required'},409);
     const code='J'+randomHex(16).toUpperCase();
@@ -223,7 +245,12 @@ export async function handleSessionRequest(request, ctx, env) {
       }
       credentialHash = await digest(key);
       if(!ownerHash)return response({error:'invalid_credentials'},401);
-      if(!fixedEqual(ownerHash,credentialHash)){
+      const root = 'sheet:' + edition + ':' + code;
+      const removal = await ctx.storage.get(root + ':removal');
+      if (removal?.rotated === ownerHash && removal.individual && fixedEqual(removal.individual,credentialHash)) {
+        credentialHash = ownerHash;
+        if (removal.blocked) await ctx.storage.put(root + ':removal', {...removal,blocked:false});
+      } else if(!fixedEqual(ownerHash,credentialHash)){
         const recovery=await ctx.storage.get('sheet:'+edition+':'+code+':recovery');
         if(!recovery||!fixedEqual(recovery.ownerHash,ownerHash)||!fixedEqual(recovery.hash,credentialHash))return response({error:'invalid_credentials'},401);
         recovered=true;credentialHash=ownerHash;

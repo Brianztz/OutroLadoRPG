@@ -232,7 +232,7 @@ export class TableRoom extends DurableObject {
             return handleSessionRequest(request, this.ctx, this.env);
         }
         if (new URL(request.url).pathname === '/api/storage') {
-            return handleStorageRequest(request, this.ctx, this.env);
+            return handleStorageRequest(request, this.ctx, this.env, code => this.disconnectPlayer(code));
         }
         if (request.headers.get('Upgrade') !== 'websocket') {
             return new Response('Expected WebSocket', { status: 426 });
@@ -299,6 +299,24 @@ export class TableRoom extends DurableObject {
         return this.sockets().filter(ws => this.meta(ws).playerCode === normalized);
     }
 
+    async disconnectPlayer(code) {
+        const targets = this.sockets().filter(ws => this.meta(ws).playerCode === code || this.meta(ws).nativeCode === code);
+        for (const target of targets) {
+            this.send(target, 'player_kicked', { mesa: this.table, codigo: code, reason: 'removed_by_master' });
+            this.updateMeta(target, { playerCode: '' });
+            try { target.close(4003, 'removed by master'); } catch (error) {}
+        }
+
+        this.players.delete(code);
+        try { await this.ctx.storage.delete(`player:${code}`); } catch (error) {}
+        if (this.inspection && this.inspection.codigo === code) {
+            this.inspection = null;
+            await this.persistInspection();
+            this.broadcast('clue_inspection_stopped', { mesa: this.table, codigo: code, reason: 'removed_by_master' });
+        }
+        this.broadcast('player_disconnected', { codigo: code, mesa: this.table, reason: 'removed_by_master' });
+    }
+
     async persistPlayer(player) {
         const compact = compactPlayer(player);
         if (!compact.codigo) return;
@@ -361,21 +379,7 @@ export class TableRoom extends DurableObject {
             const code = normalizePlayerCode(data.codigo || data.id);
             if (!code) return;
 
-            const targets = this.playerSockets(code);
-            for (const target of targets) {
-                this.send(target, 'player_kicked', { mesa: this.table, codigo: code, reason: 'removed_by_master' });
-                this.updateMeta(target, { playerCode: '' });
-                try { target.close(4003, 'removed by master'); } catch (error) {}
-            }
-
-            this.players.delete(code);
-            try { await this.ctx.storage.delete(`player:${code}`); } catch (error) {}
-            if (this.inspection && this.inspection.codigo === code) {
-                this.inspection = null;
-                await this.persistInspection();
-                this.broadcast('clue_inspection_stopped', { mesa: this.table, codigo: code, reason: 'removed_by_master' });
-            }
-            this.broadcast('player_disconnected', { codigo: code, mesa: this.table, reason: 'removed_by_master' });
+            await this.disconnectPlayer(code);
             return;
         }
 

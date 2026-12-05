@@ -213,7 +213,7 @@ async function persistMasterGrant(storage, root, type, payload, id) {
   return id;
 }
 
-export async function handleStorageRequest(request, ctx, env) {
+export async function handleStorageRequest(request, ctx, env, disconnectPlayer) {
   if (request.method !== 'GET' && request.method !== 'PUT' && request.method !== 'POST') {
     return json({ error: 'method_not_allowed' }, 405);
   }
@@ -363,7 +363,7 @@ export async function handleStorageRequest(request, ctx, env) {
     const codes = new Set();
     for (const key of entries.keys()) {
       const match = /^sheet:temporada:([A-Z0-9_-]{1,40}):(?:owner-sha256|manifest)$/.exec(key);
-      if (match) codes.add(match[1]);
+      if (match && !entries.get(prefix + match[1] + ':removal')?.blocked) codes.add(match[1]);
       if (codes.size >= 200) break;
     }
     const players = await Promise.all([...codes].map(async playerCode => {
@@ -394,6 +394,20 @@ export async function handleStorageRequest(request, ctx, env) {
     const playerRoot = 'sheet:' + edition + ':' + code;
     const alreadyExists = Boolean(await ctx.storage.get(playerRoot + ':owner-sha256')
       || await ctx.storage.get(playerRoot + ':manifest'));
+    if (url.searchParams.get('remove') === '1') {
+      if (!alreadyExists) return json({ error: 'character_not_found' }, 404);
+      const rotated = await sha256(crypto.randomUUID());
+      await ctx.storage.transaction(async storage => {
+        const previous = await storage.get(playerRoot + ':owner-sha256');
+        const old = await storage.get(playerRoot + ':removal');
+        if (old?.blocked && old.rotated === previous) return;
+        const individual = old?.rotated === previous ? old?.individual : previous;
+        await storage.put(playerRoot + ':removal', { previous, rotated, individual, blocked: true });
+        await storage.put(playerRoot + ':owner-sha256', rotated);
+      });
+      await disconnectPlayer?.(code);
+      return json({ok:true});
+    }
     if (url.searchParams.get('create') === '1' && alreadyExists) {
       return json({ error: 'character_code_taken' }, 409);
     }
@@ -403,6 +417,7 @@ export async function handleStorageRequest(request, ctx, env) {
     const key = Array.from(crypto.getRandomValues(new Uint8Array(48)), byte =>
       byte.toString(16).padStart(2, '0')).join('');
     await ctx.storage.put(playerRoot + ':owner-sha256', await sha256(key));
+    await ctx.storage.delete(playerRoot + ':removal');
     const displayName=String(url.searchParams.get('nome')||'').trim().slice(0,80);
     if(displayName && url.searchParams.get('create')==='1')
       await ctx.storage.put(playerRoot+':display-name',displayName);
