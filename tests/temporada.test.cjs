@@ -592,3 +592,30 @@ test('utilitários aplicam bônus uma vez, separam Reparo e permitem rolar a cur
     assert.equal(heal.hidden,true);
   } finally { app.dom.window.close(); }
 });
+
+test('2d10 animados terminam nos dois valores sorteados sem alterar a soma',async()=>{
+  const app=await setup();
+  try{
+    const {w}=app, doc=w.document;
+    let next, pool, faces=[];
+    w.CanvasRenderingContext2D=class {};
+    const ctx=new Proxy({
+      createLinearGradient:()=>({addColorStop(){}}),
+      clearRect(){faces=[];},
+      fillText(value){faces.push(value);}
+    },{get:(obj,key)=>obj[key]??(()=>{})});
+    doc.getElementById('skill-dice-animation').getContext=()=>ctx;
+    w.requestAnimationFrame=cb=>{next=cb;return 1;};
+    w.matchMedia=()=>({matches:false});
+    w.addEventListener('season:roll',event=>{pool=event.detail.pool;});
+    doc.querySelector('#combat-attacks .combat-roll-row button').click();
+    const reveal=doc.getElementById('skill-dice-reveal');
+    assert.equal(reveal.hidden,true);
+    next(w.performance.now()+1400);
+    assert.equal(reveal.hidden,false);
+    assert.equal(faces[faces.length/2-1],String(pool.dice[0]));
+    assert.equal(faces.at(-1),String(pool.dice[1]));
+    assert.equal(doc.getElementById('skill-dice-number').textContent,String(pool.value));
+    assert.equal(app.errors.length,0);
+  }finally{app.dom.window.close();}
+});
