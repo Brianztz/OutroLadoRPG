@@ -1128,53 +1128,71 @@ body.season-rulebook-v3 #combat-area #combat-attacks{
   padding:0!important;margin:0!important;max-height:none!important;overflow:visible!important;
 }
 body.season-rulebook-v3 #combat-area .combat-card.combat-card-compact{
-  display:grid!important;grid-template-columns:65px minmax(0,1fr)!important;
-  grid-template-rows:19px auto!important;gap:4px 7px!important;
+  display:grid!important;grid-template-columns:54px minmax(0,1fr)!important;
+  grid-template-rows:minmax(24px,auto) auto!important;gap:6px 9px!important;
   min-height:83px!important;max-width:100%!important;
   padding:8px!important;margin:0!important;
   box-sizing:border-box!important;
-  background:linear-gradient(120deg,#282b2eec,#0f1114f5)!important;
-  border:1px solid #626468!important;border-radius:4px!important;
-  box-shadow:inset 0 1px 1px #ffffff17!important;
+  background:linear-gradient(115deg,#292525,#161619 75%)!important;
+  border:1px solid #655049!important;border-radius:9px!important;
+  box-shadow:inset 3px 0 #c77852,0 3px 9px #0004!important;
 }
 body.season-rulebook-v3 #combat-area .combat-card-compact .combat-weapon-image{
   grid-column:1!important;grid-row:1/3!important;align-self:center!important;
-  width:65px!important;height:58px!important;max-width:100%!important;
-  object-fit:contain!important;object-position:center!important;filter:grayscale(1);
+  box-sizing:border-box;padding:5px;border:1px solid #ffffff17;border-radius:50%;background:radial-gradient(#51413b,#272324);width:54px!important;height:54px!important;max-width:100%!important;
+  object-fit:contain!important;object-position:center!important;filter:none;
 }
 body.season-rulebook-v3 #combat-area .combat-card-compact .combat-card-head{
   grid-column:2!important;grid-row:1!important;align-items:center!important;
   min-width:0!important;min-height:19px!important;margin:0!important;
 }
 body.season-rulebook-v3 #combat-area .combat-card-compact .combat-card-head strong{
-  font:700 12px/1.2 Arial,sans-serif!important;color:#eee!important;
-  text-align:center!important;white-space:nowrap!important;overflow:hidden!important;
+  font:700 15px/1.2 Georgia,serif!important;color:#fff1df!important;
+  text-align:left!important;white-space:normal!important;overflow:hidden!important;
   text-overflow:ellipsis!important;
 }
 body.season-rulebook-v3 #combat-area .combat-card-compact .combat-actions summary{
-  width:20px!important;height:20px!important;color:#c9cbd0!important;
+  border-radius:5px;background:#ffffff0d;width:26px!important;height:24px!important;color:#efc9b4!important;
 }
 body.season-rulebook-v3 #combat-area .combat-card-compact .combat-roll-row{
   grid-column:2!important;grid-row:2!important;
-  display:grid!important;grid-template-columns:1.1fr .9fr .7fr!important;
-  gap:3px!important;min-width:0!important;
+  display:grid!important;grid-template-columns:1.15fr 1fr .85fr!important;
+  gap:5px!important;min-width:0!important;
 }
 body.season-rulebook-v3 #combat-area .combat-card-compact .combat-roll-row > button,
 body.season-rulebook-v3 #combat-area .combat-card-compact .combat-roll-row > span{
-  display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:flex-start!important;
-  min-width:0!important;min-height:39px!important;
-  padding:4px 5px!important;border:0!important;border-radius:1px!important;
-  background:#45484b!important;color:#f1f2f3!important;text-align:left!important;
+  display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;
+  min-width:0!important;min-height:44px!important;
+  padding:5px 2px!important;border:1px solid #785346!important;border-radius:6px!important;
+  background:linear-gradient(#43312c,#302320)!important;color:#fff!important;text-align:center!important;
 }
 body.season-rulebook-v3 #combat-area .combat-card-compact .combat-roll-row .combat-metric-value{
-  font:800 12px/1.15 Arial,sans-serif!important;color:#fafafa!important;
+  font:700 14px/1.15 Arial,sans-serif!important;color:#fafafa!important;
 }
 body.season-rulebook-v3 #combat-area .combat-card-compact .combat-roll-row .combat-metric-label{
-  font:800 9px/1.15 Arial,sans-serif!important;color:#d0d0d0!important;
-  letter-spacing:0!important;
+  font:700 9px/1.15 Arial,sans-serif!important;color:#edb89f!important;
+  letter-spacing:.06em!important;
 }
 body.season-rulebook-v3 #combat-area .combat-card-compact .combat-roll-row > button:hover{
-  background:#61656a!important;
+  background:#653b2c!important;border-color:#e19570!important;
+}
+body.season-rulebook-v3 #combat-area .combat-card-compact .combat-roll-row > * > span{
+  background:transparent!important;padding:0!important;text-align:center!important;
+}
+body.season-rulebook-v3 #combat-area .combat-card-compact .combat-roll-row > span{
+  background:#211f20!important;border-color:#ffffff1c!important;
+}
+body.season-rulebook-v3 #combat-area .combat-card-compact .combat-roll-row > span .combat-metric-value{
+  color:#ffd28c!important;
+}
+body.season-rulebook-v3 #combat-area .combat-card-compact :is(button,summary):focus-visible{
+  outline:2px solid #ffd28c;outline-offset:2px;
+}
+body.season-rulebook-v3 .mobile-sheet #combat-area .combat-card-compact .combat-weapon-image{
+  grid-row:1!important;width:42px!important;height:42px!important;
+}
+body.season-rulebook-v3 .mobile-sheet #combat-area .combat-card-compact .combat-roll-row{
+  grid-column:1/-1!important;
 }
 body.season-rulebook-v3 #combat-area .combat-card-compact .combat-ammo{
   grid-column:1/-1!important;min-width:0!important;
