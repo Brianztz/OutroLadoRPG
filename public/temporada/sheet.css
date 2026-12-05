@@ -497,3 +497,9 @@ body.season-readable-zoom #page-principal:not([hidden]){
 #skill-dice-popup.damage-dice-only #skill-dice-reveal{grid-row:1}#skill-dice-popup.damage-dice-only #skill-dice-animation{grid-row:2}#skill-dice-popup.damage-dice-only #skill-dice-number{font-size:clamp(48px,11vw,72px);color:#fff1d6}
 
 #ritual-acquire-dialog .ritual-catalog-entry .ritual-matrix-chip{color:var(--ritual-accent);border-color:var(--ritual-accent);font-weight:700}#ritual-canvas .ritual-matrix-card{border-left:3px solid var(--ritual-accent)}
+
+/* Original matrix sigils, optimized for the ritual library. A warm parchment-toned backing keeps dark ink readable against the dark interface. */
+#ritual-acquire-dialog .ritual-catalog-entry .ritual-matrix-sigil,#ritual-canvas .ritual-saved-card .ritual-matrix-sigil,#ritual-detail-content .ritual-matrix-sigil,#ritual-catalog-preview .ritual-matrix-sigil{background:#c7b6a0;border:1px solid #79604c;border-radius:6px;padding:5px;box-sizing:border-box;object-fit:contain;flex-shrink:0;}
+#ritual-acquire-dialog .ritual-catalog-entry .ritual-matrix-sigil{width:86px;height:86px;}
+#ritual-canvas .ritual-saved-card .ritual-matrix-sigil{width:60px;height:60px;}
+#ritual-catalog-preview .ritual-detail-image.ritual-matrix-sigil,#ritual-detail-content .ritual-detail-image.ritual-matrix-sigil{position:static;float:right;width:104px;height:104px;margin:0 0 10px 15px;opacity:1;z-index:auto;pointer-events:auto;}
