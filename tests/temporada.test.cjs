@@ -645,3 +645,24 @@ test('damage animation uses the actual types and values, with no visible duplica
     assert.equal(app.errors.length,0);
   }finally{app.dom.window.close();}
 });
+
+test('faceted damage dice settle on the real face for every common polyhedron',async()=>{
+  const app=await setup();
+  try{
+    const {w}=app,canvas=w.document.getElementById('skill-dice-animation');
+    const numbers=[],polygons=[];let points=0,revealed=false;
+    w.CanvasRenderingContext2D=class {};
+    const ctx=new Proxy({
+      createLinearGradient:()=>({addColorStop(){}}),
+      beginPath(){points=0;},moveTo(){points++;},lineTo(){points++;},
+      fill(){polygons.push(points);},fillText(v){numbers.push(v);}
+    },{get:(o,k)=>o[k]??(()=>{})});
+    canvas.getContext=()=>ctx;w.matchMedia=()=>({matches:true});
+    const dice=[{sides:4,value:3},{sides:6,value:5},{sides:8,value:7},{sides:10,value:9},{sides:12,value:11},{sides:20,value:19}];
+    w.OLDice.playDamage(canvas,dice,value=>{revealed=value;});
+    assert.equal(revealed,true);
+    assert.deepEqual(numbers,['3','5','7','9','11','19']);
+    assert(polygons.length>=24,'all polyhedra have several shaded facets');
+    assert.equal(app.errors.length,0);
+  }finally{app.dom.window.close();}
+});

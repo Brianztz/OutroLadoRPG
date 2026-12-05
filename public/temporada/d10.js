@@ -73,36 +73,64 @@
   }
   // Damage carries real face values and sides, never a second random roll.
   const validDamageDice=dice=>Array.isArray(dice)&&dice.length>0&&dice.length<=4000&&dice.every(d=>d&&Number.isInteger(d.sides)&&d.sides>=1&&d.sides<=1000&&Number.isInteger(d.value)&&d.value>=1&&d.value<=d.sides);
-  const shapes={
-    3:[[-.9,.65],[0,-.95],[.9,.65]],
-    4:[[-.97,.72],[0,-1],[.97,.72]],
-    6:[[-.82,-.54],[0,-1],[.82,-.54],[.82,.49],[0,.96],[-.82,.49]],
-    8:[[0,-1],[.83,-.15],[0,1],[-.83,-.15]],
-    10:[[0,-1],[.78,-.35],[.94,.32],[0,.98],[-.94,.32],[-.78,-.35]],
-    12:[[0,-1],[.94,-.31],[.58,.83],[-.58,.83],[-.94,-.31]],
-    20:[[0,-1],[.86,-.5],[.86,.5],[0,1],[-.86,.5],[-.86,-.5]]
+  // The same engraved copper aesthetic for every polyhedron: a broad numbered
+  // face, distinct surrounding facets, a lit upper edge and dark lower edges.
+  const outlines={
+    3:[[-.94,.72],[0,-1],[.94,.72]],
+    4:[[-.98,.75],[0,-1],[.98,.75]],
+    6:[[-.88,-.53],[0,-1],[.88,-.53],[.88,.53],[0,1],[-.88,.53]],
+    8:[[0,-1],[.91,-.08],[0,1],[-.91,-.08]],
+    10:[[0,-1],[.73,-.51],[.94,.22],[0,1],[-.94,.22],[-.73,-.51]],
+    12:[[0,-1],[.95,-.31],[.59,.82],[-.59,.82],[-.95,-.31]],
+    20:[[0,-1],[.88,-.5],[.88,.5],[0,1],[-.88,.5],[-.88,-.5]]
   };
   function drawDamageDie(ctx,die,x,y,size,progress,index){
     const remaining=(1-progress)**3;
     const angle=remaining*(index%2?-1:1)*(5.8+(index%3)*1.3);
-    const outline=shapes[die.sides]||Array.from({length:8},(_,i)=>[Math.sin(i*Math.PI/4),-Math.cos(i*Math.PI/4)]);
+    const outline=outlines[die.sides]||Array.from({length:8},(_,i)=>[Math.sin(i*Math.PI/4),-Math.cos(i*Math.PI/4)]);
     const wobble=1-.36*Math.abs(Math.sin(remaining*11));
     ctx.save();ctx.translate(x,y-remaining*size*.22*Math.abs(Math.sin(progress*6*Math.PI)));ctx.rotate(angle);ctx.scale(size*wobble,size);
-    function polygon(points,fill){
-      ctx.beginPath();points.forEach(([a,b],i)=>i?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.lineJoin='round';ctx.lineWidth=.022;ctx.strokeStyle='#f5bc86';ctx.stroke();
+    function polygon(points,tone,front=false){
+      const top=['#cc8860','#a76340','#885036','#6a3827','#4b251d'][tone];
+      const bottom=['#80432c','#673221','#51271e','#3c1c17','#281210'][tone];
+      const glow=ctx.createLinearGradient?.(-.6,-.8,.6,.9);
+      if(glow?.addColorStop){glow.addColorStop(0,top);glow.addColorStop(.55,top);glow.addColorStop(1,bottom);}
+      ctx.beginPath();points.forEach(([a,b],i)=>i?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.closePath();
+      ctx.fillStyle=glow?.addColorStop?glow:top;ctx.fill();ctx.lineJoin='round';ctx.lineWidth=front?.024:.015;ctx.strokeStyle=front?'#e9b589':'#bb825d';ctx.stroke();
     }
-    const center=die.sides===4?[0,.32]:[0,0];
+    const [a,b,c,d,e,f]=outline;
+    let face,numberY=0;
     if(die.sides===6){
-      const [a,b,c,d,e,f]=outline;polygon([a,b,c,[0,-.08]],'#9f5035');polygon([a,[0,-.08],e,f],'#52251e');polygon([[0,-.08],c,d,e],'#773b2b');
-    }else if(die.sides===4||die.sides===3){
-      for(let i=0;i<outline.length;i++)polygon([outline[i],outline[(i+1)%outline.length],center],['#954d32','#53271e','#703724'][i%3]);
-    }else if(die.sides===12){
-      const inner=outline.map(([a,b])=>[a*.64,b*.64]);for(let i=0;i<outline.length;i++)polygon([outline[i],outline[(i+1)%outline.length],inner[(i+1)%outline.length],inner[i]],i%2?'#52251e':'#965036');polygon(inner,'#743725');
+      // A broad square front with a beveled top and two darker side facets.
+      face=[[-.58,-.55],[.58,-.55],[.58,.61],[-.58,.61]];
+      const [p,q,r,s]=face;
+      polygon([a,b,c,q,p],0);polygon([c,d,e,r,q],3);polygon([e,f,a,p,s,r],4);polygon(face,1,true);numberY=.03;
+    }else if(die.sides===8){
+      face=[[0,-.71],[.65,.32],[-.65,.32]];
+      const [p,q,r]=face;
+      polygon([a,b,q,p],0);polygon([b,c,q],3);polygon([c,d,r,q],4);polygon([d,a,p,r],2);polygon(face,1,true);numberY=.01;
+    }else if(die.sides===10){
+      face=[[0,-.76],[.59,-.1],[0,.73],[-.59,-.1]];
+      const [p,q,r,s]=face;
+      polygon([a,b,c,q,p],0);polygon([c,d,r,q],3);polygon([d,e,s,r],4);polygon([e,f,a,p,s],2);polygon(face,1,true);
+    }else if(die.sides===20){
+      face=[[0,-.68],[.59,.35],[-.59,.35]];
+      const [p,q,r]=face;
+      polygon([a,b,p],0);polygon([b,c,q,p],1);polygon([c,d,q],3);polygon([d,e,r,q],4);polygon([e,f,r],3);polygon([f,a,p,r],2);polygon(face,1,true);numberY=.02;
     }else{
-      const inner=outline.map(([a,b])=>[a*.52,b*.52]);for(let i=0;i<outline.length;i++){polygon([outline[i],outline[(i+1)%outline.length],inner[i]],i%2?'#54251d':'#a15335');polygon([inner[i],outline[(i+1)%outline.length],inner[(i+1)%outline.length]],i%2?'#763b29':'#5e2c20');}polygon(inner,'#7f3d2a');
+      const ratio=die.sides===12?.68:die.sides===3||die.sides===4?.72:.65;
+      const offset=die.sides===3||die.sides===4?.14:0;
+      face=outline.map(([u,v])=>[u*ratio,v*ratio+offset]);
+      const tones=die.sides===12?[0,2,4,3,1]:[1,3,0,4,2,3,1,2];
+      for(let i=0;i<outline.length;i++){const j=(i+1)%outline.length;polygon([outline[i],outline[j],face[j],face[i]],tones[i%tones.length]);}
+      polygon(face,1,true);numberY=die.sides===3||die.sides===4?.24:0;
     }
+    // Only the actual rolled value is printed, centered on the broad face.
     const value=progress>=1?die.value:1+(die.value-1+Math.floor(remaining*23))%die.sides;
-    ctx.font='bold '+(value>=100?.43:.65)+'px Georgia,serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff4d8';ctx.fillText(String(value),die.sides===6?.34:0,die.sides===4?.4:die.sides===6?.24:0);
+    const fontSize=value>=100?.38:value>=10?.53:.65;
+    ctx.font='bold '+fontSize+'px Georgia,serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.shadowColor='#24110d';ctx.shadowBlur=.025;ctx.shadowOffsetY=.025;
+    ctx.fillStyle='#fff1d6';ctx.fillText(String(value),0,numberY);
     ctx.restore();
   }
   function playDamage(canvas,dice,reveal){
