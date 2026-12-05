@@ -495,3 +495,5 @@ body.season-readable-zoom #page-principal:not([hidden]){
 
 /* Final damage includes fixed modifiers and appears above the settled dice. */
 #skill-dice-popup.damage-dice-only #skill-dice-reveal{grid-row:1}#skill-dice-popup.damage-dice-only #skill-dice-animation{grid-row:2}#skill-dice-popup.damage-dice-only #skill-dice-number{font-size:clamp(48px,11vw,72px);color:#fff1d6}
+
+#ritual-acquire-dialog .ritual-catalog-entry .ritual-matrix-chip{color:var(--ritual-accent);border-color:var(--ritual-accent);font-weight:700}#ritual-canvas .ritual-matrix-card{border-left:3px solid var(--ritual-accent)}
