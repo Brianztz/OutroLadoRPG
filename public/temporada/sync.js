@@ -118,7 +118,7 @@ window.startSeasonSync=async function startSeasonSync(){
   lock(true);
   const status=text=>$('season-status').textContent=text;
   $('season-identity').textContent=(view?'Editando ':'Temporada · ')+code+' · '+table;
-  $('season-color').value=preferences.color;$('season-combat').checked=preferences.combat;
+  $('season-color').value=preferences.color;
   function snapshot(){return {version:1,state:api.getState(),portrait:portrait.snapshot(),presentation:{...preferences}};}
   function packet(){const snap=snapshot(),d=api.project();d.temporada=snap;d.info.char_img=snap.portrait.image;d.info.char_cor_overlay=preferences.color;d.modoCombate=preferences.combat;d.charStatus=preferences.status;return {codigo:code,id:code,mesa:table,sheetType:'temporada',nome:d.info.char_nome||'Personagem',foto:portrait.avatar(),corOverlay:preferences.color,nex:d.info.char_nex,defesa:d.defense,vida_atual:d.info.vida_atual,vida_max:d.info.vida_max,sani_atual:d.info.sani_atual,sani_max:d.info.sani_max,modoCombate:preferences.combat,armaDisparoAtiva:d.armaDisparoAtiva,status:preferences.status,fullData:d};}
   function broadcast(){if(ready&&socket.connected)socket.emit(view?'master_update_player':'status_change',packet());}
@@ -128,7 +128,7 @@ window.startSeasonSync=async function startSeasonSync(){
   function announceMasterOpenedSheet(){
     if(view&&ready&&socket.connected)socket.emit('master_open_sheet',packet());
   }
-  function storePreferences(){localStorage.setItem(metadataKey,JSON.stringify(preferences));$('season-color').value=preferences.color;$('season-combat').checked=preferences.combat;}
+  function storePreferences(){localStorage.setItem(metadataKey,JSON.stringify(preferences));$('season-color').value=preferences.color;}
   async function applySnapshot(value){if(value?.version!==1||!value.state)throw Error('Formato de ficha incompatível.');applying=true;try{api.applyState(value.state);await portrait.apply(value.portrait);preferences={...preferences,...value.presentation};storePreferences();}finally{applying=false;}}
   // Se houver edições locais offline, acrescentar somente as entregas inéditas
   // do mestre, sem substituir atributos, PV, inventário ou outras edições locais.
@@ -192,7 +192,6 @@ window.startSeasonSync=async function startSeasonSync(){
   }
   window.addEventListener('season:change',changed);
   $('season-color').onchange=()=>{preferences.color=$('season-color').value;storePreferences();changed();};
-  $('season-combat').onchange=()=>{preferences.combat=$('season-combat').checked;storePreferences();changed();};
   window.addEventListener('season:roll',event=>{if(!ready)return;const {pool,label,name}=event.detail;broadcast();socket.emit('rolagem_feita',{codigo:code,mesa:table,jogador:api.getState().name||'Personagem',acao:name+' — '+label,resultado:pool.value,cor:label==='FALHA'?'#f16a5b':'#e8b67a'});});
   socket.on('connect',()=>{if(view){socket.emit('request_player',{codigo:code,mesa:table});announceMasterOpenedSheet();}else if(ready){broadcast();if(!cloudReady)void initialize();else if(dirty)void flush();}status(ready?'Conectado à mesa':'Carregando ficha…');});
   window.addEventListener('online',()=>{if(view||closed)return;if(!cloudReady)void initialize();else if(dirty)void flush();});
