@@ -281,7 +281,7 @@
         .master-dice-popup { position: fixed; inset: 0; z-index: 11000; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.86); }
         .master-dice-popup.open { display: flex; }
         .master-dice-box { position: relative; width: min(460px,90vw); min-height: 300px; padding: 28px; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(139,204,246,0.22); border-radius: 16px; background: #040a13 center / cover no-repeat; box-shadow: 0 22px 70px rgba(0,0,0,0.9); text-align: center; }
-        .master-dice-animation { width:min(100%,350px);height:auto;filter:drop-shadow(0 5px 12px #0009); } .master-dice-box { flex-direction:column; } .master-dice-content:not(.revealed) { position:absolute; }
+        #master-dice-popup.damage-dice-only .master-dice-box {max-height:90vh;overflow:auto;} #master-dice-popup.damage-dice-only .master-dice-content:not(.revealed){visibility:hidden;} #master-dice-popup.damage-dice-only .master-dice-number{overflow-wrap:anywhere;} .master-dice-animation { width:min(100%,350px);height:auto;filter:drop-shadow(0 5px 12px #0009); } .master-dice-box { flex-direction:column; } .master-dice-content:not(.revealed) { position:absolute; }
         .master-dice-content { position: relative; z-index: 2; opacity: 0; transform: scale(0.88); transition: opacity 0.22s, transform 0.22s; }
         .master-dice-content.revealed { opacity: 1; transform: scale(1); }
         .master-dice-name { color: var(--text-primary); font-size: 0.85em; font-weight: 900; text-transform: uppercase; }
@@ -581,7 +581,7 @@
     <link rel="stylesheet" href="/master-rules.css?v=1">
     <link rel="stylesheet" href="/temporada/master-responsive.css?v=1">
     <link rel="stylesheet" href="/temporada/equipment-panel.css?v=3">
-<script src="/temporada/d10.js?v=1"></script>
+<script src="/temporada/d10.js?v=2"></script>
 </head>
 <body>
     <header class="mestre-top-bar">
@@ -3358,7 +3358,7 @@
             return exilioInteger(monster.attrs[attribute])+exilioInteger(monster.skills[name]);
         }
 
-        function showMasterDicePopup(number, name, result, color, dice) {
+        function showMasterDicePopup(number, name, result, color, dice, damageDice) {
             const popup = document.getElementById('master-dice-popup');
             const content = document.getElementById('master-dice-content');
             const box = popup.querySelector('.master-dice-box');
@@ -3369,9 +3369,16 @@
             const resultElement = document.getElementById('master-dice-result');
             resultElement.textContent = result;
             resultElement.style.color = color;
+            resultElement.style.display = 'none';
+            const isDamage=Array.isArray(damageDice);
+            popup.classList.toggle('damage-dice-only',isDamage);
             content.classList.remove('revealed');
             popup.classList.add('open');
-            window.OLDice.play(diceAnimation,dice,()=>content.classList.add('revealed'));
+            if(isDamage){
+                window.OLDice.playDamage(diceAnimation,damageDice,animated=>{
+                    if(!animated){document.getElementById('master-dice-number').textContent=damageDice.length?damageDice.map(d=>d.value).join(' · '):String(number);content.classList.add('revealed');}
+                });
+            }else window.OLDice.play(diceAnimation,dice,()=>content.classList.add('revealed'));
         }
 
         function closeMasterDicePopup() {
@@ -3428,15 +3435,16 @@
             const tokens=String(formula||'').toLowerCase().replace(/\s/g,'').match(/[+-]?(?:\d*d\d+|\d+)/g);
             if(!tokens?.length)return alert('Informe uma fórmula de dano, por exemplo 2d8+4.');
             let total=0;
+            const damageDice=[];
             const diceCount=Math.max(1,Math.min(4,exilioInteger(multiplier)||1));
             for(const token of tokens){
                 const sign=token.startsWith('-')?-1:1,raw=token.replace(/^[+-]/,'');
                 if(raw.includes('d')){
                     const [q,f]=raw.split('d'),quantity=Math.max(1,Math.min(100,exilioInteger(q)||1)),faces=Math.max(1,Math.min(1000,exilioInteger(f)||1));
-                    for(let i=0;i<quantity*diceCount;i++)total+=sign*(1+Math.floor(Math.random()*faces));
+                    for(let i=0;i<quantity*diceCount;i++){const value=1+Math.floor(Math.random()*faces);damageDice.push({sides:faces,value,sign});total+=sign*value;}
                 }else total+=sign*exilioInteger(raw);
             }
-            showMasterDicePopup(total,monster.name+' — '+label,diceCount>1?'DANO CRÍTICO ×'+diceCount:'DANO','var(--accent-red)');
+            showMasterDicePopup(total,monster.name+' — '+label,diceCount>1?'DANO CRÍTICO ×'+diceCount:'DANO','var(--accent-red)',undefined,damageDice);
         }
 
         function renderMonsters() {

@@ -192,7 +192,7 @@ window.startSeasonSync=async function startSeasonSync(){
   }
   window.addEventListener('season:change',changed);
   $('season-color').onchange=()=>{preferences.color=$('season-color').value;storePreferences();changed();};
-  window.addEventListener('season:roll',event=>{if(!ready)return;const {pool,label,name}=event.detail;broadcast();socket.emit('rolagem_feita',{codigo:code,mesa:table,jogador:api.getState().name||'Personagem',acao:name+' — '+label,d10:event.detail.d10,resultado:pool.value,cor:label==='FALHA'?'#f16a5b':'#e8b67a'});});
+  window.addEventListener('season:roll',event=>{if(!ready)return;const {pool,label,name}=event.detail;broadcast();socket.emit('rolagem_feita',{codigo:code,mesa:table,jogador:api.getState().name||'Personagem',acao:name+' — '+label,d10:event.detail.d10,damageDice:pool.damageDice,resultado:pool.value,cor:label==='FALHA'?'#f16a5b':'#e8b67a'});});
   socket.on('connect',()=>{if(view){socket.emit('request_player',{codigo:code,mesa:table});announceMasterOpenedSheet();}else if(ready){broadcast();if(!cloudReady)void initialize();else if(dirty)void flush();}status(ready?'Conectado à mesa':'Carregando ficha…');});
   window.addEventListener('online',()=>{if(view||closed)return;if(!cloudReady)void initialize();else if(dirty)void flush();});
   socket.on('disconnect',()=>status('Sem conexão · alterações locais preservadas'));

@@ -621,3 +621,27 @@ test('2d10 animados terminam nos dois valores sorteados sem alterar a soma',asyn
     assert.equal(app.errors.length,0);
   }finally{app.dom.window.close();}
 });
+
+test('damage animation uses the actual types and values, with no visible duplicate total',async()=>{
+  const app=await setup();
+  try{
+    const {w}=app,doc=w.document;let faces=[],pool;
+    w.CanvasRenderingContext2D=class {};
+    const ctx=new Proxy({clearRect(){faces=[];},fillText(v){faces.push(v);}}, {get:(o,k)=>o[k]??(()=>{})});
+    doc.getElementById('skill-dice-animation').getContext=()=>ctx;
+    w.matchMedia=()=>({matches:true});
+    w.addEventListener('season:roll',event=>{pool=event.detail.pool;});
+    const state=w.SeasonSheet.getState();
+    state.combat={move:6,defense:0,attacks:[{id:'mixed',name:'Teste de dano',skill:'CONFRONTO',damage:'1d4+2d6+3',attr:'none',mult:2}]};
+    w.SeasonSheet.applyState(state);
+    doc.querySelector('#combat-attacks .combat-roll-row button:nth-child(2)').click();
+    assert.deepEqual(Array.from(pool.damageDice,d=>d.sides),[4,6,6]);
+    assert.deepEqual(faces,Array.from(pool.damageDice,d=>String(d.value)));
+    assert.equal(pool.value,pool.damageDice.reduce((n,d)=>n+d.value,3));
+    assert.equal(doc.getElementById('skill-dice-reveal').hidden,true);
+    assert.equal(doc.getElementById('skill-dice-class').hidden,true);
+    assert.equal(doc.getElementById('skill-dice-detail').hidden,true);
+    assert.deepEqual(app.sent.filter(p=>p.e==='rolagem_feita').at(-1).d.damageDice,pool.damageDice);
+    assert.equal(app.errors.length,0);
+  }finally{app.dom.window.close();}
+});
