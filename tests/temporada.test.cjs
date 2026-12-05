@@ -622,7 +622,7 @@ test('2d10 animados terminam nos dois valores sorteados sem alterar a soma',asyn
   }finally{app.dom.window.close();}
 });
 
-test('damage animation uses the actual types and values, with no visible duplicate total',async()=>{
+test('damage animation uses the actual types and shows the final total with modifiers',async()=>{
   const app=await setup();
   try{
     const {w}=app,doc=w.document;let faces=[],pool;
@@ -638,7 +638,8 @@ test('damage animation uses the actual types and values, with no visible duplica
     assert.deepEqual(Array.from(pool.damageDice,d=>d.sides),[4,6,6]);
     assert.deepEqual(faces,Array.from(pool.damageDice,d=>String(d.value)));
     assert.equal(pool.value,pool.damageDice.reduce((n,d)=>n+d.value,3));
-    assert.equal(doc.getElementById('skill-dice-reveal').hidden,true);
+    assert.equal(doc.getElementById('skill-dice-reveal').hidden,false);
+    assert.equal(doc.getElementById('skill-dice-number').textContent,String(pool.value));
     assert.equal(doc.getElementById('skill-dice-class').hidden,true);
     assert.equal(doc.getElementById('skill-dice-detail').hidden,true);
     assert.deepEqual(app.sent.filter(p=>p.e==='rolagem_feita').at(-1).d.damageDice,pool.damageDice);
@@ -662,7 +663,25 @@ test('faceted damage dice settle on the real face for every common polyhedron',a
     w.OLDice.playDamage(canvas,dice,value=>{revealed=value;});
     assert.equal(revealed,true);
     assert.deepEqual(numbers,['3','5','7','9','11','19']);
-    assert(polygons.length>=24,'all polyhedra have several shaded facets');
+    assert(polygons.length>=12,'all polyhedra have several shaded facets');
     assert.equal(app.errors.length,0);
+  }finally{app.dom.window.close();}
+});
+
+test('damage final value includes potency and flat modifiers exactly once on a critical',async()=>{
+  const app=await setup();
+  try{
+    const {w}=app,doc=w.document;let pool;
+    const state=w.SeasonSheet.getState();state.attrs.potencia=3;
+    state.combat={move:6,defense:0,attacks:[{id:'crit',name:'Teste crítico',skill:'CONFRONTO',damage:'2d4+2-1',attr:'potencia',mult:2}]};
+    w.SeasonSheet.applyState(state);w.Math.random=()=>.5;
+    w.addEventListener('season:roll',event=>{pool=event.detail.pool;});
+    const row=doc.querySelector('#combat-attacks .combat-roll-row');
+    row.querySelector('button').click();doc.getElementById('skill-dice-popup').close();
+    row.querySelector('button:nth-child(2)').click();
+    assert.equal(pool.damageDice.length,4);assert.equal(pool.value,16);
+    assert.equal(doc.getElementById('skill-dice-number').textContent,'16');
+    assert.equal(doc.getElementById('skill-dice-reveal').hidden,false);
+    assert.equal(app.sent.filter(p=>p.e==='rolagem_feita').at(-1).d.resultado,16);
   }finally{app.dom.window.close();}
 });

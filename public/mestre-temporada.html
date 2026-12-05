@@ -285,7 +285,7 @@
         .master-dice-content { position: relative; z-index: 2; opacity: 0; transform: scale(0.88); transition: opacity 0.22s, transform 0.22s; }
         .master-dice-content.revealed { opacity: 1; transform: scale(1); }
         .master-dice-name { color: var(--text-primary); font-size: 0.85em; font-weight: 900; text-transform: uppercase; }
-        .master-dice-number { margin: 8px 0; color: white; font-size: clamp(4em,18vw,8em); font-weight: 900; line-height: 1; text-shadow: 0 5px 20px black; }
+        #master-dice-popup.damage-dice-only .master-dice-content {order:-1;} #master-dice-popup.damage-dice-only .master-dice-number{font-size:clamp(48px,11vw,72px);color:#fff1d6;} .master-dice-number { margin: 8px 0; color: white; font-size: clamp(4em,18vw,8em); font-weight: 900; line-height: 1; text-shadow: 0 5px 20px black; }
         .master-dice-result { font-size: 1.05em; font-weight: 900; text-transform: uppercase; }
         .monster-modal { position: fixed; inset: 0; z-index: 10000; padding: 18px; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.9); }
         .monster-modal.open { display: flex; }
@@ -581,7 +581,7 @@
     <link rel="stylesheet" href="/master-rules.css?v=1">
     <link rel="stylesheet" href="/temporada/master-responsive.css?v=1">
     <link rel="stylesheet" href="/temporada/equipment-panel.css?v=3">
-<script src="/temporada/d10.js?v=3"></script>
+<script src="/temporada/d10.js?v=4"></script>
 </head>
 <body>
     <header class="mestre-top-bar">
@@ -3375,8 +3375,9 @@
             content.classList.remove('revealed');
             popup.classList.add('open');
             if(isDamage){
-                window.OLDice.playDamage(diceAnimation,damageDice,animated=>{
-                    if(!animated){document.getElementById('master-dice-number').textContent=damageDice.length?damageDice.map(d=>d.value).join(' · '):String(number);content.classList.add('revealed');}
+                window.OLDice.playDamage(diceAnimation,damageDice,()=>{
+                    document.getElementById('master-dice-number').textContent=String(number);
+                    content.classList.add('revealed');
                 });
             }else window.OLDice.play(diceAnimation,dice,()=>content.classList.add('revealed'));
         }

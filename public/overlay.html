@@ -735,7 +735,7 @@
             .name { font-size: 2rem; }
             .combat-number { font-size: 1.75rem; }
             .portrait-roll-result { top: 16px; left: 55%; width: 116px; height: 116px; }
-            .portrait-roll-number { font-size: 2.4rem; }
+            .portrait-roll-result.damage-dice-only.show {animation-duration:4.4s;} .portrait-roll-result.damage-dice-only.revealed .portrait-roll-die{top:61%;transform:translateY(-38%) scale(.84);} .portrait-roll-result.damage-dice-only.revealed .portrait-roll-number{font-size:2rem;transform:translateY(-43px);} .portrait-roll-number { font-size: 2.4rem; }
             .overlay-table-button { top: 8px; right: 8px; padding: 6px 9px; font-size: 0.58rem; }
             .overlay-clue-button { right: 138px; }
         }
@@ -744,7 +744,7 @@
             .portrait-remove { opacity: 0.78; pointer-events: auto; transform: scale(0.92); }
         }
     </style>
-<script src="/temporada/d10.js?v=3"></script>
+<script src="/temporada/d10.js?v=4"></script>
 </head>
 <body>
     <button id="overlay-table-button" class="overlay-table-button" type="button" onclick="chooseOverlayTable()" title="Escolher a mesa exibida no overlay">MESA: <span id="overlay-table-code">PADRAO</span></button>
@@ -1266,11 +1266,12 @@
             void result.offsetWidth;
             result.classList.add('show');
             if(isDamage){
-                window.OLDice.playDamage(die,data.damageDice,animated=>{
-                    if(!animated){number.textContent=data.damageDice.length?data.damageDice.map(d=>d.value).join(' · '):rollResultText(data.resultado);result.classList.add('revealed');}
+                window.OLDice.playDamage(die,data.damageDice,()=>{
+                    number.textContent=rollResultText(data.resultado);
+                    result.classList.add('revealed');
                 });
             }else window.OLDice.play(die,data.d10,()=>result.classList.add('revealed'));
-            result._hideTimer=setTimeout(()=>result.classList.remove('show','revealed'),3400);
+            result._hideTimer=setTimeout(()=>result.classList.remove('show','revealed'),isDamage?4400:3400);
         }
 
         function updatePlayerWidget(data) {
