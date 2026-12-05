@@ -178,7 +178,7 @@
     canvas.style.display=ctx?'block':'none';
     if(!ctx){reveal(false);return;}
     const columns=Math.min(dice.length,Math.max(1,Math.ceil(Math.sqrt(dice.length*2)),Math.min(4,dice.length)));
-    const rows=Math.ceil(dice.length/columns),cell=Math.min(322,840/columns),size=Math.min(116,cell*.36);
+    const rows=Math.ceil(dice.length/columns),cell=Math.min(322,840/columns),size=Math.min(116,cell*.37);
     canvas.width=840;canvas.height=Math.ceil(rows*cell+18);
     const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,start=performance.now(),duration=1300;
     function frame(now){
