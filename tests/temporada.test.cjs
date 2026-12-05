@@ -813,25 +813,27 @@ test('os 60 rituais exibem os seis sigilos de Matriz no catálogo e nos detalhes
  try{
   const {w}=app,doc=w.document,slugs={Medo:'medo',Lembrança:'lembranca',Carne:'carne',Ruptura:'ruptura',Eco:'eco',Vazio:'vazio'};
   for(const slug of Object.values(slugs)){
-   const bytes=fs.readFileSync(path.join(root,'public/temporada/assets/matrizes',slug+'.webp'));
-   assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');
+   const bytes=fs.readFileSync(path.join(root,'public/temporada/assets/matrizes',slug+'-branco.png'));
+   assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+   const palette=bytes.indexOf('PLTE');assert(palette>0);assert(bytes.subarray(palette+4,palette+4+bytes.readUInt32BE(palette-4)).every(n=>n===255),'white palette');
+   assert(bytes.indexOf('tRNS')>0,'transparent PNG');
    assert(bytes.length>1000&&bytes.length<10000);
   }
   const state=w.SeasonSheet.getState();state.rituals={known:['Cicatrização'],selected:'Cicatrização',cursedItemId:null};w.SeasonSheet.applyState(state);
-  assert.equal(doc.querySelector('#ritual-saved-list .ritual-matrix-sigil').getAttribute('src'),'/temporada/assets/matrizes/carne.webp');
+  assert.equal(doc.querySelector('#ritual-saved-list .ritual-matrix-sigil').getAttribute('src'),'/temporada/assets/matrizes/carne-branco.png');
   assert.equal(doc.querySelector('#ritual-detail-content .ritual-matrix-sigil').alt,'Símbolo de Carne');
   doc.getElementById('ritual-acquire').click();
   const cards=Array.from(doc.querySelectorAll('#ritual-catalog-list .ritual-catalog-entry'));
   assert.equal(cards.length,60);
   for(const card of cards){
    const matrix=card.querySelector('.ritual-matrix-chip').textContent;
-   assert.equal(card.querySelector('.ritual-matrix-sigil').getAttribute('src'),'/temporada/assets/matrizes/'+slugs[matrix]+'.webp');
+   assert.equal(card.querySelector('.ritual-matrix-sigil').getAttribute('src'),'/temporada/assets/matrizes/'+slugs[matrix]+'-branco.png');
   }
   for(const matrix of Object.keys(slugs)){
    const card=Array.from(doc.querySelectorAll('#ritual-catalog-list .ritual-catalog-entry')).find(c=>c.querySelector('.ritual-matrix-chip').textContent===matrix);
    card.click();
    const img=doc.querySelector('#ritual-catalog-preview .ritual-matrix-sigil');
-   assert.equal(img.getAttribute('src'),'/temporada/assets/matrizes/'+slugs[matrix]+'.webp');
+   assert.equal(img.getAttribute('src'),'/temporada/assets/matrizes/'+slugs[matrix]+'-branco.png');
    assert.equal(img.alt,'Símbolo de '+matrix);
   }
   assert.deepEqual(Array.from(w.SeasonSheet.getState().rituals.known),['Cicatrização']);

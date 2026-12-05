@@ -1915,7 +1915,7 @@ function canLearnRitual(ritual){
 const ritualMatrixSigils=Object.freeze({Medo:'medo',Lembrança:'lembranca',Carne:'carne',Ruptura:'ruptura',Eco:'eco',Vazio:'vazio'});
 function ritualSigil(r){
   const slug=ritualMatrixSigils[r.matrix];
-  return slug?'/temporada/assets/matrizes/'+slug+'.webp':!Number.isFinite(r.costPM)?ritualSigilsOffline[r.name]||'':'';
+  return slug?'/temporada/assets/matrizes/'+slug+'-branco.png':!Number.isFinite(r.costPM)?ritualSigilsOffline[r.name]||'':'';
 }
 function ritualSigilImage(r,detail=false){
   const src=ritualSigil(r);if(!src)return null;

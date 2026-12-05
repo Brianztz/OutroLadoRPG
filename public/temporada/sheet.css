@@ -498,8 +498,12 @@ body.season-readable-zoom #page-principal:not([hidden]){
 
 #ritual-acquire-dialog .ritual-catalog-entry .ritual-matrix-chip{color:var(--ritual-accent);border-color:var(--ritual-accent);font-weight:700}#ritual-canvas .ritual-matrix-card{border-left:3px solid var(--ritual-accent)}
 
-/* Original matrix sigils, optimized for the ritual library. A warm parchment-toned backing keeps dark ink readable against the dark interface. */
-#ritual-acquire-dialog .ritual-catalog-entry .ritual-matrix-sigil,#ritual-canvas .ritual-saved-card .ritual-matrix-sigil,#ritual-detail-content .ritual-matrix-sigil,#ritual-catalog-preview .ritual-matrix-sigil{background:#c7b6a0;border:1px solid #79604c;border-radius:6px;padding:5px;box-sizing:border-box;object-fit:contain;flex-shrink:0;}
-#ritual-acquire-dialog .ritual-catalog-entry .ritual-matrix-sigil{width:86px;height:86px;}
-#ritual-canvas .ritual-saved-card .ritual-matrix-sigil{width:60px;height:60px;}
-#ritual-catalog-preview .ritual-detail-image.ritual-matrix-sigil,#ritual-detail-content .ritual-detail-image.ritual-matrix-sigil{position:static;float:right;width:104px;height:104px;margin:0 0 10px 15px;opacity:1;z-index:auto;pointer-events:auto;}
+/* White transparent matrix sigils are decorative watermarks, behind all text. */
+#ritual-acquire-dialog .ritual-catalog-entry,#ritual-canvas .ritual-matrix-card,#ritual-detail-content,#ritual-catalog-preview{position:relative;isolation:isolate;}
+#ritual-acquire-dialog .ritual-catalog-entry,#ritual-canvas .ritual-matrix-card{overflow:hidden;}
+#ritual-acquire-dialog .ritual-catalog-entry{min-height:112px;justify-content:center;}
+#ritual-acquire-dialog .ritual-catalog-entry>.ritual-matrix-sigil,#ritual-canvas .ritual-matrix-card>.ritual-matrix-sigil,#ritual-catalog-preview .ritual-detail-image.ritual-matrix-sigil,#ritual-detail-content .ritual-detail-image.ritual-matrix-sigil{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;padding:0;border:0;border-radius:0;background:transparent;float:none;object-fit:contain;pointer-events:none;z-index:-1;opacity:.14;}
+#ritual-acquire-dialog .ritual-catalog-entry>.ritual-matrix-sigil{width:94px;height:94px;max-width:90%;}
+#ritual-canvas .ritual-matrix-card>.ritual-matrix-sigil{left:auto;right:10px;top:50%;transform:translateY(-50%);width:78px;height:78px;}
+#ritual-catalog-preview .ritual-detail-image.ritual-matrix-sigil,#ritual-detail-content .ritual-detail-image.ritual-matrix-sigil{top:160px;width:min(76%,260px);height:260px;opacity:.10;}
+#ritual-acquire-dialog .ritual-catalog-entry:hover>.ritual-matrix-sigil,#ritual-acquire-dialog .ritual-catalog-entry[aria-pressed=true]>.ritual-matrix-sigil{opacity:.20;}
