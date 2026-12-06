@@ -12,7 +12,28 @@ const norm=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 const field=(title,control)=>{const e=node('label',title,'chase-field');e.append(control);return e;};
 const select=(options,value,change)=>{const e=node('select');for(const [v,t] of options){const op=node('option',t);op.value=v;e.append(op);}e.value=String(value);e.onchange=()=>change(e.value);return e;};
 const live=p=>p.distance>0&&p.distance<6;
-function track(p){const e=node('div','','chase-row');const head=node('div','','chase-row-head');head.append(node('strong',p.name+(p.self?' · Você':'')),node('span',p.distance===0?'ALCANÇADO':p.distance===6?'ESCAPOU':p.distance+'/6 · '+(p.acted?'Pronto':'Em fuga')));const line=node('div','','chase-track');for(let i=0;i<=6;i++){const cell=node('span',String(i));cell.dataset.zone=i===0?'danger':i===6?'safe':i<3?'near':'mid';if(i===p.distance)cell.classList.add('current');line.append(cell);}e.append(head,line);if(p.roll)window.MechanicDice?.chase(e,p.roll);if(p.result)e.append(node('small',p.result,'chase-note mechanic-result'));return e;}
+function actualRoll(p,round){
+    if(p?.roll?.id&&Array.isArray(p.roll.dice)&&p.roll.dice.length===2)return p.roll;
+    const result=String(p?.result||'');
+    const match=result.match(/^(\d+)\s*\+\s*(\d+)\s*([+−-])\s*(\d+)\s*=\s*(-?\d+)/);
+    if(!match)return null;
+    const dice=[Number(match[1]),Number(match[2])],bonus=(match[3]==='+'?1:-1)*Number(match[4]),total=Number(match[5]);
+    if(dice.some(v=>v<1||v>10)||dice[0]+dice[1]+bonus!==total)return null;
+    const movement=result.match(/([+−-]?\d+)\s+distância\s*$/i);
+    return {id:'chase-legacy:'+round+':'+String(p.id||p.name)+':'+result, dice,bonus,total,delta:movement?Number(movement[1].replace('−','-')):0};
+}
+const rendered=new WeakMap();
+function visualRoll(parent,roll,scope){
+    if(!roll)return;
+    // Keep the actual 3D renderer available directly, independent of the generic mechanic event.
+    if(typeof window.MechanicDice?.chase==='function'){window.MechanicDice.chase(parent,roll,scope);return;}
+    const stage=node('div','','chase-native-stage'),canvas=node('canvas'),total=node('div','','chase-native-total');
+    total.hidden=true;total.append(node('small','TOTAL'),node('strong',String(roll.total)),node('small',(roll.delta>0?'+':'')+roll.delta+' DISTÂNCIA'));
+    stage.append(canvas,total);parent.append(stage);
+    const reveal=()=>{total.hidden=false;stage.classList.add('revealed');};
+    if(window.OLDice?.play)window.OLDice.play(canvas,roll.dice,reveal);else{canvas.hidden=true;stage.prepend(node('div',roll.dice.join('  +  '),'chase-native-fallback'));reveal();}
+}
+function track(p,round=0,scope='master'){const e=node('div','','chase-row');const head=node('div','','chase-row-head');head.append(node('strong',p.name+(p.self?' · Você':'')),node('span',p.distance===0?'ALCANÇADO':p.distance===6?'ESCAPOU':p.distance+'/6 · '+(p.acted?'Pronto':'Em fuga')));const line=node('div','','chase-track');for(let i=0;i<=6;i++){const cell=node('span',String(i));cell.dataset.zone=i===0?'danger':i===6?'safe':i<3?'near':'mid';if(i===p.distance)cell.classList.add('current');line.append(cell);}e.append(head,line);const roll=actualRoll(p,round);if(roll){visualRoll(e,roll,scope);const details=node('details','','chase-roll-history');details.append(node('summary','Detalhes do teste'),node('small',p.result||('2d10 + '+roll.bonus+' = '+roll.total),'chase-note'));e.append(details);}else if(p.result)e.append(node('small',p.result,'chase-note'));return e;}
 let mode='cabin',visible=false,roster=[],loading=false,error='',state={round:0,dt:13,event:0,phase:'setup',participants:[],message:'',revision:''},host;
 const publish=()=>{state.revision=crypto.randomUUID();window.CabinCharacters?.publishChase?.({...state,visible:visible&&mode==='chase'});};
 function update(){paint();publish();}
@@ -51,7 +72,7 @@ function paint(){if(!host)return;host.replaceChildren();const panel=node('sectio
  if(error)panel.append(node('p',error,'chase-note'));
  if(state.event){const e=node('div','','chase-event');e.append(node('strong','D8 · '+state.event+' — '+events[state.event-1]),node('p',details[state.event-1],'chase-note'));panel.append(e);}
  panel.append(node('h3','Rodada '+state.round+' · DT '+state.dt));
- for(const p of state.participants){const row=track(p);if(state.phase==='setup'){const ctr=node('div','','chase-controls');ctr.append(btn('− Distância',()=>{p.distance=clamp(p.distance-1,1,5);update();}),btn('+ Distância',()=>{p.distance=clamp(p.distance+1,1,5);update();}));row.append(ctr);}panel.append(row);}
+ for(const p of state.participants){const row=track(p,state.round,'master');if(state.phase==='setup'){const ctr=node('div','','chase-controls');ctr.append(btn('− Distância',()=>{p.distance=clamp(p.distance-1,1,5);update();}),btn('+ Distância',()=>{p.distance=clamp(p.distance+1,1,5);update();}));row.append(ctr);}panel.append(row);}
  if(state.phase==='acting')panel.append(btn('Resolver rodada',resolve,state.participants.some(p=>live(p)&&!p.acted)));
  if(state.phase==='resolved'&&state.participants.some(live)){const delay=Math.max(0,...state.participants.map(p=>window.MechanicDice?.remaining(p.roll)||0));panel.append(btn('Próxima rodada',nextRound,state.message.startsWith('Consultando')||delay>0));if(delay>0)setTimeout(paint,delay+50);}
  if(state.phase!=='setup')panel.append(btn('Encerrar perseguição',()=>{if(confirm('Encerrar perseguição?')){state.phase='ended';state.message='Encerrada pelo mestre.';update();}}));
@@ -64,18 +85,20 @@ function attachPlayer(socket,table){
  const dialog=node('dialog','','chase-dialog');dialog.id='chase-dialog';document.body.append(dialog);
  const reopen=btn('ABRIR PERSEGUIÇÃO',()=>{if(!dialog.open)dialog.showModal();});reopen.classList.add('chase-reopen');reopen.hidden=true;document.body.append(reopen);
  let snapshot=null,assigned=false,waiting=false,connected=Boolean(socket.connected),action='run',skill='Mobilidade',target=-1,timer;
+ const seenRolls=new Set();
+ function showOwnRoll(data){const own=data?.participants?.find(p=>p.self),roll=actualRoll(own,data?.round);if(!own||!roll||seenRolls.has(roll.id))return;seenRolls.add(roll.id);if(seenRolls.size>128)seenRolls.delete(seenRolls.values().next().value);window.MechanicDice?.chasePopup(roll,own.name);}
  const request=()=>{if(socket.connected)socket.emit('chase_player_ready',{mesa:table});};
  function draw(){dialog.replaceChildren();const head=node('header','','chase-row-head');head.append(node('h2','Perseguição'),btn('×',()=>dialog.close()));dialog.append(head);if(!snapshot)return;
- const p=snapshot.participants.find(x=>x.self);dialog.append(node('h3','Rodada '+snapshot.round+' · DT '+snapshot.dt),node('p',events[snapshot.event-1]||'Aguardando rodada','chase-event'));for(const member of snapshot.participants)dialog.append(track(member));
+ const p=snapshot.participants.find(x=>x.self);dialog.append(node('h3','Rodada '+snapshot.round+' · DT '+snapshot.dt),node('p',events[snapshot.event-1]||'Aguardando rodada','chase-event'));for(const member of snapshot.participants)dialog.append(track(member,snapshot.round,'player'));
  if(!p||p.acted||!live(p)||snapshot.phase!=='acting'){dialog.append(node('p',snapshot.message||'Aguarde a próxima rodada.','chase-note'));return;}
  const options=Object.entries(actions).filter(([k])=>k!=='hide'||p.distance>=4);if(!options.some(([k])=>k===action))action='run';const rule=actions[action];if(!rule.skills.includes(skill))skill=rule.skills[0];dialog.append(field('Ação',select(options.map(([k,v])=>[k,v.label]),action,v=>{action=v;draw();})),field('Perícia',select(rule.skills.map(v=>[v,v]),skill,v=>{skill=v;})));
  if(action==='aid'){const targets=snapshot.participants.map((x,i)=>[x,i]).filter(([x])=>!x.self&&live(x)).map(([x,i])=>[i,x.name]);if(!targets.some(([i])=>i===target))target=targets[0]?.[0]??-1;dialog.append(field('Aliado',select(targets,target,v=>{target=Number(v);})));}
  dialog.append(btn(waiting?'Enviando…':'Confirmar ação e rolar',()=>{waiting=true;draw();socket.emit('chase_player_action',{mesa:table,round:snapshot.round,action,skill,target});clearTimeout(timer);timer=setTimeout(()=>{waiting=false;request();draw();},6000);},waiting||!connected||action==='aid'&&target<0));
  }
- socket.on('chase_player_state',data=>{const was=assigned,old=snapshot?.participants?.find(p=>p.self)?.roll?.id;assigned=Boolean(data?.assigned);snapshot=data;waiting=false;clearTimeout(timer);reopen.hidden=!assigned;draw();if(assigned&&!was&&!dialog.open)dialog.showModal();if(!assigned&&dialog.open)dialog.close();const own=data?.participants?.find(p=>p.self);if(assigned&&was&&own?.roll?.id&&own.roll.id!==old)window.MechanicDice?.chasePopup(own.roll,own.name);});
+ socket.on('chase_player_state',data=>{const was=assigned;assigned=Boolean(data?.assigned);snapshot=data;waiting=false;clearTimeout(timer);reopen.hidden=!assigned;draw();if(assigned&&!was&&!dialog.open)dialog.showModal();if(!assigned&&dialog.open)dialog.close();if(assigned)showOwnRoll(data);});
  socket.on('connect',()=>{connected=true;request();draw();});socket.on('disconnect',()=>{connected=false;waiting=false;draw();});if(connected)request();
 }
 function clearOverlay(){const e=document.getElementById('chase-overlay');if(e){e.hidden=true;e.replaceChildren();}}
-function renderOverlay(data){const e=document.getElementById('chase-overlay');if(!e)return;if(!data?.visible){clearOverlay();return;}e.replaceChildren();e.append(node('small','VESTÍGIOS · PERSEGUIÇÃO','chase-kicker'),node('h2','Não olhe para trás'),node('p','Rodada '+data.round+' · DT '+data.dt,'chase-note'));if(data.event)e.append(node('div',events[data.event-1],'chase-event'));for(const p of data.participants)e.append(track(p));e.hidden=false;}
+function renderOverlay(data){const e=document.getElementById('chase-overlay');if(!e)return;if(!data?.visible){clearOverlay();return;}e.replaceChildren();e.append(node('small','VESTÍGIOS · PERSEGUIÇÃO','chase-kicker'),node('h2','Não olhe para trás'),node('p','Rodada '+data.round+' · DT '+data.dt,'chase-note'));if(data.event)e.append(node('div',events[data.event-1],'chase-event'));for(const p of data.participants)e.append(track(p,data.round,'overlay'));e.hidden=false;}
 window.Mechanics={initMaster,setVisible,publish,receive,attachPlayer,renderOverlay,clearOverlay};
 })();

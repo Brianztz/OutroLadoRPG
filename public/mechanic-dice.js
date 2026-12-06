@@ -49,11 +49,21 @@ function stageFor(data,scope,done){
 function popup(data){
     if(!data?.roll?.id||shown.has(data.roll.id))return;
     // Use the very same renderer/entry point as an ordinary sheet skill roll.
-    if(!document.getElementById('skill-dice-popup')||!window.SeasonSheet)return;
+    if(!document.getElementById('skill-dice-popup'))return;
     remember(data.roll.id);
     window.dispatchEvent(new CustomEvent('season:mechanic-roll',{detail:{
         name:data.title,label:data.label,pool:data.action?{dice:data.roll.dice,kept:data.roll.dice,value:data.roll.total,detail:'2d10'}:{dice:data.dice.map(d=>d.value),kept:data.dice.map(d=>d.value),value:data.total,damageDice:data.dice,detail:''}
     }}));
+    const modal=document.getElementById('skill-dice-popup');
+    if(!modal.open){
+        const canvas=document.getElementById('skill-dice-animation'),reveal=document.getElementById('skill-dice-reveal');
+        document.getElementById('skill-dice-title').textContent=data.title;
+        document.getElementById('skill-dice-number').textContent=data.total;
+        const label=document.getElementById('skill-dice-class');label.textContent=data.label;label.hidden=false;
+        document.getElementById('skill-dice-detail').hidden=true;document.getElementById('kit-healing-roll').hidden=true;
+        reveal.hidden=true;modal.classList.remove('total-revealed');modal.classList.toggle('damage-dice-only',!data.action);modal.classList.add('mechanic-sheet-roll');modal.dataset.diceStyle=data.style;
+        modal.showModal();play(canvas,data,()=>{if(modal.open){modal.classList.add('total-revealed');reveal.hidden=false;}});
+    }
 }
 function cabin(root,tray,key,game,done){
     const data=cabinData(key,game);if(!data)return;
@@ -62,9 +72,9 @@ function cabin(root,tray,key,game,done){
     const scope=root.classList.contains('co-body')?'overlay-cabin':'master-cabin';
     const stage=stageFor(data,scope);root.insertBefore(stage,tray.nextSibling);
 }
-function chase(root,roll){
+function chase(root,roll,scope){
     const data=chaseData(roll);if(!data)return;
-    const stage=stageFor(data,document.getElementById('chase-overlay')?'overlay-chase':document.getElementById('chase-dialog')?'player-chase':'master-chase');root.append(stage);
+    const stage=stageFor(data,(scope|| (document.getElementById('chase-overlay')?'overlay':document.getElementById('chase-dialog')?'player':'master'))+'-chase');root.append(stage);
 }
 function cabinPopup(key,game){popup(cabinData(key,game));}
 function chasePopup(roll,name){popup(chaseData(roll,(name||'Personagem')+' · Perseguição'));}
