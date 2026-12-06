@@ -1107,6 +1107,13 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
   $('exilio-progress-open').addEventListener('click',()=>{$('origin-dialog').close();renderProgressChoices();$('exilio-progress-dialog').showModal();});
   $('exilio-progress-close').addEventListener('click',()=>$('exilio-progress-dialog').close());
 
+  // O novo layout só é ativado se a arte original estiver disponível.
+  const nucleoArtwork = new Image();
+  nucleoArtwork.onload = () => {
+    if(nucleoArtwork.naturalWidth===1920 && nucleoArtwork.naturalHeight===909)
+      $('sheet').classList.add('vestigios-nucleo');
+  };
+  nucleoArtwork.src='/temporada/assets/fundo-vestigios-nucleo.webp';
   // O fundo oficial de Vestígios é definido pelo CSS. Dados de artes importadas
   // continuam preservados na ficha, mas não podem substituir o layout oficial.
   function displayExilioArtAndAbilities(){

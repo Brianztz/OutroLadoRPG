@@ -2032,3 +2032,26 @@ body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original > butto
 body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original > button.attr.v3-attributes[data-attr="presenca"] + .v3-attribute-tools{left:459px!important;top:379px!important}
 body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original > button.attr.v3-attributes[data-attr="intelecto"]{left:638px!important;top:372px!important}
 body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original > button.attr.v3-attributes[data-attr="intelecto"] + .v3-attribute-tools{left:685px!important;top:379px!important}
+
+/* Núcleo do Exílio — arte enviada intacta; números dinâmicos abaixo dos rótulos. */
+body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original.vestigios-nucleo{
+  background-image:url('/temporada/assets/fundo-vestigios-nucleo.webp')!important;
+}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original.vestigios-nucleo > button.attr.v3-attributes{
+  width:90px!important;height:28px!important;min-width:90px!important;min-height:28px!important;
+  box-sizing:border-box!important;
+}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original.vestigios-nucleo > button.attr.v3-attributes .attr-number{
+  font:700 24px/1 Arial,sans-serif!important;
+  transform:none!important;
+}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original.vestigios-nucleo > button.attr.v3-attributes[data-attr="forca"]{left:520px!important;top:201px!important}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original.vestigios-nucleo > button.attr.v3-attributes[data-attr="forca"] + .v3-attribute-tools{left:610px!important;top:200px!important}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original.vestigios-nucleo > button.attr.v3-attributes[data-attr="agilidade"]{left:359px!important;top:269px!important}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original.vestigios-nucleo > button.attr.v3-attributes[data-attr="agilidade"] + .v3-attribute-tools{left:294px!important;top:268px!important}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original.vestigios-nucleo > button.attr.v3-attributes[data-attr="vigor"]{left:679px!important;top:269px!important}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original.vestigios-nucleo > button.attr.v3-attributes[data-attr="vigor"] + .v3-attribute-tools{left:769px!important;top:268px!important}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original.vestigios-nucleo > button.attr.v3-attributes[data-attr="presenca"]{left:399px!important;top:378px!important}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original.vestigios-nucleo > button.attr.v3-attributes[data-attr="presenca"] + .v3-attribute-tools{left:334px!important;top:377px!important}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original.vestigios-nucleo > button.attr.v3-attributes[data-attr="intelecto"]{left:641px!important;top:378px!important}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original.vestigios-nucleo > button.attr.v3-attributes[data-attr="intelecto"] + .v3-attribute-tools{left:731px!important;top:377px!important}
