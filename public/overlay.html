@@ -757,7 +757,7 @@
 .portrait-roll-result.damage-dice-only.revealed .portrait-roll-number{font-size:2.85rem;transform:translateY(0) scale(1);}
 @media(prefers-reduced-motion:reduce){.portrait-roll-result .portrait-roll-die,.portrait-roll-result .portrait-roll-number{transition:none}}
 </style>
-<link rel="stylesheet" href="/cabin-overlay.css?v=1">
+<link rel="stylesheet" href="/cabin-overlay.css?v=1"><link rel="stylesheet" href="/chase.css?v=1"><script src="/chase.js?v=1"></script>
 <script src="/cabin-overlay.js?v=1"></script>
 <script src="/temporada/d10.js?v=11"></script>
 </head>
@@ -789,6 +789,7 @@
     </section>
     <main id="overlay-grid" class="overlay-grid" aria-live="polite"></main>
     <aside id="cabin-overlay" class="cabin-overlay" aria-label="Minigame da cabana" hidden></aside>
+    <aside id="chase-overlay" class="chase-overlay" aria-label="Perseguição" hidden></aside>
     <div id="connection-state" class="connection-state visible" role="status">Conectando ao servidor...</div>
 
     <script src="/season-space.js?v=3"></script>
@@ -1143,7 +1144,7 @@
                 return;
             }
             hideClueInspection();
-            window.CabinOverlay?.clear();
+            window.CabinOverlay?.clear();window.Mechanics?.clearOverlay();
             tableCode = nextTable;
             localStorage.setItem(overlayStorageKey('overlay_table_code'), tableCode);
             stablePlayerOrder = loadPlayerOrder(tableCode);
@@ -1525,8 +1526,9 @@
             socket.emit('overlay_ready', { mesa: tableCode });
         });
 
-        socket.on('disconnect', () => {window.CabinOverlay?.clear();setConnectionMessage('Servidor desconectado — tentando reconectar...', 'error');});
+        socket.on('disconnect', () => {window.CabinOverlay?.clear();window.Mechanics?.clearOverlay();setConnectionMessage('Servidor desconectado — tentando reconectar...', 'error');});
         socket.on('cabin_overlay_state',data=>{if(normalizeTableCode(data?.mesa)===tableCode)window.CabinOverlay?.render(data);});
+        socket.on('chase_overlay_state',data=>{if(normalizeTableCode(data?.mesa)===tableCode)window.Mechanics?.renderOverlay(data);});
 
         socket.on('players_snapshot', snapshot => {
             const receivedCodes = new Set();

@@ -177,6 +177,7 @@ export class TableRoom extends DurableObject {
         this.lumina = { mesa: DEFAULT_TABLE, enabled: false, caseId: 'aurora-adelanio' };
         this.inspection = null;
         this.cabinSession = null;
+        this.chaseSession = null;
 
         ctx.blockConcurrencyWhile(async () => {
             if(ctx.id?.name==='SYSTEM_MASTER_PROFILE_V2'){
@@ -192,6 +193,7 @@ export class TableRoom extends DurableObject {
             this.lumina = await ctx.storage.get('lumina') || { mesa: this.table, enabled: false, caseId: 'aurora-adelanio' };
             this.inspection = await ctx.storage.get('inspection') || null;
             this.cabinSession = await ctx.storage.get('cabin-session') || null;
+            this.chaseSession = await ctx.storage.get('chase-session') || null;
         });
     }
 
@@ -224,7 +226,7 @@ export class TableRoom extends DurableObject {
             this.initiative=emptyInitiativeState();
             this.lumina={mesa:DEFAULT_TABLE,enabled:false,caseId:'aurora-adelanio'};
             this.inspection=null;
-            this.cabinSession=null;
+            this.cabinSession=null;this.chaseSession=null;
             return Response.json({ok:true,oldRoomErased:true});
         }
         if (new URL(request.url).pathname === '/api/account'
@@ -364,6 +366,18 @@ export class TableRoom extends DurableObject {
         this.send(ws,'cabin_overlay_state',{mesa:this.table,visible:Boolean(snapshot?.overlay?.visible),active:snapshot?.overlay?.active||'light',systems});
     }
 
+    chaseOwner(){
+        return this.chaseSession&&this.sockets().find(ws=>ws.readyState===1&&this.meta(ws).isMaster&&this.meta(ws).id===this.chaseSession.owner);
+    }
+    sendChase(ws,snapshot){
+        const meta=this.meta(ws),code=normalizePlayerCode(meta.nativeCode);
+        const participants=snapshot?.participants||[];
+        const rows=participants.map(p=>({name:p.name,distance:p.distance,acted:p.acted,result:p.result,self:p.id===code}));
+        const common={mesa:this.table,revision:snapshot?.revision||'',round:snapshot?.round||0,dt:snapshot?.dt||13,event:snapshot?.event||0,phase:snapshot?.phase||'setup',message:snapshot?.message||'',participants:rows};
+        if(meta.isOverlay)this.send(ws,'chase_overlay_state',{...common,visible:Boolean(snapshot?.visible)});
+        if(meta.nativeRole==='player'&&meta.nativeEdition==='temporada')this.send(ws,'chase_player_state',{...common,assigned:participants.some(p=>p.id===code)&&snapshot.phase!=='setup'&&snapshot.phase!=='ended'});
+    }
+
     async webSocketMessage(ws, rawMessage) {
         let packet;
         try { packet = decodePacket(rawMessage); } catch (error) { return; }
@@ -390,6 +404,24 @@ export class TableRoom extends DurableObject {
         }
 
 
+        if(event==='chase_master_state'){
+            if(!meta.isMaster||!data||typeof data.revision!=='string'||data.revision.length>80||!Array.isArray(data.participants)||data.participants.length>30||JSON.stringify(data).length>24000)return;
+            const bounded=(v,min,max)=>Math.max(min,Math.min(max,Math.trunc(Number(v)||0)));
+            const participants=data.participants.filter(p=>p&&normalizePlayerCode(p.id)).map(p=>({id:normalizePlayerCode(p.id),name:String(p.name||'Personagem').slice(0,100),distance:bounded(p.distance,0,6),acted:Boolean(p.acted),result:String(p.result||'').slice(0,300)}));
+            const snapshot={revision:data.revision,participants,round:bounded(data.round,0,999),dt:bounded(data.dt,11,21),event:bounded(data.event,0,8),phase:['setup','acting','resolved','ended'].includes(data.phase)?data.phase:'setup',message:String(data.message||'').slice(0,400),visible:Boolean(data.visible)};
+            this.chaseSession={owner:meta.id,snapshot};await this.ctx.storage.put('chase-session',this.chaseSession);
+            if(this.chaseSession?.snapshot.revision===snapshot.revision)for(const target of this.sockets())this.sendChase(target,snapshot);
+            return;
+        }
+        if(event==='chase_player_ready'){this.sendChase(ws,this.chaseOwner()?this.chaseSession.snapshot:null);return;}
+        if(event==='chase_player_action'){
+            if(meta.nativeRole!=='player'||meta.nativeEdition!=='temporada'||!data)return;
+            const owner=this.chaseOwner(),snapshot=owner&&this.chaseSession.snapshot,code=normalizePlayerCode(meta.nativeCode);
+            const p=snapshot?.participants.find(p=>p.id===code);
+            if(!p||snapshot.phase!=='acting'||p.acted||p.distance<=0||p.distance>=6||data.round!==snapshot.round){this.sendChase(ws,snapshot);return;}
+            if(!['run','shortcut','hide','aid','obstacle'].includes(data.action))return;
+            this.send(owner,'chase_player_action',{id:code,round:snapshot.round,action:data.action,skill:String(data.skill||'').slice(0,40),target:Number.isInteger(data.target)?data.target:-1});return;
+        }
         if(event==='cabin_master_state'){
             if(!meta.isMaster||!data||typeof data.revision!=='string'||data.revision.length>80||!Array.isArray(data.systems)||data.systems.length>3)return;
             if(JSON.stringify(data).length>28000)return;
@@ -461,6 +493,7 @@ export class TableRoom extends DurableObject {
                 this.send(ws, 'players_snapshot', [...this.players.values()]);
                 this.send(ws, 'initiative_state_updated', this.initiative);
                 this.sendCabinToOverlay(ws,this.cabinOwner()?this.cabinSession.snapshot:null);
+                this.sendChase(ws,this.chaseOwner()?this.chaseSession.snapshot:null);
             }
             if (this.inspection) this.send(ws, 'clue_inspection_started', this.inspection);
             return;
@@ -654,6 +687,9 @@ export class TableRoom extends DurableObject {
         const meta = this.meta(ws);
         if(meta.isMaster&&this.cabinSession?.owner===meta.id&&!this.sockets().some(target=>target!==ws&&target.readyState===1&&this.meta(target).id===meta.id&&this.meta(target).isMaster)){
             this.cabinSession=null;await this.ctx.storage.delete('cabin-session');for(const target of this.sockets())if(target!==ws){this.sendCabinToPlayer(target,null);this.sendCabinToOverlay(target,null);}
+        }
+        if(meta.isMaster&&this.chaseSession?.owner===meta.id&&!this.sockets().some(target=>target!==ws&&target.readyState===1&&this.meta(target).id===meta.id&&this.meta(target).isMaster)){
+            this.chaseSession=null;await this.ctx.storage.delete('chase-session');for(const target of this.sockets())if(target!==ws)this.sendChase(target,null);
         }
         const code = normalizePlayerCode(meta.playerCode);
         if (!code) return;

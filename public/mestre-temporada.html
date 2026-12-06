@@ -594,7 +594,7 @@
     <link rel="stylesheet" href="/temporada/master-theme.css?v=exilio-3-escudo-v5">
     <link rel="stylesheet" href="/bestiary-outrolado.css?v=monster-modal-v2">
     <link rel="stylesheet" href="/master-campaign.css?v=paleta-vestigios-20261128">
-    <link rel="stylesheet" href="/master-rules.css?v=minigames-overlay-20261206">
+    <link rel="stylesheet" href="/master-rules.css?v=minigames-overlay-20261206"><link rel="stylesheet" href="/chase.css?v=1">
     <link rel="stylesheet" href="/temporada/master-responsive.css?v=1">
     <link rel="stylesheet" href="/temporada/equipment-panel.css?v=3">
 <script src="/temporada/d10.js?v=11"></script>
@@ -677,7 +677,7 @@
         <button class="master-tab-button" type="button" data-master-tab="monsters" onclick="switchMasterTab('monsters')">👹 MONSTROS</button>
         <button class="master-tab-button" type="button" data-master-tab="clues" onclick="switchMasterTab('clues')">🔎 PISTAS</button>
         <button class="master-tab-button" type="button" data-master-tab="rules" onclick="switchMasterTab('rules')">REGRAS</button>
-        <button class="master-tab-button" type="button" data-master-tab="minigames" onclick="switchMasterTab('minigames')">MINIGAMES</button>
+        <button class="master-tab-button" type="button" data-master-tab="minigames" onclick="switchMasterTab('minigames')">MECÂNICAS</button>
         <button class="master-tab-button" type="button" data-master-tab="lumina" onclick="switchMasterTab('lumina')">🌐 LUMINA</button>
     </nav>
 
@@ -821,10 +821,10 @@
     </section>
     <section id="master-tab-minigames" class="master-tab-panel master-campaign" aria-labelledby="master-minigames-title">
         <header class="master-rules-header minigames-header">
-            <div><div class="cabin-kicker">VESTÍGIOS · ATIVIDADES INTERATIVAS</div><h2 id="master-minigames-title">Minigames</h2></div>
+            <div><div class="cabin-kicker">VESTÍGIOS · ATIVIDADES INTERATIVAS</div><h2 id="master-minigames-title">Mecânicas</h2></div>
             <div class="cabin-overlay-label"><span>●</span> OVERLAY AO VIVO<small>O desafio selecionado será exibido no overlay da mesa.</small></div>
         </header>
-        <div id="master-minigames-content" class="master-rules-results"></div>
+        <div id="mechanics-menu" class="chase-menu"></div><div id="master-minigames-content" class="master-rules-results"></div><div id="master-chase-content" class="master-rules-results" hidden></div>
     </section>
     <section id="master-tab-lumina" class="lumina-workspace master-tab-panel">
         <div class="lumina-master-panel">
@@ -1577,7 +1577,7 @@
             if (selectedTab === 'lumina') renderLuminaControl();
             if (selectedTab === 'rules') window.MasterRules?.render();
             if (selectedTab === 'minigames') window.MasterRules?.renderMinigames();
-            window.MasterRules?.setCabinOverlay(selectedTab === 'minigames');
+            window.Mechanics?.setVisible(selectedTab === 'minigames');
         }
 
         function normalizeCatalogText(value) {
@@ -1645,6 +1645,7 @@
         // A cabana consulta apenas personagens da mesa atual, sem editar fichas.
         window.CabinCharacters = {
             publish(state){if(socket.connected)socket.emit('cabin_master_state',{mesa:masterTableCode,...state});},
+            publishChase(state){if(socket.connected)socket.emit('chase_master_state',{mesa:masterTableCode,...state});},
             async list(){
                 const table=masterTableCode;
                 const result=await OLNative.listPlayers(OLFirebase.seasonScopedTable(table),'temporada');
@@ -1657,13 +1658,13 @@
             async read(id){
                 const table=masterTableCode,live=connectedPlayers.get(String(id));
                 const state=live?.fullData?.temporada?.state||live?.exilioState;
-                if(live?.online!==false&&state?.skillDomains&&typeof state.skillDomains==='object'&&!Array.isArray(state.skillDomains))return {name:recipientDisplayName(state.name||live.nome,id),domains:state.skillDomains};
+                if(live?.online!==false&&state?.skillDomains&&typeof state.skillDomains==='object'&&!Array.isArray(state.skillDomains))return {name:recipientDisplayName(state.name||live.nome,id),domains:state.skillDomains,attrs:state.attrs||{},bonuses:state.skillBonuses||{}};
                 const saved=await OLFirebase.loadCharacter(table,'temporada',id);
                 if(table!==masterTableCode)throw Error('A mesa mudou.');
                 if(!saved?.sheetJson)throw Error('Ficha ainda não salva.');
                 const snap=JSON.parse(saved.sheetJson);
                 if(!snap?.state||!snap.state.skillDomains||typeof snap.state.skillDomains!=='object'||Array.isArray(snap.state.skillDomains))throw Error('Perícias indisponíveis.');
-                return {name:recipientDisplayName(snap.state.name||live?.nome,id),domains:snap.state.skillDomains};
+                return {name:recipientDisplayName(snap.state.name||live?.nome,id),domains:snap.state.skillDomains,attrs:snap.state.attrs||{},bonuses:snap.state.skillBonuses||{}};
             }
         };
 
@@ -4233,10 +4234,12 @@
         updateMasterTableUI();
 
         socket.on('cabin_player_action',data=>window.MasterRules?.receiveCabinAction(data));
+        socket.on('chase_player_action',data=>window.Mechanics?.receive(data));
         socket.on('connect', () => {
             updateConnection(true);
             socket.emit('master_ready', { mesa: masterTableCode });
             window.MasterRules?.publishCabin();
+            window.Mechanics?.publish();
             publishInitiativeState();
             socket.emit('lumina_master_set',{ mesa: masterTableCode,enabled: luminaEnabled });
         });
@@ -4287,6 +4290,7 @@
         switchMasterTab(localStorage.getItem(masterStorageKey('mestre_active_tab')));
     </script>
     <script src="/bestiary-exilio-master.js?v=cinco-atributos-1"></script>
-    <script src="/master-rules.js?v=minigames-overlay-20261206"></script>
+    <script src="/master-rules.js?v=mecanicas-20261206"></script>
+    <script src="/chase.js?v=1"></script><script>window.Mechanics?.initMaster();</script>
 </body>
 </html>
