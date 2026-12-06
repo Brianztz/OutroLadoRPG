@@ -46,7 +46,7 @@ test('mobile layout reuses original controls, preserves skills and switches back
   let narrow=true,onChange;
   w.matchMedia=()=>({get matches(){return narrow},addEventListener(event,handler){if(event==='change')onChange=handler;}});
   const originalSkillGrid=w.document.getElementById('sheet-skills-grid');
-  const originalAttr=w.document.querySelector('.attr[data-attr="potencia"]');
+  const originalAttr=w.document.querySelector('.attr[data-attr="forca"]');
   w.eval(fs.readFileSync(path.join(root,'public/temporada/mobile.js'),'utf8'));
   const mobile=w.document.getElementById('mobile-sheet');
   assert.equal(mobile.hidden,false);
@@ -54,15 +54,15 @@ test('mobile layout reuses original controls, preserves skills and switches back
   assert.equal(w.document.querySelector('#mobile-skills-mount #sheet-skills-grid'),originalSkillGrid);
   assert.equal(originalSkillGrid.querySelectorAll('[data-skill]').length,17);
   assert(originalAttr,'controle original de Potência');
-  assert.equal(w.document.querySelector('#mobile-attrs-mount .attr[data-attr="potencia"]'),originalAttr);
+  assert.equal(w.document.querySelector('#mobile-attrs-mount .attr[data-attr="forca"]'),originalAttr);
   w.document.getElementById('mobile-level-plus').click();
   assert.equal(w.SeasonSheet.getState().level,2);
   w.document.getElementById('mobile-level-minus').click();
   assert.equal(w.SeasonSheet.getState().level,1);
   originalAttr.click();
-  assert.equal(w.SeasonSheet.getState().attrs.potencia,1);
-  w.document.querySelector('[data-mobile-attr="potencia"] .mobile-attr-minus').click();
-  assert.equal(w.SeasonSheet.getState().attrs.potencia,0);
+  assert.equal(w.SeasonSheet.getState().attrs.forca,1);
+  w.document.querySelector('[data-mobile-attr="forca"] .mobile-attr-minus').click();
+  assert.equal(w.SeasonSheet.getState().attrs.forca,0);
   w.SeasonPortrait.avatar=()=> 'data:image/png;base64,AAAA';
   w.dispatchEvent(new w.Event('season:change'));
   assert(w.document.getElementById('mobile-avatar-img').src.startsWith('data:image/png;base64,AAAA'));
@@ -74,7 +74,7 @@ test('mobile layout reuses original controls, preserves skills and switches back
   assert.equal(w.document.querySelector('#mobile-skills-mount #sheet-skills-grid'),originalSkillGrid);
   w.document.getElementById('season-retry').click();
   await delay(650);
-  assert.equal(writes.at(-1).state.attrs.potencia,0);
+  assert.equal(writes.at(-1).state.attrs.forca,0);
   assert.equal(app.errors.length,0);
  }finally{app.dom.window.close();}
 });
@@ -173,13 +173,13 @@ test('ficha avulsa funciona sem autenticação, socket, código de mesa ou grava
   assert.equal(w.document.getElementById('season-copy-solo').hidden,true);
   const name=w.document.getElementById('char-name');name.value='Clara avulsa';name.dispatchEvent(new w.Event('input',{bubbles:true}));
   name.dispatchEvent(new w.Event('change',{bubbles:true}));
-  w.document.querySelector('.v3-attributes[data-attr="potencia"]').click();
+  w.document.querySelector('.v3-attributes[data-attr="forca"]').click();
   saved=w.localStorage.getItem(w.SeasonContext.stateKey);
   assert.equal(JSON.parse(saved).name,'CLARA AVULSA');
-  assert.equal(JSON.parse(saved).attrs.potencia,1);
+  assert.equal(JSON.parse(saved).attrs.forca,1);
  }finally{a.dom.window.close();}
  const b=await setup({solo:true,storage:{'ol_temporada_solo_v1:state':saved}});
- try{assert.equal(b.w.SeasonSheet.getState().name,'CLARA AVULSA');assert.equal(b.w.SeasonSheet.getState().attrs.potencia,1);assert.deepEqual(b.authCalls,[]);}
+ try{assert.equal(b.w.SeasonSheet.getState().name,'CLARA AVULSA');assert.equal(b.w.SeasonSheet.getState().attrs.forca,1);assert.deepEqual(b.authCalls,[]);}
  finally{b.dom.window.close();}
 });
 test('parâmetro solo junto de mesa não contorna autenticação',async()=>{
@@ -188,7 +188,7 @@ test('parâmetro solo junto de mesa não contorna autenticação',async()=>{
  finally{a.dom.window.close();}
 });
 test('jogador copia ficha avulsa mediante confirmação, com geração nova e original intacta',async()=>{
- const draft=JSON.stringify({name:'Clara avulsa',attrs:{potencia:2},skills:{},masterGrantScope:'antiga'});
+ const draft=JSON.stringify({name:'Clara avulsa',attrs:{forca:2},skills:{},masterGrantScope:'antiga'});
  const a=await setup({storage:{'ol_temporada_solo_v1:state':draft}});
  try{
   const {w}=a,button=w.document.getElementById('season-copy-solo');
@@ -196,7 +196,7 @@ test('jogador copia ficha avulsa mediante confirmação, com geração nova e or
   w.confirm=()=>false;button.click();assert.notEqual(w.SeasonSheet.getState().name,'Clara avulsa');
   w.confirm=()=>true;button.click();await delay(150);
   assert.equal(w.SeasonSheet.getState().name,'Clara avulsa');
-  assert.equal(w.SeasonSheet.getState().attrs.potencia,2);
+  assert.equal(w.SeasonSheet.getState().attrs.forca,2);
   assert.notEqual(w.SeasonSheet.getState().masterGrantScope,'antiga');
   assert.equal(w.localStorage.getItem('ol_temporada_solo_v1:state'),draft);
   assert.equal(a.writes.at(-1).state.name,'Clara avulsa');
@@ -225,7 +225,7 @@ test('textos oficiais de vivências e rituais não referenciam nomes antigos de 
  for(const o of occupations){assert(!obsolete.test(o.domains),o.name);assert(!obsolete.test(o.vivencia),o.name);}
  for(const [name,,,,resistance,desc] of rituals){assert(!obsolete.test(resistance),name);assert(!obsolete.test(desc),name);}
  assert(occupations.some(o=>o.domains.includes('Discernimento')));
- assert(rituals.some(r=>r[4]==='CNS + Discernimento'));
+ assert(rituals.some(r=>r[4]==='PRE + Discernimento'));
  assert(rituals.some(r=>r[5].includes('Furtividade')));
  assert.match(code,/:displaySkillTerms\(entry\.description\)/);
  const master=fs.readFileSync(path.join(root,'public/mestre-temporada.html'),'utf8');
@@ -372,10 +372,10 @@ test('condições oficiais são selecionadas do livro, sem campos de penalidade 
   apply('Confuso');assert.equal(api.getState().exilioManagement.conditions.length,2);
   el('exilio-management-dialog').close();
   const rolls=[];w.addEventListener('season:roll',e=>rolls.push(e.detail));
-  const attr=d.querySelector('.attr[data-attr="potencia"]');
+  const attr=d.querySelector('.attr[data-attr="forca"]');
   attr.dispatchEvent(new w.MouseEvent('click',{shiftKey:true,bubbles:true}));
   const pool=rolls.at(-1).pool;
-  assert.equal(pool.value,pool.dice[0]+pool.dice[1]+(api.getState().attrs.potencia||0)-2);
+  assert.equal(pool.value,pool.dice[0]+pool.dice[1]+(api.getState().attrs.forca||0)-2);
   assert.equal(app.errors.length,0);
  }finally{app.dom.window.close();}
 });
@@ -674,8 +674,8 @@ test('damage final value includes potency and flat modifiers exactly once on a c
   const app=await setup();
   try{
     const {w}=app,doc=w.document;let pool;
-    const state=w.SeasonSheet.getState();state.attrs.potencia=3;
-    state.combat={move:6,defense:0,attacks:[{id:'crit',name:'Teste crítico',skill:'CONFRONTO',damage:'2d4+2-1',attr:'potencia',mult:2}]};
+    const state=w.SeasonSheet.getState();state.attrs.forca=3;
+    state.combat={move:6,defense:0,attacks:[{id:'crit',name:'Teste crítico',skill:'CONFRONTO',damage:'2d4+2-1',attr:'forca',mult:2}]};
     w.SeasonSheet.applyState(state);w.Math.random=()=>.5;
     w.addEventListener('season:roll',event=>{pool=event.detail.pool;});
     const row=doc.querySelector('#combat-attacks .combat-roll-row');
@@ -903,5 +903,22 @@ test('fundo novo da primeira aba mantém proporção e atributos identificáveis
  assert.equal(asset.readUInt16LE(28)&0x3fff,909);
  assert(css.includes("url('/temporada/assets/fundo-primeira-aba.webp') left top/1920px 909px"));
  assert(!css.includes('fundo-exilio-t2-20261111.webp'));
- for(const name of ['POTÊNCIA','DESTREZA','CONSTITUIÇÃO','RACIOCÍNIO','CONSCIÊNCIA','EXPRESSÃO'])assert(html.includes('data-attribute-label="'+name+'"'));
+ for(const name of ['FORÇA','AGILIDADE','VIGOR','INTELECTO','PRESENÇA'])assert(html.includes('data-attribute-label="'+name+'"'));
+});
+
+test('migra seis atributos para cinco sem apagar recursos nem escolhas de avanço',async()=>{
+ const app=await setup({solo:true});try{
+  const {w}=app,api=w.SeasonSheet,d=w.document;
+  const original={...api.getState(),attributeSchema:undefined,origin:'Vanguarda',paranormalInfluence:3,attrs:{forca:0,agilidade:0,vigor:0,intelecto:0,presenca:0,potencia:2,destreza:1,constituicao:3,raciocinio:1,consciencia:2,expressao:4},resources:{life:{current:17,max:40},sanity:{current:12,max:35}},exilioResourceLedger:{life:15,sanity:9,ip:3,klass:'Vanguarda'},exilioProgression:{attrs:{3:'consciencia'}},combat:{move:6,defense:0,attacks:[{id:'old',name:'Teste',skill:'CONFRONTO',damage:'1d6',attr:'potencia',attackAttribute:'destreza'}]}};
+  api.applyState(original);
+  const next=api.getState();
+  assert.deepEqual(JSON.parse(JSON.stringify(next.attrs)),{forca:2,agilidade:1,vigor:3,intelecto:1,presenca:4});
+  assert.equal(next.legacyAttributes.consciencia,2);assert.equal(next.legacyAttributes.expressao,4);
+  assert.deepEqual(JSON.parse(JSON.stringify(next.resources)),JSON.parse(JSON.stringify(original.resources)));
+  assert.equal(next.exilioProgression.attrs[3],'presenca');
+  assert.equal(next.combat.attacks[0].attr,'forca');assert.equal(next.combat.attacks[0].attackAttribute,'agilidade');
+  assert.equal(d.querySelectorAll('.v3-attributes').length,5);
+  api.applyState(next);assert.deepEqual(JSON.parse(JSON.stringify(api.getState().attrs)),JSON.parse(JSON.stringify(next.attrs)));
+  assert.equal(api.project().attrs.attr_pre,4);assert.equal(app.errors.length,0);
+ }finally{app.dom.window.close();}
 });

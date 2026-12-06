@@ -847,12 +847,11 @@
                 <section class="monster-form-section">
                     <h3 class="monster-form-section-title">Atributos do Exílio (2d10 + atributo)</h3>
                     <div class="monster-form-grid six">
-                        <div class="monster-form-field"><label for="monster-form-potencia">POTÊNCIA</label><input id="monster-form-potencia" class="monster-input" type="number" step="1" value="0"></div>
-                        <div class="monster-form-field"><label for="monster-form-destreza">DESTREZA</label><input id="monster-form-destreza" class="monster-input" type="number" step="1" value="0"></div>
-                        <div class="monster-form-field"><label for="monster-form-constituicao">CONSTITUIÇÃO</label><input id="monster-form-constituicao" class="monster-input" type="number" step="1" value="0"></div>
-                        <div class="monster-form-field"><label for="monster-form-raciocinio">RACIOCÍNIO</label><input id="monster-form-raciocinio" class="monster-input" type="number" step="1" value="0"></div>
-                        <div class="monster-form-field"><label for="monster-form-consciencia">CONSCIÊNCIA</label><input id="monster-form-consciencia" class="monster-input" type="number" step="1" value="0"></div>
-                        <div class="monster-form-field"><label for="monster-form-expressao">EXPRESSÃO</label><input id="monster-form-expressao" class="monster-input" type="number" step="1" value="0"></div>
+                        <div class="monster-form-field"><label for="monster-form-forca">FORÇA</label><input id="monster-form-forca" class="monster-input" type="number" step="1" value="0"></div>
+                        <div class="monster-form-field"><label for="monster-form-agilidade">AGILIDADE</label><input id="monster-form-agilidade" class="monster-input" type="number" step="1" value="0"></div>
+                        <div class="monster-form-field"><label for="monster-form-vigor">VIGOR</label><input id="monster-form-vigor" class="monster-input" type="number" step="1" value="0"></div>
+                        <div class="monster-form-field"><label for="monster-form-intelecto">INTELECTO</label><input id="monster-form-intelecto" class="monster-input" type="number" step="1" value="0"></div>
+                        <div class="monster-form-field"><label for="monster-form-presenca">PRESENÇA</label><input id="monster-form-presenca" class="monster-input" type="number" step="1" value="0"></div>
                     </div>
                 </section>
 
@@ -1152,7 +1151,7 @@
         <iframe id="iframe-ficha" src="" title="Ficha completa do jogador"></iframe>
     </div>
 
-    <script src="/bestiary-exilio.js?v=pericias-oficiais-20261127"></script>
+    <script src="/bestiary-exilio.js?v=cinco-atributos-1"></script>
     <script src="catalog-data.js"></script>
     <script src="/socket.io/socket.io.js?v=season2-2"></script>
     <script src="/season-socket-adapter.js?v=3"></script>
@@ -1199,8 +1198,8 @@
         }
         let luminaEnabled = loadLuminaAccess(masterTableCode);
         let initiativeState = loadInitiativeState();
-        const EXILIO_MONSTER_ATTRIBUTES=[["potencia","POTÊNCIA","POT"],["destreza","DESTREZA","DES"],["constituicao","CONSTITUIÇÃO","CON"],["raciocinio","RACIOCÍNIO","RAC"],["consciencia","CONSCIÊNCIA","CNS"],["expressao","EXPRESSÃO","EXP"]];
-        const EXILIO_MONSTER_SKILLS=[["ATLETISMO","potencia"],["CONFRONTO","potencia"],["CRIME","destreza"],["PRECISÃO","destreza"],["MOBILIDADE","destreza"],["DISCRIÇÃO","destreza"],["RESISTÊNCIA","constituicao"],["OBSERVAÇÃO","consciencia"],["INVESTIGAÇÃO","raciocinio"],["CONHECIMENTO","raciocinio"],["TECNOLOGIA","raciocinio"],["MEDICINA","raciocinio"],["INFLUÊNCIA","expressao"],["SENSIBILIDADE","consciencia"],["SOBREVIVÊNCIA","consciencia"],["OFÍCIO","raciocinio"],["ANOMALIAS","consciencia"]];
+        const EXILIO_MONSTER_ATTRIBUTES=[["forca","FORÇA","FOR"],["agilidade","AGILIDADE","AGI"],["vigor","VIGOR","VIG"],["intelecto","INTELECTO","INT"],["presenca","PRESENÇA","PRE"]];
+        const EXILIO_MONSTER_SKILLS=[["ATLETISMO","forca"],["CONFRONTO","forca"],["PRECISÃO","agilidade"],["MOBILIDADE","agilidade"],["DISCRIÇÃO","agilidade"],["RESISTÊNCIA","vigor"],["OBSERVAÇÃO","intelecto"],["INVESTIGAÇÃO","intelecto"],["CONHECIMENTO","intelecto"],["TECNOLOGIA","intelecto"],["MEDICINA","intelecto"],["INFLUÊNCIA","presenca"],["SENSIBILIDADE","presenca"],["SOBREVIVÊNCIA","intelecto"],["OFÍCIO","intelecto"],["ANOMALIAS","presenca"],["CRIME","agilidade"]];
         const exilioMonsterDisplayNames={"DISCRIÇÃO":"FURTIVIDADE","PRECISÃO":"PONTARIA","SENSIBILIDADE":"DISCERNIMENTO"};
         const displayExilioMonsterSkill=name=>exilioMonsterDisplayNames[name]||name;
         const EXILIO_MONSTER_MATRICES=["Medo","Lembrança","Carne","Ruptura","Eco","Vazio"];
@@ -3301,13 +3300,22 @@
         });
 
 
+        function readFiveAttributes(source={},schema){
+            const val=k=>exilioInteger(source[k]);
+            const old=['potencia','destreza','constituicao','raciocinio','consciencia','expressao'];
+            if(schema!==5&&old.some(k=>source[k]!=null)&&(old.some(k=>val(k)!==0)||!['forca','agilidade','vigor','intelecto','presenca'].some(k=>val(k)!==0))){
+                const pres=['consciencia','expressao'].filter(k=>source[k]!=null).map(val);
+                return {forca:val('potencia'),agilidade:val('destreza'),vigor:val('constituicao'),intelecto:val('raciocinio'),presenca:pres.length?Math.max(...pres):0};
+            }
+            return {forca:exilioInteger(source.forca??source.for),agilidade:exilioInteger(source.agilidade??source.agi),vigor:exilioInteger(source.vigor??source.vig),intelecto:exilioInteger(source.intelecto??source.int),presenca:exilioInteger(source.presenca??source.pre)};
+        }
         function normalizeExilioMonster(monster) {
             const existing=monster&&typeof monster==='object'?monster:{};
             const originalAttrs=existing.attrs&&typeof existing.attrs==='object'?existing.attrs:{};
             const originalSkills=existing.skills&&typeof existing.skills==='object'?existing.skills:{};
-            const legacyAttributes={potencia:'for',destreza:'agi',constituicao:'vig',raciocinio:'int',consciencia:null,expressao:'pre'};
+            const legacyAttributes={forca:'for',agilidade:'agi',vigor:'vig',intelecto:'int',presenca:'pre'};
             const legacySkills={'RESISTÊNCIA':'fortitude','MOBILIDADE':'reflexos','SENSIBILIDADE':'vontade','OBSERVAÇÃO':'percepcao'};
-            const attrs={...originalAttrs},skills={...originalSkills};
+            const attrs=readFiveAttributes(originalAttrs,existing.attributeSchema),skills={...originalSkills};
             for(const [key] of EXILIO_MONSTER_ATTRIBUTES)
                 if(!Number.isFinite(Number(attrs[key])))attrs[key]=exilioInteger(legacyAttributes[key]?originalAttrs[legacyAttributes[key]]:0);
                 else attrs[key]=exilioInteger(attrs[key]);
@@ -3322,7 +3330,7 @@
             return {...existing,
                 id:String(existing.id||'monster_'+Date.now()+'_'+Math.random().toString(36).slice(2,7)),
                 name:String(existing.name||'Criatura sem nome'),
-                attrs,skills,life:Math.max(0,Math.min(maxLife,exilioInteger(existing.life??maxLife))),maxLife,
+                attributeSchema:5,legacyAttributes:existing.legacyAttributes||(['potencia','destreza','constituicao','raciocinio','consciencia','expressao'].some(k=>k in originalAttrs)?{...originalAttrs}:undefined),attrs,skills,life:Math.max(0,Math.min(maxLife,exilioInteger(existing.life??maxLife))),maxLife,
                 mental:Math.max(0,Math.min(maxMental,exilioInteger(existing.mental??maxMental))),maxMental,
                 matrix,secondaryMatrix,ip:Math.max(0,Math.min(10,exilioInteger(existing.ip??0))),
                 move:Math.max(0,Number(existing.move??6)||0),defense:Math.max(0,exilioInteger(existing.defense??0)),
@@ -3370,7 +3378,7 @@
                 color:value>=21?'var(--accent-yellow)':value>=16?'var(--accent-blue)':value>=11?'var(--accent-green)':'var(--accent-red)'};
         }
         function monsterSkillModifier(monster,name) {
-            const attribute=EXILIO_MONSTER_SKILLS.find(entry=>entry[0]===name)?.[1]||'destreza';
+            const attribute=EXILIO_MONSTER_SKILLS.find(entry=>entry[0]===name)?.[1]||'agilidade';
             return exilioInteger(monster.attrs[attribute])+exilioInteger(monster.skills[name]);
         }
 
@@ -3886,7 +3894,8 @@
             const exilioIp = Math.max(0,Math.min(10,exilioInteger(exilioState.paranormalInfluence??0)));
             const exilioClass = ['Mundano','Vanguarda','Analista','Canalizador'].includes(exilioState.origin)?exilioState.origin:'Mundano';
             const exilioOccupation = String(exilioState.occupation||'Sem ocupação');
-            const exilioAttributes = EXILIO_MONSTER_ATTRIBUTES.map(([key,,abbr])=>'<span class="exilio-player-attribute">'+abbr+' <b>'+escapeHtml(exilioState.attrs?.[key]??0)+'</b></span>').join('');
+            const activeAttributes=readFiveAttributes(exilioState.attrs,exilioState.attributeSchema);
+            const exilioAttributes = EXILIO_MONSTER_ATTRIBUTES.map(([key,,abbr])=>'<span class="exilio-player-attribute">'+abbr+' <b>'+escapeHtml(activeAttributes[key]??0)+'</b></span>').join('');
             const exilioTrainedSkills = renderPlayerTrainedSkills(exilioState);
             const code = String(data.codigo);
             connectedPlayers.set(code, data);
@@ -4203,7 +4212,7 @@
         setCombatMode(combatModeEnabled);
         switchMasterTab(localStorage.getItem(masterStorageKey('mestre_active_tab')));
     </script>
-    <script src="/bestiary-exilio-master.js?v=monster-modal-v3"></script>
-    <script src="/master-rules.js?v=4"></script>
+    <script src="/bestiary-exilio-master.js?v=cinco-atributos-1"></script>
+    <script src="/master-rules.js?v=cinco-atributos-1"></script>
 </body>
 </html>

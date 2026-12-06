@@ -7,7 +7,7 @@ const root=path.join(__dirname,'..');
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
-test('os seis atributos do novo livro funcionam mesmo quando Firebase está indisponível',async()=>{
+test('os cinco atributos do novo livro funcionam mesmo quando Firebase está indisponível',async()=>{
   const errors=[],sent=[],events={};
   const virtualConsole=new VirtualConsole();
   virtualConsole.on('jsdomError',error=>errors.push(error));
@@ -42,7 +42,7 @@ test('os seis atributos do novo livro funcionam mesmo quando Firebase está indi
     assert(w.SeasonSheet,'sheet should boot');
     assert.equal(w.document.getElementById('page-principal').inert,false,'offline page must unlock');
     assert.match(w.document.getElementById('season-status').textContent,/MODO LOCAL/);
-    const names=['potencia','destreza','constituicao','raciocinio','consciencia','expressao'];
+    const names=['forca','agilidade','vigor','intelecto','presenca'];
     const rollEvents=[];
     w.addEventListener('season:roll',event=>rollEvents.push(event.detail));
     for(const name of names){
@@ -74,13 +74,13 @@ test('os seis atributos do novo livro funcionam mesmo quando Firebase está indi
       assert.equal(JSON.parse(w.localStorage.getItem(w.SeasonContext.stateKey)).attrs[name],0);
     }
     // Shift+click rolls without changing the attribute.
-    const potencia=w.document.querySelector('.v3-attributes[data-attr="potencia"]');
-    potencia.dispatchEvent(new w.MouseEvent('click',{shiftKey:true,bubbles:true}));
-    assert.equal(w.SeasonSheet.getState().attrs.potencia,0);
+    const forca=w.document.querySelector('.v3-attributes[data-attr="forca"]');
+    forca.dispatchEvent(new w.MouseEvent('click',{shiftKey:true,bubbles:true}));
+    assert.equal(w.SeasonSheet.getState().attrs.forca,0);
     assert.equal(rollEvents.at(-1).pool.dice.length,2);
     assert.equal(rollEvents.at(-1).pool.value,rollEvents.at(-1).pool.dice.reduce((a,b)=>a+b,0));
     await delay(240);
-    assert(sent.some(packet=>packet.name==='status_change'&&packet.data.fullData.temporada.state.attrs.potencia===0),
+    assert(sent.some(packet=>packet.name==='status_change'&&packet.data.fullData.temporada.state.attrs.forca===0),
       'realtime sync should keep working without cloud writes');
     w.document.getElementById('season-retry').click();
     await delay(75);

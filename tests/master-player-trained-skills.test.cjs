@@ -24,7 +24,7 @@ function packet(domains) {
     nome:'Clara',vida_atual:12,vida_max:22,
     fullData:{sheetType:'temporada',temporada:{state:{
       name:'Clara',origin:'Analista',occupation:'Acadêmico',
-      attrs:{potencia:1},resources:{life:{current:12,max:22}},
+      attrs:{forca:1},resources:{life:{current:12,max:22}},
       skillDomains:domains
     }}}
   };

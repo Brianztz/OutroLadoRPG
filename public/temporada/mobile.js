@@ -9,7 +9,7 @@
   const media=window.matchMedia('(max-width: 1199px), (max-width: 1399px) and (orientation: portrait)');
   const byId=id=>document.getElementById(id);
   const originals=new Map();
-  const labels={potencia:'POTÊNCIA',destreza:'DESTREZA',constituicao:'CONSTITUIÇÃO',raciocinio:'RACIOCÍNIO',consciencia:'CONSCIÊNCIA',expressao:'EXPRESSÃO'};
+  const labels={"forca":"FORÇA","agilidade":"AGILIDADE","vigor":"VIGOR","intelecto":"INTELECTO","presenca":"PRESENÇA"};
   let active=false,lastAvatar=null,inventoryClueDrawer=null;
 
   function move(node,target){
@@ -57,7 +57,7 @@
     const attrMount=byId('mobile-attrs-mount');
     attrMount.replaceChildren();
     for(const [id,title] of Object.entries(labels)){
-      const node=document.querySelector('.attr[data-attr="'+id+'"]');
+      const node=document.querySelector('.v3-attributes[data-attr="'+id+'"]');
       if(!node)continue;
       const row=document.createElement('div');
       row.className='mobile-attr-row';row.dataset.mobileAttr=id;
