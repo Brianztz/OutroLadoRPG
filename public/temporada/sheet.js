@@ -795,21 +795,9 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
       const label=document.createElement('div');label.className='manage-condition-description';
       const title=document.createElement('strong');title.textContent=condition.name;
       const effect=document.createElement('small');effect.textContent=definition?.effect||'Registro antigo, sem efeito automático. Remova e selecione uma condição oficial.';
-      const duration=document.createElement('small');duration.textContent=condition.scope!=='manual'?condition.remaining+' '+scopeLabel(condition.scope):'Conforme efeito ou remoção';
-      label.append(title,effect,duration);
+      label.append(title,effect);
       const remove=document.createElement('button');remove.type='button';remove.textContent='Remover';remove.onclick=()=>{m.conditions=m.conditions.filter(x=>x.id!==condition.id);logChange('Condição removida: '+condition.name);save();renderManagement();};
       const actions=document.createElement('div');actions.className='manage-condition-actions';
-      if(condition.scope!=='manual'){
-        const step=document.createElement('button');step.type='button';step.textContent='−1';step.title='Reduzir duração em um período';step.setAttribute('aria-label','Reduzir duração de '+condition.name+' em um período');
-        step.onclick=()=>{
-          const current=management().conditions.find(x=>x.id===condition.id);
-          if(!current)return;
-          current.remaining=Math.max(0,(Number(current.remaining)||1)-1);
-          if(!current.remaining){management().conditions=management().conditions.filter(x=>x.id!==current.id);logChange('Condição encerrada: '+current.name);}
-          save();renderManagement();
-        };
-        actions.append(step);
-      }
       actions.append(remove);row.append(label,actions);list.append(row);
     }
     if(!m.conditions.length){const empty=document.createElement('p');empty.className='manage-empty';empty.textContent='Nenhuma condição aplicada manualmente.';list.append(empty);}
@@ -860,7 +848,6 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
   $('exilio-advance-direct').onclick=()=>{renderProgressChoices();$('exilio-progress-dialog').showModal();};
   function refreshConditionFields(){
     const definition=conditionByName($('exilio-condition-name').value);
-    $('exilio-condition-duration').disabled=$('exilio-condition-scope').value==='manual';
     $('exilio-condition-preview').textContent=definition?.effect||'Selecione uma condição para consultar seu efeito.';
   }
   for(const group of [...new Set(officialConditions.map(c=>c.group))]){
@@ -870,21 +857,17 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
     }
     $('exilio-condition-name').append(optgroup);
   }
-  $('exilio-condition-name').addEventListener('change',()=>{
-    const definition=conditionByName($('exilio-condition-name').value);
-    $('exilio-condition-scope').value=definition?.scope||'manual';$('exilio-condition-duration').value='1';refreshConditionFields();
-  });
-  $('exilio-condition-scope').addEventListener('change',refreshConditionFields);
+  $('exilio-condition-name').addEventListener('change',refreshConditionFields);
   refreshConditionFields();
   $('exilio-condition-form').onsubmit=event=>{
     event.preventDefault();
-    const definition=conditionByName($('exilio-condition-name').value),scope=$('exilio-condition-scope').value,remaining=Number($('exilio-condition-duration').value);
-    if(!definition||!['manual','turno','rodada','cena','confronto'].includes(scope)||!Number.isInteger(remaining)||remaining<1||remaining>99)return;
+    const definition=conditionByName($('exilio-condition-name').value);
+    if(!definition)return;
     const m=management();
     if(m.conditions.some(c=>c.name===definition.name)){toast('Esta condição já está ativa.');return;}
     if(m.conditions.length>=30)return;
-    m.conditions.push({id:crypto.randomUUID(),name:definition.name,scope,remaining});
-    logChange('Condição aplicada: '+definition.name);save();$('exilio-condition-name').value='';$('exilio-condition-scope').value='manual';refreshConditionFields();$('exilio-condition-form').closest('details').open=false;renderManagement();
+    m.conditions.push({id:crypto.randomUUID(),name:definition.name,scope:'manual',remaining:1});
+    logChange('Condição aplicada: '+definition.name);save();$('exilio-condition-name').value='';refreshConditionFields();$('exilio-condition-form').closest('details').open=false;renderManagement();
   };
   $('exilio-manage-rest-short').onclick=()=>{applyExilioRest(false);renderManagement();};
   $('exilio-manage-rest-long').onclick=()=>{applyExilioRest(true);renderManagement();};

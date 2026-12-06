@@ -308,13 +308,14 @@ test('gerenciamento registra habilidade adquirida, custo e limite e conserva reg
   assert.equal(el('manage-conditions').hidden,false);assert.equal(el('manage-notes').hidden,true);
   el('exilio-condition-form').closest('details').open=true;
   el('exilio-condition-name').value='Atordoado';el('exilio-condition-name').dispatchEvent(new w.Event('change'));
-  assert.equal(el('exilio-condition-scope').value,'turno');assert.match(el('exilio-condition-preview').textContent,/−2/);
-  el('exilio-condition-scope').value='rodada';el('exilio-condition-duration').value='1';
+  assert.equal(el('exilio-condition-scope'),null);assert.equal(el('exilio-condition-duration'),null);assert.match(el('exilio-condition-preview').textContent,/−2/);
   el('exilio-condition-form').dispatchEvent(new w.Event('submit',{cancelable:true}));
   assert.equal(api.getState().exilioManagement.conditions.length,1);
   assert(Number(el('manage-condition-count').textContent)>=1);
   assert.equal(el('exilio-condition-form').closest('details').open,false);
-  el('exilio-conditions-list').querySelector('button[aria-label^="Reduzir duração"]').click();
+  assert.equal(api.getState().exilioManagement.conditions[0].scope,'manual');
+  assert.equal(el('exilio-conditions-list').querySelectorAll('button').length,1);
+  el('exilio-conditions-list').querySelector('button').click();
   assert.equal(api.getState().exilioManagement.conditions.length,0);
   el('manage-tab-session').click();
   assert.equal(d.querySelector('[data-exilio-advance]'),null);

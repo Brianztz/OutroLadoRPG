@@ -598,6 +598,21 @@
     <link rel="stylesheet" href="/temporada/master-responsive.css?v=1">
     <link rel="stylesheet" href="/temporada/equipment-panel.css?v=3">
 <script src="/temporada/d10.js?v=11"></script>
+<style>
+#condition-dialog .condition-player-heading{font-weight:700;color:#f0d4c0;margin:5px 0 0}
+#condition-player-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:9px;max-height:270px;overflow:auto;padding:3px}
+#condition-dialog .condition-player-card{display:flex;align-items:center;gap:11px;text-align:left;min-height:76px;padding:10px;border:1px solid #78483a;border-radius:5px;background:linear-gradient(135deg,#2a1914,#160e0c);color:#f4e1d4;cursor:pointer;min-width:0}
+#condition-dialog .condition-player-card[aria-pressed=true]{border-color:#efaa84;background:#49261a;box-shadow:inset 0 0 0 1px #efaa84}
+#condition-dialog .condition-player-card:focus-visible{outline:2px solid #ffd3b5;outline-offset:1px}
+#condition-dialog .condition-player-card:disabled{opacity:.65;cursor:default}
+.condition-player-avatar{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:50%;border:1px solid #9d6048;background:#352018;color:#efb48e;font:bold 18px Georgia;overflow:hidden}
+.condition-player-avatar img{width:100%;height:100%;object-fit:cover}
+.condition-player-info{display:grid;gap:5px;min-width:0}
+.condition-player-info strong{overflow-wrap:anywhere;font-size:14px}
+.condition-player-info small{font-size:11px;color:#cbb0a1}
+.condition-player-info .is-online{color:#a7d4a2}
+#condition-send:disabled{opacity:.55;cursor:not-allowed}
+</style>
 </head>
 <body>
     <header class="mestre-top-bar">
@@ -734,18 +749,10 @@
             </header>
             <div class="condition-fields">
                 <p id="condition-effect"></p>
-                <label>Jogador<select id="condition-player" required></select></label>
-                <div class="condition-duration">
-                    <label>Duração<select id="condition-scope">
-                        <option value="manual">Até remover</option>
-                        <option value="turno">Turnos</option>
-                        <option value="rodada">Rodadas</option>
-                        <option value="cena">Cenas</option>
-                        <option value="confronto">Confrontos</option>
-                    </select></label>
-                    <label hidden>Quantidade<input id="condition-remaining" type="number" min="1" max="99" required value="1" disabled></label>
-                </div>
-                <button type="submit" id="condition-send">Enviar condição</button>
+                <div class="condition-player-heading">Escolha um personagem</div>
+                <input type="hidden" id="condition-player" value="">
+                <div id="condition-player-cards" role="group" aria-label="Personagens disponíveis"></div>
+                <button type="submit" id="condition-send" disabled>Enviar condição</button>
                 <div id="condition-status" role="status" aria-live="polite"></div>
             </div>
         </form>
@@ -1602,8 +1609,8 @@
         const conditionResults = document.getElementById('condition-results');
         let conditionName = '';
         let conditionCategory = '';
-        const conditionScope = document.getElementById('condition-scope');
-        const conditionRemaining = document.getElementById('condition-remaining');
+        const conditionPlayerCards = document.getElementById('condition-player-cards');
+        let conditionSending = false;
         const conditionStatus = document.getElementById('condition-status');
         const conditionSend = document.getElementById('condition-send');
         let conditionRequest = null;
@@ -1617,19 +1624,31 @@
 
         function refreshConditionPlayers() {
             const previous = conditionPlayer.value;
-            const players = new Map(savedPlayerSheets.map(player => [String(player.code), player.name || player.code]));
-            for (const [code, player] of connectedPlayers) players.set(String(code), player.nome || players.get(String(code)) || code);
-            conditionPlayer.replaceChildren(new Option(players.size ? 'Escolha um jogador' : 'Nenhum jogador disponível', ''));
-            for (const [code, name] of [...players].sort((a,b) => a[1].localeCompare(b[1], 'pt-BR'))) {
-                conditionPlayer.add(new Option(recipientDisplayName(name, code), code));
+            const players = new Map();
+            for (const player of savedPlayerSheets) if (player?.code) players.set(String(player.code), {name:player.name,photo:player.foto});
+            for (const [code, player] of connectedPlayers) {
+                const key=String(code), prior=players.get(key);
+                players.set(key,{name:player?.nome || prior?.name,photo:player?.foto || prior?.photo,online:player?.online!==false});
             }
-            if (players.has(previous)) conditionPlayer.value = previous;
-        }
-
-        function refreshConditionDuration() {
-            const manual = conditionScope.value === 'manual';
-            conditionRemaining.disabled = manual;
-            conditionRemaining.parentElement.hidden = manual;
+            conditionPlayer.value=players.has(previous)?previous:'';
+            conditionPlayerCards.replaceChildren();
+            for (const [code, player] of [...players].sort((a,b)=>recipientDisplayName(a[1].name,a[0]).localeCompare(recipientDisplayName(b[1].name,b[0]),'pt-BR'))) {
+                const name=recipientDisplayName(player.name,code);
+                const card=document.createElement('button');card.type='button';card.className='condition-player-card';card.value=code;
+                card.setAttribute('aria-pressed',String(conditionPlayer.value===code));
+                card.disabled=conditionSending;
+                const avatar=document.createElement('span');avatar.className='condition-player-avatar';avatar.setAttribute('aria-hidden','true');
+                if(player.photo){const img=document.createElement('img');img.src=player.photo;img.alt='';avatar.append(img);}
+                else avatar.textContent=name.charAt(0).toUpperCase();
+                const info=document.createElement('span');info.className='condition-player-info';
+                const title=document.createElement('strong');title.textContent=name;
+                const status=document.createElement('small');status.textContent=player.online?'Online':'Offline';status.className=player.online?'is-online':'is-offline';
+                info.append(title,status);card.append(avatar,info);
+                card.addEventListener('click',()=>{conditionPlayer.value=code;for(const button of conditionPlayerCards.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.value===code));conditionSend.disabled=conditionSending;});
+                conditionPlayerCards.append(card);
+            }
+            if(!players.size){const empty=document.createElement('p');empty.textContent='Nenhum personagem disponível.';conditionPlayerCards.append(empty);}
+            conditionSend.disabled=conditionSending||!conditionPlayer.value;
         }
 
         function chooseCondition(name, effect) {
@@ -1639,11 +1658,9 @@
             document.getElementById('condition-effect').textContent = effect;
             conditionStatus.textContent = '';
             conditionPlayer.value = '';
-            conditionScope.value = ['Atordoado','Lento','Amedrontado','Apavorado'].includes(name) ? 'turno' : 'manual';
-            refreshConditionDuration();
             refreshConditionPlayers();
             conditionDialog.showModal();
-            conditionPlayer.focus();
+            conditionPlayerCards.querySelector('button')?.focus();
             void refreshSavedPlayerSheets();
         }
 
@@ -1684,7 +1701,6 @@
         }
 
         conditionSearch.oninput = renderConditionCatalog;
-        conditionScope.onchange = refreshConditionDuration;
         document.getElementById('condition-button').onclick = () => {
             if (!conditionFilters.children.length) {
                 for (const group of ['', ...window.MasterRules.conditions.map(([name]) => name)]) {
@@ -1709,13 +1725,15 @@
             event.preventDefault();
             if (conditionSend.disabled) return;
             const code = conditionPlayer.value;
-            const player = conditionPlayer.selectedOptions[0].textContent;
-            const scope = conditionScope.value;
-            const payload = {name: conditionName, scope, remaining: scope === 'manual' ? 1 : Number(conditionRemaining.value)};
+            const selected = [...conditionPlayerCards.querySelectorAll('button')].find(card=>card.value===code);
+            if(!code||!selected)return;
+            const player = selected.querySelector('strong').textContent;
+            const payload = {name: conditionName, scope:'manual', remaining:1};
             const physical = OLFirebase.seasonScopedTable(masterTableCode, 'temporada');
             const key = JSON.stringify([physical, code, payload]);
             if (conditionRequest?.key !== key) conditionRequest = {key, id: crypto.randomUUID()};
-            conditionSend.disabled = true;
+            conditionSending=true;conditionSend.disabled = true;
+            for(const card of conditionPlayerCards.querySelectorAll('button'))card.disabled=true;
             conditionStatus.textContent = 'Enviando…';
             try {
                 await OLNative.grantCharacterContent(physical, [code], 'condition', payload, conditionRequest.id);
@@ -1724,7 +1742,8 @@
             } catch (error) {
                 conditionStatus.textContent = 'Falha ao enviar. Tente novamente.';
             } finally {
-                conditionSend.disabled = false;
+                conditionSending=false;
+                refreshConditionPlayers();
             }
         };
 
