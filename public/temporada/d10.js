@@ -9,11 +9,14 @@
     if(frames.has(canvas))cancelAnimationFrame(frames.get(canvas));
     frames.delete(canvas);
   }
+  function actionStyle(dice){
+    return Array.isArray(dice)&&dice.length===2&&dice.every(n=>Number.isInteger(n)&&n>=1&&n<=10)&&dice[0]===dice[1]?(dice[0]===1?'double-one':'double'):'normal';
+  }
   function play(canvas,dice,reveal){
     const pair=Array.isArray(dice)&&dice.length===2&&dice.every(n=>Number.isInteger(n)&&n>=1&&n<=10);
     // Action and damage use exactly the same solid, orientation and animation.
     // Keep the original numeric array API and callback for action callers.
-    if(pair){playDamage(canvas,dice.map(value=>({sides:10,value})),()=>reveal());return;}
+    if(pair){playDamage(canvas,dice.map(value=>({sides:10,value})),()=>reveal(),actionStyle(dice));return;}
     stop(canvas);canvas.width=840;canvas.height=340;canvas.style.display='none';reveal();
   }
   // Damage carries real face values and sides, never a second random roll.
@@ -76,7 +79,7 @@
   // One solid mesh from the first frame to the last. The angular offsets
   // decay to zero, leaving the selected face aimed directly at the camera.
   // No replacement icon, geometry crossfade or final-frame shape swap.
-  function drawDamageDie(ctx,die,x,y,size,progress,index){
+  function drawDamageDie(ctx,die,x,y,size,progress,index,style='normal'){
     const side=index%2?1:-1,mesh=meshFor(die.sides),chosen=(die.value-1)%mesh.length,target=mesh[chosen];
     const up=norm(sub(target.center,target.points[0])),right=cross(up,target.n);
     // A square face ends with horizontal/vertical edges rather than a diamond.
@@ -91,7 +94,9 @@
     ctx.save();
     ctx.translate(x+side*65*remaining*size/116,y-32*Math.abs(Math.sin(progress*3*Math.PI))*(1-progress)*size/116);
     ctx.scale(size,size);
-    const hue=side<0?12:27,saturation=side<0?73:29;
+    const accent=progress*progress,baseHue=side<0?12:27,baseSat=side<0?73:29;
+    const hue=style==='double'?baseHue+(44-baseHue)*accent:style==='double-one'?baseHue+(355-baseHue-360)*accent:baseHue;
+    const saturation=style==='double'?baseSat+(24-baseSat)*accent:style==='double-one'?baseSat+(55-baseSat)*accent:baseSat;
     const project=p=>{const [a,b,z]=toView(p);return [a-center[0]*offset,b-center[1]*offset,z];};
     const visible=mesh.map((face,i)=>({i,points:face.points.map(project),center:project(face.center),n:toView(face.n)}))
       .filter(face=>face.n[2]>.00001).sort((a,b)=>a.center[2]-b.center[2]);
@@ -101,7 +106,7 @@
       const top='hsl('+hue+' '+saturation+'% '+(14+light*34)+'%)',bottom='hsl('+hue+' '+saturation+'% '+(4+light*15)+'%)';
       if(glow?.addColorStop){glow.addColorStop(0,top);glow.addColorStop(1,bottom);}
       ctx.beginPath();face.points.forEach(([a,b],j)=>j?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.closePath();
-      ctx.fillStyle=glow?.addColorStop?glow:top;ctx.fill();ctx.lineJoin='round';ctx.lineWidth=.017;ctx.strokeStyle='#f5bc86';ctx.stroke();
+      ctx.fillStyle=glow?.addColorStop?glow:top;ctx.fill();ctx.lineJoin='round';ctx.lineWidth=.017;ctx.strokeStyle=progress>.85&&style==='double'?'#ded5b5':progress>.85&&style==='double-one'?'#c66a6a':'#f5bc86';ctx.stroke();
     }
     // Side-face lettering gradually becomes inconspicuous as the die settles;
     // the central face stays attached to the very same rotating solid.
@@ -109,7 +114,7 @@
     if(front)labels.push(front);
     for(const face of labels){
       const isResult=face.i===chosen,light=face.n[2];
-      const sideInk=Math.max(0,Math.min(1,(.96-progress)/.26));
+      const sideInk=.48+.52*Math.max(0,Math.min(1,(.96-progress)/.26));
       const ink=isResult?Math.min(1,light+.45*progress):Math.min(.92,light)*sideInk;
       if(ink<=.005)continue;
       const value=1+(die.value-1+face.i-chosen+mesh.length*die.sides)%die.sides;
@@ -125,7 +130,7 @@
     }
     ctx.restore();
   }
-  function playDamage(canvas,dice,reveal){
+  function playDamage(canvas,dice,reveal,style='normal'){
     stop(canvas);
     const valid=validDamageDice(dice);
     const ctx=valid&&window.CanvasRenderingContext2D&&canvas.getContext('2d');
@@ -137,10 +142,10 @@
     const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,start=performance.now(),duration=1300;
     function frame(now){
       const elapsed=reduced?duration:Math.max(0,now-start);ctx.clearRect(0,0,canvas.width,canvas.height);
-      dice.forEach((die,index)=>{const row=Math.floor(index/columns),column=index%columns,count=Math.min(columns,dice.length-row*columns);drawDamageDie(ctx,die,420+(column-(count-1)/2)*cell,9+(row+.5)*cell,size,Math.min(1,elapsed/(1100+index%3*100)),index);});
+      dice.forEach((die,index)=>{const row=Math.floor(index/columns),column=index%columns,count=Math.min(columns,dice.length-row*columns);drawDamageDie(ctx,die,420+(column-(count-1)/2)*cell,9+(row+.5)*cell,size,Math.min(1,elapsed/(1100+index%3*100)),index,style);});
       if(elapsed<duration)frames.set(canvas,requestAnimationFrame(frame));else{frames.delete(canvas);reveal(true);}
     }
     frame(start);
   }
-  window.OLDice={play,stop,playDamage,validDamageDice};
+  window.OLDice={play,stop,playDamage,validDamageDice,actionStyle};
 })();

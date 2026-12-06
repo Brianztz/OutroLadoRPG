@@ -603,7 +603,7 @@ test('2d10 animados terminam nos dois valores sorteados sem alterar a soma',asyn
     const ctx=new Proxy({
       createLinearGradient:()=>({addColorStop(){}}),
       clearRect(){faces=[];},
-      fillText(value){faces.push(value);}
+      fillText(value){if(this.fillStyle==='#fff4d8')faces.push(value);}
     },{get:(obj,key)=>obj[key]??(()=>{})});
     doc.getElementById('skill-dice-animation').getContext=()=>ctx;
     w.requestAnimationFrame=cb=>{next=cb;return 1;};
@@ -663,7 +663,7 @@ test('faceted damage dice settle on the real face for every common polyhedron',a
     assert.equal(revealed,true);
     assert.deepEqual(numbers,['3','5','7','9','11','19']);
     assert(polygons.length>=12,'the same solid polyhedra retain shaded facets');
-    assert.equal(neighborNumbers.length,0,'only the central result remains at rest');
+    assert(neighborNumbers.length>0,'visible side-face values remain faint at rest');
     assert.equal(app.errors.length,0);
   }finally{app.dom.window.close();}
 });
@@ -691,7 +691,7 @@ test('damage d10 pair spins and settles with exactly one centered value per die'
   try{
     const {w}=app,canvas=w.document.getElementById('skill-dice-animation');
     const marks=[];let next,revealed=false;w.CanvasRenderingContext2D=class {};
-    const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),clearRect(){marks.length=0;},translate(x,y){marks.push(['translate',x,y]);},scale(x,y){marks.push(['scale',x,y]);},fillText(v,x,y){marks.push(['text',v,x,y]);}}, {get:(o,k)=>o[k]??(()=>{})});
+    const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),clearRect(){marks.length=0;},translate(x,y){marks.push(['translate',x,y]);},scale(x,y){marks.push(['scale',x,y]);},fillText(v,x,y){marks.push([this.fillStyle==='#fff4d8'?'text':'side',v,x,y]);}}, {get:(o,k)=>o[k]??(()=>{})});
     canvas.getContext=()=>ctx;w.matchMedia=()=>({matches:false});w.requestAnimationFrame=fn=>{next=fn;return 1;};
     w.OLDice.playDamage(canvas,[{sides:10,value:2},{sides:10,value:1}],()=>{revealed=true;});
     assert.equal(revealed,false);assert.equal(typeof next,'function');
@@ -743,7 +743,7 @@ test('action and damage 2d10 share the exact same settled geometry and centered 
       translate(...args){marks.push(['translate',...args]);},
       transform(...args){marks.push(['transform',...args]);},
       scale(...args){marks.push(['scale',...args]);},
-      fillText(...args){marks.push(['text',...args]);}
+      fillText(...args){marks.push([this.fillStyle==='#fff4d8'?'text':'side',...args]);}
     },{get:(o,k)=>o[k]??(()=>{})});
     canvas.getContext=()=>ctx;w.matchMedia=()=>({matches:true});
     w.OLDice.play(canvas,[3,9],()=>{done++;});
@@ -838,5 +838,24 @@ test('os 60 rituais exibem os seis sigilos de Matriz no catálogo e nos detalhes
   }
   assert.deepEqual(Array.from(w.SeasonSheet.getState().rituals.known),['Cicatrização']);
   assert.equal(app.errors.length,0);
+ }finally{app.dom.window.close();}
+});
+
+test('action doubles use distinct outlines without affecting damage doubles or values',async()=>{
+ const app=await setup();
+ try{
+  const {w}=app,canvas=w.document.getElementById('skill-dice-animation');
+  w.CanvasRenderingContext2D=class {};w.matchMedia=()=>({matches:true});
+  const edges=[],main=[],side=[];
+  const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),clearRect(){edges.length=main.length=side.length=0;},stroke(){edges.push(this.strokeStyle);},fillText(v){(this.fillStyle==='#fff4d8'?main:side).push(v);}}, {get:(o,k)=>o[k]??(()=>{})});
+  canvas.getContext=()=>ctx;
+  for(const [pair,style,edge] of [[[2,3],'normal','#f5bc86'],[[5,5],'double','#ded5b5'],[[1,1],'double-one','#c66a6a']]){
+   assert.equal(w.OLDice.actionStyle(pair),style);
+   w.OLDice.play(canvas,pair,()=>{});
+   assert(edges.every(x=>x===edge));assert.deepEqual(main,pair.map(String));assert(side.length>0);
+  }
+  w.OLDice.playDamage(canvas,[{sides:10,value:1},{sides:10,value:1}],()=>{});
+  assert(edges.every(x=>x==='#f5bc86'));assert.deepEqual(main,['1','1']);
+  assert.equal(w.OLDice.actionStyle([1]),'normal');
  }finally{app.dom.window.close();}
 });
