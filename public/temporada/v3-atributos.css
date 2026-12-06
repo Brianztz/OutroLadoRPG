@@ -1927,21 +1927,61 @@ body.season-rulebook-v3 #exilio-abilities-panel .exilio-sheet-shortcuts button{p
 .manage-condition-description strong{color:#f0d9c6;font-weight:700}
 .manage-condition-description small{line-height:1.4;white-space:normal}
 
-/* A arte enviada não contém os nomes/losangos dos atributos. Mantém as coordenadas
-   existentes e desenha rótulos e valores como elementos da ficha, sem tocar nos dados. */
+/* Atributos de Vestígios — acabamento em vermelho queimado, sem mudar coordenadas ou dados. */
 body.season-rulebook-v3:not(.is-mobile-season) #sheet > button.attr.v3-attributes{
   overflow:visible!important;clip-path:none!important;box-shadow:none!important;
+  width:30px!important;height:30px!important;min-width:30px!important;
+  background:transparent!important;isolation:isolate;
+  transition:filter .16s ease;
 }
 body.season-rulebook-v3:not(.is-mobile-season) #sheet > button.attr.v3-attributes::before{
-  content:attr(data-attribute-label);position:absolute;right:calc(100% + 7px);top:50%;
+  content:attr(data-attribute-label);position:absolute;right:calc(100% + 10px);top:50%;
   transform:translateY(-50%);white-space:nowrap;pointer-events:none;
-  font:800 15px/1 Georgia,serif;letter-spacing:.035em;color:#f7e8dd;
-  text-shadow:0 1px 4px #000,0 0 8px #000;
+  box-sizing:border-box;min-width:112px;padding:5px 11px;
+  border:1px solid #804332;border-left:2px solid #c45b40;border-radius:3px;
+  background:linear-gradient(180deg,#301b17,#140d0c);
+  color:#f7e8dd;text-align:right;
+  font:800 13px/1 Arial,sans-serif;letter-spacing:.065em;
+  text-shadow:0 1px 2px #000;
+  box-shadow:0 3px 9px #0008,inset 0 1px 0 #ffffff0b;
+  transition:border-color .16s ease,background .16s ease;
+}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet > button.attr.v3-attributes::after{
+  content:"";position:absolute;right:100%;top:50%;width:10px;height:1px;
+  background:#b65a43;pointer-events:none;z-index:-1;
 }
 body.season-rulebook-v3:not(.is-mobile-season) #sheet > button.attr.v3-attributes .attr-number{
-  display:grid!important;place-items:center;width:30px;height:30px;
+  position:relative;display:grid!important;place-items:center;
+  width:30px;height:30px;box-sizing:border-box;
   clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
-  background:linear-gradient(140deg,#ba4029,#742014);
-  filter:drop-shadow(0 1px 3px #000);
+  background:linear-gradient(135deg,#eb9674 0%,#a8402b 48%,#582016 100%);
+  color:#fff4e8!important;font:900 16px/1 Arial,sans-serif!important;
+  font-variant-numeric:tabular-nums;
+  text-shadow:0 1px 3px #180805!important;
+  isolation:isolate;transition:filter .16s ease;
 }
-body.season-rulebook-v3:not(.is-mobile-season) #sheet > button.attr.v3-attributes:hover .attr-number{background:linear-gradient(140deg,#d9573c,#a3321e)}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet > button.attr.v3-attributes .attr-number::before{
+  content:"";position:absolute;inset:2px;z-index:-1;
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+  background:linear-gradient(145deg,#c34830,#8d2719 60%,#551810);
+}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet > button.attr.v3-attributes:is(:hover,:focus-visible){
+  background:transparent!important;filter:drop-shadow(0 0 4px #a74431);
+}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet > button.attr.v3-attributes:is(:hover,:focus-visible)::before{
+  border-color:#d38a6e;background:linear-gradient(180deg,#4c241c,#241310);
+}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet > button.attr.v3-attributes:is(:hover,:focus-visible) .attr-number{
+  filter:brightness(1.22);
+}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet > button.attr.v3-attributes:focus-visible{
+  outline:2px solid #ffdfb8!important;outline-offset:3px!important;
+}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet > button.attr.v3-attributes:active .attr-number{
+  transform:scale(.94)!important;
+}
+@media(prefers-reduced-motion:reduce){
+  body.season-rulebook-v3:not(.is-mobile-season) #sheet > button.attr.v3-attributes,
+  body.season-rulebook-v3:not(.is-mobile-season) #sheet > button.attr.v3-attributes::before,
+  body.season-rulebook-v3:not(.is-mobile-season) #sheet > button.attr.v3-attributes .attr-number{transition:none!important}
+}
