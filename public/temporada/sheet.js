@@ -1938,16 +1938,21 @@ if(!learned&&!canLearnRitual(ritual))add.textContent='Exige '+ritual.grade+' (IP
 add.onclick=()=>{
  if(!canLearnRitual(ritual)){toast('Este ritual exige IP suficiente e respeitar o limite de aprendizado da classe.');return;}
  if(ritualCommit(s=>{if(!s.known.includes(ritual.name))s.known.push(ritual.name);s.selected=ritual.name;}))renderRitualCatalog();
-};panel.append(add);return;}if(Number.isFinite(ritual.costPM)){
+};panel.append(add);return;}
+const controls=document.createElement('section');controls.className='ritual-control-card';controls.setAttribute('aria-label','Ações do ritual');
+const actions=document.createElement('div');actions.className='ritual-control-actions';
+if(Number.isFinite(ritual.costPM)){
  if (hasUtility('util-componentes-ritualisticos')) {
    panel.append(ritualText('p','Componentes Ritualísticos disponíveis para auxiliar na conjuração.','skill-utility'));
  }
  let modulationPM=0;
  let modulationName='';
  if(state.origin==='Canalizador'){
-   const label=ritualText('label','Modulação do Canalizador (somente uma por ritual, salvo Trama Dupla)');
-   label.className='exilio-ritual-mod-label';
-   const select=document.createElement('select');select.className='exilio-ritual-modulation';
+   const modulation=document.createElement('div');modulation.className='ritual-modulation-box';
+   const label=ritualText('label','Modulação do Canalizador','exilio-ritual-mod-label');
+   label.htmlFor='ritual-modulation-select';
+   const hint=ritualText('small','Somente uma por ritual, salvo Trama Dupla.','ritual-modulation-hint');hint.id='ritual-modulation-hint';
+   const select=document.createElement('select');select.className='exilio-ritual-modulation';select.id='ritual-modulation-select';select.setAttribute('aria-describedby',hint.id);
    const options=[
      ['',0,'Sem Modulação',true],
      ['Expansão',2,'Expansão · +2 PM · alcance +3m',true],
@@ -1967,10 +1972,10 @@ add.onclick=()=>{
      cast.textContent='CONJURAR · '+total+' PM';
      cast.disabled=Number(state.resources?.sanity?.current||0)<total||ipLevel()<ritualGradeRequiredIP(ritual);
    });
-   panel.append(label,select);
+   modulation.append(label,select,hint);controls.append(modulation);
  }
  const cast=ritualText('button','CONJURAR · '+ritual.cost);
- cast.type='button';cast.className='ritual-popup-acquire';
+ cast.type='button';cast.className='ritual-popup-acquire ritual-cast-action';
  cast.title='Consome PM antes do efeito. Teste 2d10 + PRE + Anomalias quando houver resistência.';
  cast.disabled=Number(state.resources?.sanity?.current||0)<ritual.costPM||ipLevel()<ritualGradeRequiredIP(ritual);
  cast.onclick=()=>{
@@ -1990,9 +1995,9 @@ add.onclick=()=>{
      showSkillDice(pool,'CONJURAÇÃO',ritual.name);
    }else toast('Ritual conjurado: '+(ritual.costPM+modulationPM)+' PM gastos.'+(modulationName?' Modulação '+modulationName+'.':''));
  };
- panel.append(cast);
+ actions.append(cast);
 }
-const remove=ritualText('button','Remover ritual');remove.type='button';remove.onclick=()=>ritualCommit(s=>{s.known=s.known.filter(n=>n!==ritual.name);if(s.selected===ritual.name)s.selected=s.known[0]||null;});panel.append(remove);}
+const remove=ritualText('button','Remover ritual','ritual-remove-action');remove.type='button';remove.onclick=()=>ritualCommit(s=>{s.known=s.known.filter(n=>n!==ritual.name);if(s.selected===ritual.name)s.selected=s.known[0]||null;});actions.append(remove);controls.append(actions);panel.append(controls);}
 function renderRituals(){const s=ritualState(),list=$('ritual-saved-list');list.replaceChildren();$('ritual-total').textContent=s.known.length+(s.known.length===1?' ritual':' rituais');if(!s.known.length)list.append(ritualText('p','Nenhum ritual adquirido. Use + Adquirir ritual.'));for(const name of s.known){const r=ritualCatalogOffline.find(r=>r.name===name)||{name,grade:'Ritual de edição anterior',cost:'—',desc:'Este ritual foi mantido nos dados salvos, mas não consta no Livro Básico do Exílio 3.0. Remova-o se desejar atualizar a ficha.'};const card=document.createElement('button');card.type='button';card.className='ritual-saved-card';card.setAttribute('aria-pressed',String(s.selected===name));const image=ritualSigilImage(r);if(image)card.append(image);const label=document.createElement('span');label.append(ritualText('strong',name),ritualText('small',[r.matrix,r.grade,r.cost].filter(Boolean).join(' · ')));if(r.matrix){card.style.setProperty('--ritual-accent',ritualAccent(r));card.classList.add('ritual-matrix-card');}card.append(label);card.onclick=()=>{ritualDetailOpen=true;if(ritualCommit(s=>{s.selected=name;}))setRitualDetailOpen(true);else setRitualDetailOpen(false);};list.append(card);}renderRitualDetails(ritualCatalogOffline.find(r=>r.name===s.selected)||(s.selected?{name:s.selected,grade:'Ritual de edição anterior',cost:'—',desc:'Ritual da versão anterior preservado; não consta no Exílio 3.0.'}:null));setRitualDetailOpen(ritualDetailOpen&&s.known.includes(s.selected));const item=inventoryState().items.find(i=>i.id===s.cursedItemId);inventoryPaintSlot($('ritual-cursed-slot'),item,'Vincular item do inventário');$('ritual-cursed-clear').hidden=!item;}
 let ritualPreviewName=null;
 function ritualAccent(r){return {Medo:'#d9d9dc',Lembrança:'#d3b55f',Carne:'#e58282',Ruptura:'#bd83ed',Eco:'#85c9cf',Vazio:'#a5a6b5'}[r.matrix]||'#db9c72';}

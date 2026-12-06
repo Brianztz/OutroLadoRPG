@@ -12,3 +12,14 @@ test('detalhes de ritual ocupam a coluna direita sem ultrapassar o canvas',()=>{
  assert.match(html,/id="ritual-detail-panel" class="ritual-detail-closed"/);
  assert.match(mobile,/#ritual-detail-content\{\s*min-height:160px;\s*max-height:none;/);
 });
+
+test('painel de conjuração separa modulação, ação principal e remoção',()=>{
+ const js=fs.readFileSync(path.join(root,'public/temporada/sheet.js'),'utf8');
+ assert(js.includes("controls.className='ritual-control-card'"));
+ assert(js.includes("select.id='ritual-modulation-select'"));
+ assert(js.includes("label.htmlFor='ritual-modulation-select'"));
+ assert(js.includes("actions.append(cast)"));
+ assert(js.includes("actions.append(remove);controls.append(actions);panel.append(controls)"));
+ for(const klass of ['ritual-control-card','ritual-cast-action','ritual-remove-action','exilio-ritual-modulation'])assert(css.includes('#ritual-detail-content')&&css.includes('.'+klass));
+ assert(js.includes("state.resources.sanity.current=current-ritual.costPM-modulationPM"));
+});

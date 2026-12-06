@@ -531,3 +531,21 @@ body:not(.is-mobile-season) #ritual-canvas:has(#ritual-detail-panel:not(.ritual-
 body:not(.is-mobile-season) #ritual-detail-panel:not(.ritual-detail-closed){top:185px!important;height:695px!important;max-height:none!important;background:linear-gradient(145deg,#1c110e,#090706)}
 body:not(.is-mobile-season) #ritual-detail-panel .ritual-detail-header{flex:0 0 auto}
 body:not(.is-mobile-season) #ritual-detail-panel #ritual-detail-content{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto}
+
+/* Painel de conjuração — ações claras e aparência integrada à ficha Vestígios. */
+#ritual-detail-content .ritual-control-card{display:flex;flex-direction:column;gap:16px;margin:22px 0 6px;padding:17px;box-sizing:border-box;border:1px solid #773b2c;border-top:2px solid #b84b34;border-radius:7px;background:linear-gradient(155deg,#281611,#130d0b 72%);box-shadow:0 6px 18px #0005,inset 0 1px 0 #fbbd9420;position:relative}
+#ritual-detail-content .ritual-modulation-box{display:grid;gap:8px;min-width:0}
+#ritual-detail-content .exilio-ritual-mod-label{display:block;margin:0;color:#f0d7c5;font:700 16px/1.3 Arial,sans-serif;letter-spacing:.25px}
+#ritual-detail-content .ritual-modulation-hint{color:#bda294;font:12px/1.4 Arial,sans-serif}
+#ritual-detail-content .exilio-ritual-modulation{display:block;width:100%;min-width:0;min-height:46px;margin:0;padding:10px 34px 10px 12px;box-sizing:border-box;border:1px solid #9b523e;border-radius:5px;background:#120c0b;color:#f8e5d7;color-scheme:dark;font:600 14px/1.4 Arial,sans-serif;cursor:pointer}
+#ritual-detail-content .exilio-ritual-modulation:focus-visible{outline:2px solid #e6a17d;outline-offset:2px}
+#ritual-detail-content .ritual-control-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch}
+#ritual-detail-content .ritual-control-actions button{margin:0!important;min-height:46px;min-width:0;padding:10px 14px;border-radius:5px;font:700 14px/1.35 Arial,sans-serif;transition:background .15s,border-color .15s,box-shadow .15s}
+#ritual-detail-content .ritual-control-actions .ritual-cast-action{flex:2 1 190px;width:auto;background:linear-gradient(180deg,#bb4c33,#842718);color:#fff4e9;border:1px solid #d16a4c;letter-spacing:.6px;box-shadow:0 3px 10px #0006,inset 0 1px 0 #ffbd942e}
+#ritual-detail-content .ritual-control-actions .ritual-cast-action:not(:disabled):hover{background:linear-gradient(180deg,#d45c3d,#a23422);box-shadow:0 0 12px #c34b353a}
+#ritual-detail-content .ritual-control-actions .ritual-cast-action:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+#ritual-detail-content .ritual-control-actions .ritual-remove-action{flex:1 1 125px;background:#170e0c;color:#c7aaa0;border:1px solid #694239;font-weight:600}
+#ritual-detail-content .ritual-control-actions .ritual-remove-action:hover{background:#351813;border-color:#ae5542;color:#ffe0d4}
+body.is-mobile-season #ritual-detail-content .ritual-control-card{padding:12px;gap:12px}
+body.is-mobile-season #ritual-detail-content .exilio-ritual-modulation{font-size:16px}
+@media(prefers-reduced-motion:reduce){#ritual-detail-content .ritual-control-actions button{transition:none}}
