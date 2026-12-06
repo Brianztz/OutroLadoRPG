@@ -581,6 +581,15 @@
 #master-dice-popup .master-dice-number,#master-dice-popup.damage-dice-only .master-dice-number{margin:0;font:900 clamp(40px,10vw,60px)/1.1 Georgia,serif;color:var(--total-ink);text-shadow:0 2px 3px #000;}
 #master-dice-popup .master-dice-name{margin-bottom:8px;}
 @media(prefers-reduced-motion:reduce){#master-dice-popup .master-dice-content{transition:none;}}
+#master-dice-popup .master-dice-box{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;place-items:center;isolation:isolate;}
+#master-dice-popup .master-dice-animation{grid-area:1/1;transition:filter .32s ease;min-width:0;}
+#master-dice-popup.total-revealed .master-dice-animation{filter:brightness(.68) drop-shadow(0 5px 12px #0009);}
+#master-dice-popup .master-dice-content,#master-dice-popup.damage-dice-only .master-dice-content{grid-area:1/1;position:relative;order:0;z-index:2;pointer-events:none;max-width:100%;visibility:hidden;}
+#master-dice-popup .master-dice-content.revealed{visibility:visible;}
+#master-dice-popup .master-total-plate{min-width:0;padding:12px 22px;border:0;background:radial-gradient(ellipse,rgba(10,8,7,.76),rgba(10,8,7,.36) 48%,transparent 74%);box-shadow:none;}
+#master-dice-popup .master-total-caption{color:var(--total-ink);text-shadow:0 2px 7px #000;}
+#master-dice-popup .master-dice-number,#master-dice-popup.damage-dice-only .master-dice-number{font-size:clamp(58px,14vw,88px);text-shadow:0 3px 9px #000,0 0 18px var(--total-edge);}
+@media(prefers-reduced-motion:reduce){#master-dice-popup .master-dice-animation{transition:none}}
 </style>
     <link rel="stylesheet" href="/temporada/master-theme.css?v=exilio-3-escudo-v5">
     <link rel="stylesheet" href="/bestiary-outrolado.css?v=monster-modal-v2">
@@ -588,7 +597,7 @@
     <link rel="stylesheet" href="/master-rules.css?v=1">
     <link rel="stylesheet" href="/temporada/master-responsive.css?v=1">
     <link rel="stylesheet" href="/temporada/equipment-panel.css?v=3">
-<script src="/temporada/d10.js?v=9"></script>
+<script src="/temporada/d10.js?v=10"></script>
 </head>
 <body>
     <header class="mestre-top-bar">
@@ -3381,13 +3390,15 @@
             popup.classList.toggle('damage-dice-only',isDamage);
             popup.dataset.diceStyle=isDamage?'normal':window.OLDice.actionStyle(dice);
             content.classList.remove('revealed');
+            popup.classList.remove('total-revealed');
+            const revealTotal=()=>{content.classList.add('revealed');popup.classList.add('total-revealed');};
             popup.classList.add('open');
             if(isDamage){
                 window.OLDice.playDamage(diceAnimation,damageDice,()=>{
                     document.getElementById('master-dice-number').textContent=String(number);
-                    content.classList.add('revealed');
+                    revealTotal();
                 });
-            }else window.OLDice.play(diceAnimation,dice,()=>content.classList.add('revealed'));
+            }else window.OLDice.play(diceAnimation,dice,revealTotal);
         }
 
         function closeMasterDicePopup() {

@@ -612,8 +612,10 @@ test('2d10 animados terminam nos dois valores sorteados sem alterar a soma',asyn
     doc.querySelector('#combat-attacks .combat-roll-row button').click();
     const reveal=doc.getElementById('skill-dice-reveal');
     assert.equal(reveal.hidden,true);
+    assert.equal(doc.getElementById('skill-dice-popup').classList.contains('total-revealed'),false);
     next(w.performance.now()+1400);
     assert.equal(reveal.hidden,false);
+    assert.equal(doc.getElementById('skill-dice-popup').classList.contains('total-revealed'),true);
     assert.deepEqual(faces,Array.from(pool.dice,String));
     assert.deepEqual(app.sent.filter(p=>p.e==='rolagem_feita').at(-1).d.d10,pool.dice);
     assert.equal(doc.getElementById('skill-dice-number').textContent,String(pool.value));
@@ -846,16 +848,17 @@ test('action doubles use distinct outlines without affecting damage doubles or v
  try{
   const {w}=app,canvas=w.document.getElementById('skill-dice-animation');
   w.CanvasRenderingContext2D=class {};w.matchMedia=()=>({matches:true});
-  const edges=[],main=[],side=[];
-  const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),clearRect(){edges.length=main.length=side.length=0;},stroke(){edges.push(this.strokeStyle);},fillText(v){(this.fillStyle==='#fff4d8'?main:side).push(v);}}, {get:(o,k)=>o[k]??(()=>{})});
+  const edges=[],main=[],side=[],halos=[];
+  const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),clearRect(){edges.length=main.length=side.length=halos.length=0;},stroke(){edges.push(this.strokeStyle);},fillText(v){(this.fillStyle==='#fff4d8'?main:side).push(v);if(this.shadowBlur>0)halos.push([v,this.shadowColor]);}}, {get:(o,k)=>o[k]??(()=>{})});
   canvas.getContext=()=>ctx;
   for(const [pair,style,edge] of [[[2,3],'normal','#f5bc86'],[[5,5],'double','#ded5b5'],[[1,1],'double-one','#c66a6a']]){
    assert.equal(w.OLDice.actionStyle(pair),style);
    w.OLDice.play(canvas,pair,()=>{});
    assert(edges.every(x=>x===edge));assert.deepEqual(main,pair.map(String));assert(side.length>0);
+   assert.deepEqual(halos,style==='normal'?[]:pair.map(v=>[String(v),style==='double-one'?'#ff394a':'#ffe5a0']));
   }
   w.OLDice.playDamage(canvas,[{sides:10,value:1},{sides:10,value:1}],()=>{});
-  assert(edges.every(x=>x==='#f5bc86'));assert.deepEqual(main,['1','1']);
+  assert(edges.every(x=>x==='#f5bc86'));assert.deepEqual(main,['1','1']);assert.deepEqual(halos,[]);
   assert.equal(w.OLDice.actionStyle([1]),'normal');
  }finally{app.dom.window.close();}
 });

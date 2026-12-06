@@ -516,3 +516,12 @@ body.season-readable-zoom #page-principal:not([hidden]){
 #skill-dice-popup #skill-dice-number,#skill-dice-popup.damage-dice-only #skill-dice-number{font:900 clamp(40px,10vw,60px)/1.1 Georgia,serif;color:var(--total-ink);font-variant-numeric:lining-nums tabular-nums;overflow-wrap:anywhere;}
 @keyframes totalDiceReveal{from{opacity:0;transform:translateY(6px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){#skill-dice-popup #skill-dice-reveal{animation:none}#skill-dice-animation{visibility:visible}}
+
+/* Overlay the total on the settled dice, keeping their positions fixed. */
+#skill-dice-popup .skill-dice-stage{position:relative;isolation:isolate;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;align-items:center;}
+#skill-dice-popup #skill-dice-animation,#skill-dice-popup.damage-dice-only #skill-dice-animation{grid-area:1/1;transition:filter .32s ease;min-width:0;}
+#skill-dice-popup.total-revealed #skill-dice-animation{filter:brightness(.68);}
+#skill-dice-popup #skill-dice-reveal,#skill-dice-popup.damage-dice-only #skill-dice-reveal{grid-area:1/1;z-index:2;align-self:center;justify-self:center;min-width:0;max-width:96%;padding:12px 22px;border:0;background:radial-gradient(ellipse,rgba(10,8,7,.76) 0%,rgba(10,8,7,.36) 48%,transparent 74%);box-shadow:none;pointer-events:none;}
+#skill-dice-popup #skill-dice-reveal::before{color:var(--total-ink);text-shadow:0 2px 7px #000;}
+#skill-dice-popup #skill-dice-number,#skill-dice-popup.damage-dice-only #skill-dice-number{font-size:clamp(58px,14vw,88px);text-shadow:0 3px 9px #000,0 0 18px var(--total-edge);}
+@media(prefers-reduced-motion:reduce){#skill-dice-popup #skill-dice-animation{transition:none}}
