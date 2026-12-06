@@ -158,3 +158,41 @@
 .master-cabin-rules .master-rule-entry p { white-space: pre-line; }
 .master-cabin-rules .master-rule-entry h4 { color: #f6bd9e; }
 .master-cabin-rules .master-rule-entry { padding-block: 16px; }
+
+.cabin-workbench{padding:20px;display:grid;gap:14px;background:radial-gradient(ellipse at 20% 0,#40221b,transparent 55%),#140e0c}
+.cabin-overview{display:grid;gap:10px}.cabin-kicker{font:700 11px/1.4 Arial,sans-serif;letter-spacing:1.2px;text-transform:uppercase;color:#d5a38a}
+.cabin-overview h4,.cabin-board h4{margin:0;color:#ffe3d1;font:700 22px/1.25 Georgia,serif}
+.cabin-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#master-tab-rules .cabin-button{border:1px solid #a65e46;background:#693223;color:#ffeadb;border-radius:5px;padding:10px 13px;min-height:42px;font:700 13px/1.4 Arial,sans-serif;cursor:pointer}
+#master-tab-rules .cabin-button:hover:not(:disabled){background:#9b4b33;border-color:#ffbd96}
+#master-tab-rules .cabin-button:disabled{opacity:.45;cursor:default}
+#master-tab-rules .cabin-button.secondary{background:#211510;border-color:#75503e}
+#master-tab-rules .cabin-button.confirm{background:#365344;border-color:#83b391}
+#master-tab-rules .cabin-tab{display:grid;gap:4px;text-align:center;background:#1c1411;border:1px solid #624034;padding:12px 6px}
+#master-tab-rules .cabin-tab[aria-pressed=true]{border-color:#efaa84;background:#41251b;box-shadow:inset 0 -3px #d58a66}
+.cabin-tab small{font-weight:400;color:#d2b7a8}.cabin-symbol{font-size:26px;line-height:1;color:#eac06e}
+.cabin-tab[data-system=fire] .cabin-symbol{color:#ee9066}.cabin-tab[data-system=water] .cabin-symbol{color:#87bdc9}
+.cabin-board{display:grid;gap:13px;padding:16px;border:1px solid #75503e;background:#1c1410;border-radius:8px}
+.cabin-board-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.cabin-board h4{font-size:17px}
+.cabin-meter{display:grid;gap:5px}.cabin-meter-heading{display:flex;justify-content:space-between;gap:10px;font:600 12px Arial;color:#e9cdbd}
+.cabin-meter progress{width:100%;height:11px;appearance:none;border:0;border-radius:3px;overflow:hidden;background:#0c0907;accent-color:#d78c5f}
+.cabin-meter progress::-webkit-progress-bar{background:#0c0907}.cabin-meter progress::-webkit-progress-value{background:#c37e53}
+.cabin-meter progress::-moz-progress-bar{background:#c37e53}.cabin-meter.heat progress::-webkit-progress-value{background:#e37949}.cabin-meter.smoke progress::-webkit-progress-value{background:#a99a91}.cabin-meter.water progress::-webkit-progress-value{background:#6aa9b7}.cabin-meter.complete progress::-webkit-progress-value{background:#86ad86}
+.cabin-dice{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(72px,100%),1fr));gap:8px}
+#master-tab-rules .cabin-die{display:grid;place-items:center;gap:5px;min-height:90px;padding:10px 4px;border:1px solid #76513e;border-radius:8px;background:linear-gradient(145deg,#352218,#110c0a);color:#ffe6c9;text-align:center}
+#master-tab-rules .cabin-die[aria-pressed=true]{border:2px solid #e7b46c;box-shadow:0 0 10px #e7b46c35}
+.cabin-die strong{font:900 34px/1 Georgia,serif;font-variant-numeric:tabular-nums}.cabin-die small{font-size:10px;color:#d9b8a1}
+.cabin-die[data-kind=water] strong{color:#9dd6df}.cabin-die[data-kind=fire] strong{color:#ffad77}
+.cabin-actions{display:flex;gap:8px;flex-wrap:wrap}.cabin-actions button{flex:1 1 120px}
+.cabin-note{margin:0;color:#d8b9a8;font:12px/1.6 Arial,sans-serif}
+.cabin-help,.cabin-history{padding:12px;border:1px solid #563a2d;background:#160f0c;border-radius:6px;color:#dec1ae}
+.cabin-help summary,.cabin-history summary{cursor:pointer;font:700 13px/1.4 Arial;color:#f4cfb4}.cabin-help[open] summary{margin-bottom:10px}
+.cabin-help-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr));gap:9px;margin:10px 0}
+.cabin-field{display:grid;gap:5px;min-width:0;font-size:12px}
+#master-tab-rules .cabin-field input,#master-tab-rules .cabin-field select{width:100%;min-width:0;height:40px;padding:7px;border:1px solid #80523e;background:#211510;color:#ffe9da;border-radius:4px}
+.cabin-status{padding:10px;border-left:3px solid #bb805f;background:#2d1d16;color:#f0d4c0;font-size:13px}
+.cabin-status[data-status=success]{border-color:#94c49a;background:#1e3326;color:#c5e7c8}.cabin-status[data-status=failure]{border-color:#d57a68;background:#381b17;color:#ffd0bf}
+.cabin-pressure{text-align:center;padding:12px;background:#100e0c;border:1px solid #4e4b43;border-radius:6px;display:grid;gap:6px}.cabin-pressure strong{font:900 35px/1 Georgia;color:#a8dce0}.cabin-pressure small{color:#c0d4d1}
+.cabin-pressure-scale{display:grid;grid-template-columns:repeat(17,minmax(0,1fr));gap:2px}.cabin-pressure-scale span{padding:4px 0;background:#29211d;color:#cab8aa;font:10px Arial;border-radius:2px}.cabin-pressure-scale .ideal{background:#30483e;color:#c3e6c7}.cabin-pressure-scale .current{outline:2px solid #a8dce0;color:#fff}
+.cabin-history p{margin:6px 0;font-size:12px}
+@container(max-width:520px){.cabin-workbench{padding:10px}.cabin-board{padding:10px}.cabin-board-head{flex-wrap:wrap}.cabin-die strong{font-size:27px}}
