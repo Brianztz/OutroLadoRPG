@@ -6,9 +6,9 @@ const css=fs.readFileSync(path.join(root,'public/temporada/v3-atributos.css'),'u
 test('nova ficha usa a arte enviada e mostra só seis controles de atributo',()=>{
   assert(h.includes('class="season-rulebook-v3"'));
   assert.match(h, /href="\/temporada\/v3-atributos\.css\?v=[^"\s]+"/);
-  assert(css.includes("/temporada/assets/fundo-exilio-t2-20261110.webp"));
-  assert(css.includes("/temporada/assets/fundo-exilio-t2-20261111.webp"));
-  for(const asset of ['fundo-exilio-t2-20261110.webp','fundo-exilio-t2-20261111.webp']){
+  assert(css.includes("/temporada/assets/fundo-primeira-aba.webp"));
+  assert(!css.includes("/temporada/assets/fundo-exilio-t2-20261111.webp"));
+  for(const asset of ['fundo-primeira-aba.webp']){
     const art=fs.readFileSync(path.join(root,'public/temporada/assets',asset));
     assert.equal(art.toString('ascii',0,4),'RIFF','imagem WebP válida');
     assert.equal(art.toString('ascii',8,12),'WEBP','imagem WebP válida');
