@@ -3,6 +3,31 @@
 'use strict';
 
 const groups = [
+    [
+        "Minigame da Cabana",
+        [
+            [
+                "Objetivo · Conserto da cabana",
+                "Restabelecer os três sistemas da cabana: Luz, Lareira e Água. Cada sistema é um desafio independente com dados próprios, sem o teste padrão de 2d10 do Exílio."
+            ],
+            [
+                "Luz · 4d6",
+                "Role 4d6. Objetivo: obter três resultados numéricos consecutivos (por exemplo, 2, 3 e 4) entre os quatro dados, em até três rolagens.\nPerícias: Tecnologia ou Ofício. Uma intervenção permite ajustar o valor de um d6 para cima ou para baixo, conforme o grau de treinamento."
+            ],
+            [
+                "Lareira · 1d8, 1d4 e 1d6",
+                "Dados: 1d8 de Calor, 1d4 de Fumaça e 1d6 de Ventilação.\nDT de Calor: 12. Alcance esse total acumulado antes que a Fumaça acumulada chegue a 8.\nPerícias: Sobrevivência ou Ofício. Uma intervenção reduz a Fumaça conforme o grau de treinamento."
+            ],
+            [
+                "Água · 1d12 + 1d4",
+                "Role 1d12 + 1d4 para o desafio da pressão. Faixa de pressão adequada: de 7 a 9. Objetivo: atingir essa faixa em pelo menos duas de três rodadas.\nPerícias: Ofício ou Tecnologia. Uma intervenção ajusta a pressão final para cima ou para baixo conforme o grau de treinamento."
+            ],
+            [
+                "Auxílio de perícias treinadas",
+                "Sem treino (+0): sem ajuste.\nPraticante (+2): ajuste de 1 ponto.\nExperiente (+4): ajuste de até 2 pontos.\nReferência (+6): ajuste de até 3 pontos.\nNo máximo duas intervenções por sistema/tentativa, uma por personagem. O auxílio modifica os valores previstos em cada minigame; não concede uma rolagem adicional nem utiliza 2d10."
+            ]
+        ]
+    ],
     ["Combate", [
         ["Iniciativa","2d10 + AGI + Mobilidade. Uma rodada: ação principal, 6m, interação livre e reação."],
         ["Ataques","Corpo a corpo: FOR ou AGI + Confronto. Distância: AGI + Pontaria. Empates favorecem o defensor."]
@@ -77,6 +102,7 @@ function renderRules() {
         if (!matches.length) continue;
 
         const section = element('section', '', 'master-rules-section');
+        if (name === 'Minigame da Cabana') section.classList.add('master-cabin-rules');
         const cards = element('div', '', 'master-rules-entries');
         section.append(element('h3', name), cards);
 
