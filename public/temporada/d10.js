@@ -140,7 +140,7 @@
     }
     ctx.restore();
   }
-  function playDamage(canvas,dice,reveal,style='normal'){
+  function playDamage(canvas,dice,reveal,style='normal',settled=false){
     stop(canvas);
     const valid=validDamageDice(dice);
     const ctx=valid&&window.CanvasRenderingContext2D&&canvas.getContext('2d');
@@ -151,7 +151,7 @@
     canvas.width=840;canvas.height=Math.ceil(rows*cell+18);
     const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,start=performance.now(),duration=1300;
     function frame(now){
-      const elapsed=reduced?duration:Math.max(0,now-start);ctx.clearRect(0,0,canvas.width,canvas.height);
+      const elapsed=reduced||settled?duration:Math.max(0,now-start);ctx.clearRect(0,0,canvas.width,canvas.height);
       dice.forEach((die,index)=>{const row=Math.floor(index/columns),column=index%columns,count=Math.min(columns,dice.length-row*columns);drawDamageDie(ctx,die,420+(column-(count-1)/2)*cell,9+(row+.5)*cell,size,die.held===true?1:Math.min(1,elapsed/(1100+index%3*100)),index,style);});
       if(elapsed<duration)frames.set(canvas,requestAnimationFrame(frame));else{frames.delete(canvas);reveal(true);}
     }

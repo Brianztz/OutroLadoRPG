@@ -3,9 +3,14 @@
 'use strict';
 const DURATION=1600;
 const node=(tag,text='',cls='')=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;};
-const shown=new Set(),presentations=new Map(),receivedAt=new Map();
+const shown=new Set(),presentations=new Map(),receivedAt=new Map(),ledgerKey='ol.mechanic-rolls.seen.v1';
+let stored=[];try{const parsed=JSON.parse(sessionStorage.getItem(ledgerKey)||'[]');if(Array.isArray(parsed))stored=parsed.filter(x=>typeof x==='string').slice(-256);}catch(_){}
+const historical=new Set(stored),ledger=new Set(stored);
+function record(roll){if(!roll?.id)return;ledger.delete(roll.id);ledger.add(roll.id);while(ledger.size>256)ledger.delete(ledger.values().next().value);try{sessionStorage.setItem(ledgerKey,JSON.stringify([...ledger]));}catch(_){}}
+function restoreRoll(roll){if(!roll?.id)return;historical.add(roll.id);record(roll);}
+function isHistorical(roll){return Boolean(roll?.id&&historical.has(roll.id));}
 function remember(id){shown.add(id);if(shown.size>256)shown.delete(shown.values().next().value);}
-function remaining(roll){if(!roll?.id)return 0;if(!receivedAt.has(roll.id)){receivedAt.set(roll.id,performance.now());if(receivedAt.size>256)receivedAt.delete(receivedAt.keys().next().value);}return Math.max(0,DURATION-(performance.now()-receivedAt.get(roll.id)));}
+function remaining(roll){if(!roll?.id||isHistorical(roll))return 0;if(!receivedAt.has(roll.id)){receivedAt.set(roll.id,performance.now());if(receivedAt.size>256)receivedAt.delete(receivedAt.keys().next().value);}return Math.max(0,DURATION-(performance.now()-receivedAt.get(roll.id)));}
 function cabinData(key,game){
     const p=game.pending,roll=game.lastRoll;if(!p||!roll)return null;
     let dice=[],total='',label='',title='';
@@ -24,8 +29,9 @@ function chaseData(roll,name='Perseguição'){
     const delta=Number(roll.delta)||0;
     return {roll,dice:roll.dice.map(value=>({sides:10,value})),total:String(roll.total),label:(delta>0?'+':'')+delta+' DISTÂNCIA',title:name,style:window.OLDice?.actionStyle(roll.dice)||'normal',action:true};
 }
-function play(canvas,data,reveal){
+function play(canvas,data,reveal,settled=false){
     if(!window.OLDice){reveal(false);return;}
+    if(settled){window.OLDice.playDamage(canvas,data.dice,reveal,data.style,true);return;}
     if(data.action)window.OLDice.play(canvas,data.roll.dice,()=>reveal(canvas.style.display!=='none'));
     else window.OLDice.playDamage(canvas,data.dice,reveal,data.style);
 }
@@ -35,22 +41,24 @@ function stageFor(data,scope,done){
     let entry=presentations.get(key);
     if(entry&&entry.signature===signature){if(done&&entry.finished)queueMicrotask(done);else if(done)entry.done=done;return entry.stage;}
     // A given roll is animated once per surface; subsequent updates retain the canvas.
+    const previous=Boolean(entry);
     if(entry){window.OLDice?.stop(entry.canvas);presentations.delete(key);}
     const stage=node('div','','mechanic-3d-stage'),canvas=node('canvas'),reveal=node('div','','mechanic-3d-total');
     const values=node('strong',data.total),label=node('small',data.label);
     stage.dataset.diceStyle=data.style;stage.dataset.kind=data.action?'action':'custom';canvas.setAttribute('aria-hidden','true');canvas.width=840;canvas.height=340;
     reveal.append(label,values);reveal.hidden=true;stage.append(canvas,reveal);
-    entry={stage,canvas,signature,finished:false,done};presentations.set(key,entry);
+    entry={stage,canvas,signature,finished:false,done,previous};presentations.set(key,entry);
     if(presentations.size>100){const oldest=presentations.keys().next().value;window.OLDice?.stop(presentations.get(oldest)?.canvas);presentations.delete(oldest);}
     const finish=()=>{entry.finished=true;stage.classList.add('total-revealed');reveal.hidden=false;const cb=entry.done;entry.done=null;if(cb)cb();};
-    play(canvas,data,finish);
+    record(data.roll);
+    play(canvas,data,finish,isHistorical(data.roll)||Boolean(entry.previous));
     return stage;
 }
 function popup(data){
-    if(!data?.roll?.id||shown.has(data.roll.id))return;
+    if(!data?.roll?.id||shown.has(data.roll.id)||isHistorical(data.roll))return;
     // Use the very same renderer/entry point as an ordinary sheet skill roll.
     if(!document.getElementById('skill-dice-popup'))return;
-    remember(data.roll.id);
+    remember(data.roll.id);record(data.roll);
     window.dispatchEvent(new CustomEvent('season:mechanic-roll',{detail:{
         name:data.title,label:data.label,pool:data.action?{dice:data.roll.dice,kept:data.roll.dice,value:data.roll.total,detail:'2d10'}:{dice:data.dice.map(d=>d.value),kept:data.dice.map(d=>d.value),value:data.total,damageDice:data.dice,detail:''}
     }}));
@@ -79,5 +87,5 @@ function chase(root,roll,scope){
 function cabinPopup(key,game){popup(cabinData(key,game));}
 function chasePopup(roll,name){popup(chaseData(roll,(name||'Personagem')+' · Perseguição'));}
 function receive(data){if(data?.kind==='cabin')cabinPopup(data.key,data.game);else if(data?.kind==='chase')chasePopup(data.roll,data.name);}
-window.MechanicDice={remaining,cabin,chase,cabinPopup,chasePopup,receive};
+window.MechanicDice={remaining,cabin,chase,cabinPopup,chasePopup,receive,restoreRoll,isHistorical};
 })();

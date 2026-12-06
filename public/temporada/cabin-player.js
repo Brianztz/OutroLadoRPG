@@ -11,7 +11,7 @@ window.CabinPlayer={attach(socket,table){
     const reopen=button('↗ CABANA',restore,false,'cabin-p-reopen');reopen.setAttribute('aria-label','Restaurar janela da cabana');reopen.hidden=true;
     document.body.append(dialog,reopen);
     let systems=[],revision='',active='',connected=Boolean(socket.connected),waiting=false,waitTimer=null,previous=new Set(),selectedTarget=0,selectedAmount=1;
-    let minimized=false;
+    let minimized=false,initialSnapshot=true;
     function syncDock(){reopen.hidden=!systems.length||dialog.open;const game=systems.find(x=>x.key===active);reopen.textContent='↗ CABANA'+(game?' · '+game.title:'');}
     function restore(){if(!systems.length)return;minimized=false;paint();if(!dialog.open)dialog.showModal();syncDock();}
     function minimize(){minimized=true;if(dialog.open)dialog.close();syncDock();}
@@ -82,6 +82,7 @@ window.CabinPlayer={attach(socket,table){
     socket.on('cabin_player_state',data=>{
         const priorRolls=new Map(systems.map(x=>[x.key,x.lastRoll?.id]));
         const incoming=Array.isArray(data?.systems)?data.systems.filter(x=>['light','fire','water'].includes(x.key)):[],added=incoming.find(x=>!previous.has(x.key));
+        const baseline=initialSnapshot;initialSnapshot=false;if(baseline)for(const game of incoming)window.MechanicDice?.restoreRoll(game.lastRoll);
         systems=incoming;revision=String(data?.revision||'');previous=new Set(systems.map(x=>x.key));waiting=false;clearTimeout(waitTimer);
         if(added){active=added.key;selectedTarget=0;selectedAmount=1;}else if(!systems.some(x=>x.key===active)){active=systems[0]?.key||'';selectedTarget=0;selectedAmount=1;}
         paint();
@@ -89,10 +90,10 @@ window.CabinPlayer={attach(socket,table){
         if(added&&!minimized&&!dialog.open)dialog.showModal();
         syncDock();
         // Snapshot fallback: only a genuinely new roll in an already linked system.
-        for(const game of systems)if(game.pending&&game.lastRoll?.id&&priorRolls.has(game.key)&&priorRolls.get(game.key)!==game.lastRoll.id)window.MechanicDice?.cabinPopup(game.key,game);
+        for(const game of systems)if(!baseline&&game.pending&&game.lastRoll?.id&&priorRolls.has(game.key)&&priorRolls.get(game.key)!==game.lastRoll.id)window.MechanicDice?.cabinPopup(game.key,game);
     });
     socket.on('connect',()=>{connected=true;waiting=false;requestState();paint();});
-    socket.on('disconnect',()=>{connected=false;waiting=false;clearTimeout(waitTimer);paint();});
+    socket.on('disconnect',()=>{connected=false;waiting=false;initialSnapshot=true;clearTimeout(waitTimer);paint();});
     if(connected)requestState();
 }};
 })();

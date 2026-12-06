@@ -16,12 +16,14 @@ function diceRow(values,locked=[]){
     for(const [i,[label,value]] of values.entries()){const die=node('div','','co-die');if(locked[i])die.classList.add('held');die.append(node('small',label),node('strong',value==null?'–':String(value)));row.append(die);}
     return row;
 }
-function clear(){const el=root();if(el){el.hidden=true;el.replaceChildren();}}
+let overlayBaseline=true,overlayTable='';
+function clear(reset=true){if(reset)overlayBaseline=true;const el=root();if(el){el.hidden=true;el.replaceChildren();}}
 function render(data){
     const el=root();if(!el)return;
     const all=Array.isArray(data?.systems)?data.systems.filter(s=>Object.hasOwn(spec,s.key)):[];
+    if(overlayBaseline||overlayTable!==data?.mesa){overlayBaseline=false;overlayTable=data?.mesa;for(const system of all)window.MechanicDice?.restoreRoll(system.lastRoll);}
     const game=all.find(s=>s.key===data.active);
-    if(!data?.visible||!game){clear();return;}
+    if(!data?.visible||!game){clear(false);return;}
     el.dataset.system=game.key;
     el.dataset.status=game.status;
     const head=node('header','','co-header'),brand=node('div');

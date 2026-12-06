@@ -91,6 +91,7 @@ function attachPlayer(socket,table){
  function minimize(){minimized=true;if(dialog.open)dialog.close();syncDock();}
  dialog.addEventListener('cancel',event=>{event.preventDefault();minimize();});
  dialog.addEventListener('close',syncDock);
+ let initialSnapshot=true;
  const seenRolls=new Set();
  function showOwnRoll(data){const own=data?.participants?.find(p=>p.self),roll=actualRoll(own,data?.round);if(!own||!roll||seenRolls.has(roll.id))return;seenRolls.add(roll.id);if(seenRolls.size>128)seenRolls.delete(seenRolls.values().next().value);window.MechanicDice?.chasePopup(roll,own.name);}
  const request=()=>{if(socket.connected)socket.emit('chase_player_ready',{mesa:table});};
@@ -101,10 +102,11 @@ function attachPlayer(socket,table){
  if(action==='aid'){const targets=snapshot.participants.map((x,i)=>[x,i]).filter(([x])=>!x.self&&live(x)).map(([x,i])=>[i,x.name]);if(!targets.some(([i])=>i===target))target=targets[0]?.[0]??-1;dialog.append(field('Aliado',select(targets,target,v=>{target=Number(v);})));}
  dialog.append(btn(waiting?'Enviando…':'Confirmar ação e rolar',()=>{waiting=true;draw();socket.emit('chase_player_action',{mesa:table,round:snapshot.round,action,skill,target});clearTimeout(timer);timer=setTimeout(()=>{waiting=false;request();draw();},6000);},waiting||!connected||action==='aid'&&target<0));
  }
- socket.on('chase_player_state',data=>{const was=assigned;assigned=Boolean(data?.assigned);snapshot=data;waiting=false;clearTimeout(timer);draw();if(!assigned){minimized=false;if(dialog.open)dialog.close();}else if(!was&&!minimized&&!dialog.open)dialog.showModal();syncDock();if(assigned)showOwnRoll(data);});
- socket.on('connect',()=>{connected=true;request();draw();});socket.on('disconnect',()=>{connected=false;waiting=false;draw();});if(connected)request();
+ socket.on('chase_player_state',data=>{const was=assigned,baseline=initialSnapshot;initialSnapshot=false;if(baseline)for(const member of data?.participants||[]){const roll=actualRoll(member,data?.round);if(roll)window.MechanicDice?.restoreRoll(roll);}assigned=Boolean(data?.assigned);snapshot=data;waiting=false;clearTimeout(timer);draw();if(!assigned){minimized=false;if(dialog.open)dialog.close();}else if(!was&&!minimized&&!dialog.open)dialog.showModal();syncDock();if(assigned&&!baseline)showOwnRoll(data);});
+ socket.on('connect',()=>{connected=true;request();draw();});socket.on('disconnect',()=>{connected=false;waiting=false;initialSnapshot=true;draw();});if(connected)request();
 }
-function clearOverlay(){const e=document.getElementById('chase-overlay');if(e){e.hidden=true;e.replaceChildren();}}
-function renderOverlay(data){const e=document.getElementById('chase-overlay');if(!e)return;if(!data?.visible){clearOverlay();return;}e.replaceChildren();e.append(node('small','VESTÍGIOS · PERSEGUIÇÃO','chase-kicker'),node('h2','Não olhe para trás'),node('p','Rodada '+data.round+' · DT '+data.dt,'chase-note'));if(data.event)e.append(node('div',events[data.event-1],'chase-event'));for(const p of data.participants)e.append(track(p,data.round,'overlay'));e.hidden=false;}
+let overlayBaseline=true,overlayTable='';
+function clearOverlay(reset=true){if(reset)overlayBaseline=true;const e=document.getElementById('chase-overlay');if(e){e.hidden=true;e.replaceChildren();}}
+function renderOverlay(data){const e=document.getElementById('chase-overlay');if(!e)return;if(overlayBaseline||overlayTable!==data?.mesa){overlayBaseline=false;overlayTable=data?.mesa;for(const member of data?.participants||[]){const roll=actualRoll(member,data?.round);if(roll)window.MechanicDice?.restoreRoll(roll);}}if(!data?.visible){clearOverlay(false);return;}e.replaceChildren();e.append(node('small','VESTÍGIOS · PERSEGUIÇÃO','chase-kicker'),node('h2','Não olhe para trás'),node('p','Rodada '+data.round+' · DT '+data.dt,'chase-note'));if(data.event)e.append(node('div',events[data.event-1],'chase-event'));for(const p of data.participants)e.append(track(p,data.round,'overlay'));e.hidden=false;}
 window.Mechanics={initMaster,setVisible,publish,receive,attachPlayer,renderOverlay,clearOverlay};
 })();
