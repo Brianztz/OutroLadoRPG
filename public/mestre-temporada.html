@@ -594,7 +594,7 @@
     <link rel="stylesheet" href="/temporada/master-theme.css?v=exilio-3-escudo-v5">
     <link rel="stylesheet" href="/bestiary-outrolado.css?v=monster-modal-v2">
     <link rel="stylesheet" href="/master-campaign.css?v=paleta-vestigios-20261128">
-    <link rel="stylesheet" href="/master-rules.css?v=cabana-interativa-20261206">
+    <link rel="stylesheet" href="/master-rules.css?v=cabana-equipes-20261206">
     <link rel="stylesheet" href="/temporada/master-responsive.css?v=1">
     <link rel="stylesheet" href="/temporada/equipment-panel.css?v=3">
 <script src="/temporada/d10.js?v=11"></script>
@@ -1631,6 +1631,30 @@
             return text && text.toLocaleUpperCase('pt-BR') !== String(code || '').trim().toLocaleUpperCase('pt-BR')
                 ? text : 'Personagem sem nome';
         }
+
+        // A cabana consulta apenas personagens da mesa atual, sem editar fichas.
+        window.CabinCharacters = {
+            async list(){
+                const table=masterTableCode;
+                const result=await OLNative.listPlayers(OLFirebase.seasonScopedTable(table),'temporada');
+                if(table!==masterTableCode)throw Error('A mesa mudou.');
+                const entries=new Map();
+                for(const p of Array.isArray(result.players)?result.players:[])if(p?.code)entries.set(String(p.code),{id:String(p.code),name:p.name,photo:p.foto});
+                for(const [id,p] of connectedPlayers){const key=String(id),prior=entries.get(key);entries.set(key,{id:key,name:p?.nome||prior?.name,photo:p?.foto||prior?.photo,online:p?.online!==false});}
+                return [...entries.values()].map(p=>({...p,name:recipientDisplayName(p.name,p.id)})).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+            },
+            async read(id){
+                const table=masterTableCode,live=connectedPlayers.get(String(id));
+                const state=live?.fullData?.temporada?.state||live?.exilioState;
+                if(live?.online!==false&&state?.skillDomains&&typeof state.skillDomains==='object'&&!Array.isArray(state.skillDomains))return {name:recipientDisplayName(state.name||live.nome,id),domains:state.skillDomains};
+                const saved=await OLFirebase.loadCharacter(table,'temporada',id);
+                if(table!==masterTableCode)throw Error('A mesa mudou.');
+                if(!saved?.sheetJson)throw Error('Ficha ainda não salva.');
+                const snap=JSON.parse(saved.sheetJson);
+                if(!snap?.state||!snap.state.skillDomains||typeof snap.state.skillDomains!=='object'||Array.isArray(snap.state.skillDomains))throw Error('Perícias indisponíveis.');
+                return {name:recipientDisplayName(snap.state.name||live?.nome,id),domains:snap.state.skillDomains};
+            }
+        };
 
         function refreshConditionPlayers() {
             const previous = conditionPlayer.value;
@@ -4250,6 +4274,6 @@
         switchMasterTab(localStorage.getItem(masterStorageKey('mestre_active_tab')));
     </script>
     <script src="/bestiary-exilio-master.js?v=cinco-atributos-1"></script>
-    <script src="/master-rules.js?v=cabana-interativa-20261206"></script>
+    <script src="/master-rules.js?v=cabana-equipes-20261206"></script>
 </body>
 </html>
