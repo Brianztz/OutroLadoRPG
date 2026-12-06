@@ -39,11 +39,11 @@ function render(data){
     let tray=null;
     if(game.key==='light'){
         const values=Array.isArray(game.dice)?game.dice.slice(0,4).map(v=>number(v,6)):[];
-        // Longest consecutive run, capped at the required three distinct results.
-        const unique=new Set(values);let run=0;
-        for(let start=1;start<=6;start++){let n=start;while(unique.has(n))n++;run=Math.max(run,n-start);}
+        // Longest ascending consecutive run in adjacent dice positions.
+        let run=0,current=0;
+        for(let i=0;i<values.length;i++){const n=values[i];current=n>=1&&n<=6?(i>0&&values[i-1]+1===n?current+1:1):0;run=Math.max(run,current);}
         tray=diceRow(Array.from({length:4},(_,i)=>['D6',values[i]]),game.locked||[]);
-        body.append(meter('Sequência elétrica',game.status==='success'?3:Math.min(3,run),3,'light'),tray);
+        body.append(meter('Sequência elétrica',Math.min(3,run),3,'light'),tray);
     }else if(game.key==='fire'){
         body.append(meter('Calor',number(game.heat,40)+number(p?.heat,8),12,'heat'),meter('Fumaça',Math.max(0,number(game.smoke,40)+number(p?.smoke,4)-number(p?.vent,30)),8,'smoke'));
         if(p){tray=diceRow([['D8 · CALOR',p.action==='feed'?p.heat:null],['D4 · FUMAÇA',p.action==='feed'?p.smoke:null],['D6 · VENTILAÇÃO',p.action==='vent'?p.vent:null]]);body.append(tray);}
