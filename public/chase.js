@@ -72,7 +72,7 @@ function attachPlayer(socket,table){
  if(action==='aid'){const targets=snapshot.participants.map((x,i)=>[x,i]).filter(([x])=>!x.self&&live(x)).map(([x,i])=>[i,x.name]);if(!targets.some(([i])=>i===target))target=targets[0]?.[0]??-1;dialog.append(field('Aliado',select(targets,target,v=>{target=Number(v);})));}
  dialog.append(btn(waiting?'Enviando…':'Confirmar ação e rolar',()=>{waiting=true;draw();socket.emit('chase_player_action',{mesa:table,round:snapshot.round,action,skill,target});clearTimeout(timer);timer=setTimeout(()=>{waiting=false;request();draw();},6000);},waiting||!connected||action==='aid'&&target<0));
  }
- socket.on('chase_player_state',data=>{const was=assigned;assigned=Boolean(data?.assigned);snapshot=data;waiting=false;clearTimeout(timer);reopen.hidden=!assigned;draw();if(assigned&&!was&&!dialog.open)dialog.showModal();if(!assigned&&dialog.open)dialog.close();});
+ socket.on('chase_player_state',data=>{const was=assigned;assigned=Boolean(data?.assigned);snapshot=data;waiting=false;clearTimeout(timer);reopen.hidden=!assigned;draw();if(assigned&&!was&&!dialog.open)dialog.showModal();if(!assigned&&dialog.open)dialog.close();const own=data?.participants?.find(p=>p.self);if(assigned&&dialog.open&&own?.roll)window.MechanicDice?.chasePopup(own.roll,own.name);});
  socket.on('connect',()=>{connected=true;request();draw();});socket.on('disconnect',()=>{connected=false;waiting=false;draw();});if(connected)request();
 }
 function clearOverlay(){const e=document.getElementById('chase-overlay');if(e){e.hidden=true;e.replaceChildren();}}

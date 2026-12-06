@@ -80,6 +80,7 @@ window.CabinPlayer={attach(socket,table){
         reopen.hidden=!systems.length;paint();
         if(!systems.length){if(dialog.open)dialog.close();return;}
         if(added&&!dialog.open)dialog.showModal();
+        const game=systems.find(x=>x.key===active);if(dialog.open&&game?.pending)window.MechanicDice?.cabinPopup(active,game);
     });
     socket.on('connect',()=>{connected=true;waiting=false;requestState();paint();});
     socket.on('disconnect',()=>{connected=false;waiting=false;clearTimeout(waitTimer);paint();});
