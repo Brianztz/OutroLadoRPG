@@ -848,17 +848,18 @@ test('action doubles use distinct outlines without affecting damage doubles or v
  try{
   const {w}=app,canvas=w.document.getElementById('skill-dice-animation');
   w.CanvasRenderingContext2D=class {};w.matchMedia=()=>({matches:true});
-  const edges=[],main=[],side=[],halos=[];
-  const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),clearRect(){edges.length=main.length=side.length=halos.length=0;},stroke(){edges.push(this.strokeStyle);},fillText(v){(this.fillStyle==='#fff4d8'?main:side).push(v);if(this.shadowBlur>0)halos.push([v,this.shadowColor]);}}, {get:(o,k)=>o[k]??(()=>{})});
+  const edges=[],main=[],side=[],halos=[],fills=[];
+  const ctx=new Proxy({createLinearGradient:()=>({addColorStop(stop,color){if(stop===0)fills.push(color);}}),clearRect(){edges.length=main.length=side.length=halos.length=fills.length=0;},stroke(){edges.push(this.strokeStyle);},fillText(v){(this.fillStyle==='#fff4d8'?main:side).push(v);if(this.shadowBlur>0)halos.push([v,this.shadowColor]);}}, {get:(o,k)=>o[k]??(()=>{})});
   canvas.getContext=()=>ctx;
-  for(const [pair,style,edge] of [[[2,3],'normal','#f5bc86'],[[5,5],'double','#ded5b5'],[[1,1],'double-one','#c66a6a']]){
+  for(const [pair,style,edge] of [[[2,3],'normal','#f5bc86'],[[5,5],'double','#ff837d'],[[1,1],'double-one','#ff4059']]){
    assert.equal(w.OLDice.actionStyle(pair),style);
    w.OLDice.play(canvas,pair,()=>{});
    assert(edges.every(x=>x===edge));assert.deepEqual(main,pair.map(String));assert(side.length>0);
-   assert.deepEqual(halos,style==='normal'?[]:pair.map(v=>[String(v),style==='double-one'?'#ff394a':'#ffe5a0']));
+   assert.deepEqual(halos,style==='normal'?[]:pair.map(v=>[String(v),style==='double-one'?'#ff394a':'#ffada0']));
+   assert(fills.length>0);if(style==='double')assert(fills.every(x=>x.startsWith('hsl(1 94% ')));if(style==='double-one')assert(fills.every(x=>x.startsWith('hsl(-10 89% ')));
   }
   w.OLDice.playDamage(canvas,[{sides:10,value:1},{sides:10,value:1}],()=>{});
-  assert(edges.every(x=>x==='#f5bc86'));assert.deepEqual(main,['1','1']);assert.deepEqual(halos,[]);
+  assert(edges.every(x=>x==='#f5bc86'));assert.deepEqual(main,['1','1']);assert.deepEqual(halos,[]);assert(fills.every(x=>/^hsl\((12|27) /.test(x)));
   assert.equal(w.OLDice.actionStyle([1]),'normal');
  }finally{app.dom.window.close();}
 });

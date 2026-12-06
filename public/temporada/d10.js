@@ -94,19 +94,22 @@
     ctx.save();
     ctx.translate(x+side*65*remaining*size/116,y-32*Math.abs(Math.sin(progress*3*Math.PI))*(1-progress)*size/116);
     ctx.scale(size,size);
-    const accent=progress*progress,baseHue=side<0?12:27,baseSat=side<0?73:29;
-    const hue=style==='double'?baseHue+(44-baseHue)*accent:style==='double-one'?baseHue+(355-baseHue-360)*accent:baseHue;
-    const saturation=style==='double'?baseSat+(24-baseSat)*accent:style==='double-one'?baseSat+(55-baseSat)*accent:baseSat;
+    // Reveal the special palette only near the end of the spin.
+    const blend=Math.max(0,Math.min(1,(progress-.62)/.38)),accent=blend*blend*(3-2*blend);
+    const baseHue=side<0?12:27,baseSat=side<0?73:29;
+    const hue=style==='double'?baseHue+(1-baseHue)*accent:style==='double-one'?baseHue+(-10-baseHue)*accent:baseHue;
+    const saturation=style==='double'?baseSat+(94-baseSat)*accent:style==='double-one'?baseSat+(89-baseSat)*accent:baseSat;
+    const lightBoost=style==='double'?accent*12:style==='double-one'?accent*2:0;
     const project=p=>{const [a,b,z]=toView(p);return [a-center[0]*offset,b-center[1]*offset,z];};
     const visible=mesh.map((face,i)=>({i,points:face.points.map(project),center:project(face.center),n:toView(face.n)}))
       .filter(face=>face.n[2]>.00001).sort((a,b)=>a.center[2]-b.center[2]);
     const front=visible.reduce((a,b)=>!a||b.n[2]>a.n[2]?b:a,null);
     for(const face of visible){
       const light=face.n[2],glow=ctx.createLinearGradient?.(0,-1,0,1);
-      const top='hsl('+hue+' '+saturation+'% '+(14+light*34)+'%)',bottom='hsl('+hue+' '+saturation+'% '+(4+light*15)+'%)';
+      const top='hsl('+hue+' '+saturation+'% '+(14+light*34+lightBoost)+'%)',bottom='hsl('+hue+' '+saturation+'% '+(4+light*15+lightBoost*.8)+'%)';
       if(glow?.addColorStop){glow.addColorStop(0,top);glow.addColorStop(1,bottom);}
       ctx.beginPath();face.points.forEach(([a,b],j)=>j?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.closePath();
-      ctx.fillStyle=glow?.addColorStop?glow:top;ctx.fill();ctx.lineJoin='round';ctx.lineWidth=.017;ctx.strokeStyle=progress>.85&&style==='double'?'#ded5b5':progress>.85&&style==='double-one'?'#c66a6a':'#f5bc86';ctx.stroke();
+      ctx.fillStyle=glow?.addColorStop?glow:top;ctx.fill();ctx.lineJoin='round';ctx.lineWidth=.017;ctx.strokeStyle=progress>.85&&style==='double'?'#ff837d':progress>.85&&style==='double-one'?'#ff4059':'#f5bc86';ctx.stroke();
     }
     // Side-face lettering gradually becomes inconspicuous as the die settles;
     // the central face stays attached to the very same rotating solid.
@@ -129,7 +132,7 @@
       // Illuminate the actual rolled numeral, never the neighboring faces.
       const halo=isResult&&style!=='normal'?Math.max(0,Math.min(1,(progress-.72)/.28)):0;
       if(halo>0){
-        ctx.shadowColor=style==='double-one'?'#ff394a':'#ffe5a0';
+        ctx.shadowColor=style==='double-one'?'#ff394a':'#ffada0';
         ctx.shadowBlur=halo*(style==='double-one'?24:19)*size/116;
       }
       ctx.fillText(String(value),0,0);
