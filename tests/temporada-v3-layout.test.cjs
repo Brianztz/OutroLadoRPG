@@ -26,7 +26,7 @@ test('nova ficha usa a arte enviada e mostra só cinco controles de atributo',()
   assert.match(h, /src="\/temporada\/sheet\.js\?v=[^"\s]+"/);
 });
 test('coordenadas dos quadrados da arte correspondem aos cinco atributos',()=>{
- const values=[['forca',581,200],['agilidade',490,292],['vigor',668,292],['intelecto',638,372],['presenca',524,372]];
+ const values=[['forca',581,199.5],['agilidade',490,291.5],['vigor',668,291.5],['intelecto',638,372],['presenca',524,372]];
  for(const [key,x,y] of values){
   assert(css.includes('button.attr.v3-attributes[data-attr="'+key+'"]{left:'+x+'px!important;top:'+y+'px!important}'),'posição incorreta: '+key);
  }
@@ -62,4 +62,9 @@ test('tela deixa de bloquear os atributos em falha de Firebase e preserva modo l
   assert(sync.includes("if(!cloudReady){broadcast();status('MODO LOCAL"));
   assert(sync.includes("()=>cloudReady?flush():initialize()"));
   assert.match(h, /src="\/temporada\/sync\.js\?v=[^"\s]+"/);
+});
+
+test('valores dos atributos ocupam o centro exato dos quadrados',()=>{
+  assert(css.includes('position:absolute!important;inset:0!important;'));
+  assert(css.includes('display:flex!important;align-items:center!important;justify-content:center!important;'));
 });
