@@ -6,9 +6,11 @@ const css=fs.readFileSync(path.join(root,'public/temporada/v3-atributos.css'),'u
 test('nova ficha usa a arte enviada e mostra só cinco controles de atributo',()=>{
   assert(h.includes('class="season-rulebook-v3"'));
   assert.match(h, /href="\/temporada\/v3-atributos\.css\?v=[^"\s]+"/);
-  assert(css.includes("/temporada/assets/fundo-primeira-aba.webp"));
+  assert(css.includes("/temporada/assets/fundo-vestigios-original.webp"));
+  assert(h.includes('class="sheet vestigios-original"'));
+  assert(!j.includes("sheet.style.setProperty('background'"));
   assert(!css.includes("/temporada/assets/fundo-exilio-t2-20261111.webp"));
-  for(const asset of ['fundo-primeira-aba.webp']){
+  for(const asset of ['fundo-vestigios-original.webp']){
     const art=fs.readFileSync(path.join(root,'public/temporada/assets',asset));
     assert.equal(art.toString('ascii',0,4),'RIFF','imagem WebP válida');
     assert.equal(art.toString('ascii',8,12),'WEBP','imagem WebP válida');
@@ -23,11 +25,10 @@ test('nova ficha usa a arte enviada e mostra só cinco controles de atributo',()
   assert(!h.includes('src="/temporada/mobile.js?v=responsive-1"'));
   assert.match(h, /src="\/temporada\/sheet\.js\?v=[^"\s]+"/);
 });
-test('coordenadas dos losangos na arte correspondem aos cinco atributos',()=>{
- const values=[['forca',802,201],['agilidade',773,232],['vigor',743,262],['intelecto',711,293],['presenca',681,323]];
+test('coordenadas dos quadrados da arte correspondem aos cinco atributos',()=>{
+ const values=[['forca',581,200],['agilidade',490,292],['vigor',668,292],['intelecto',638,372],['presenca',524,372]];
  for(const [key,x,y] of values){
-  const pat=new RegExp('data-attr="'+key+'"[^>]+style="left:'+x+'px;top:'+y+'px;"');
-  assert(pat.test(h),'posição incorreta: '+key);
+  assert(css.includes('button.attr.v3-attributes[data-attr="'+key+'"]{left:'+x+'px!important;top:'+y+'px!important}'),'posição incorreta: '+key);
  }
 });
 test('outros dados e histórico permanecem no HTML e nas rotinas',()=>{

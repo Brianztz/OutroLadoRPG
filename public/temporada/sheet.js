@@ -1107,21 +1107,10 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
   $('exilio-progress-open').addEventListener('click',()=>{$('origin-dialog').close();renderProgressChoices();$('exilio-progress-dialog').showModal();});
   $('exilio-progress-close').addEventListener('click',()=>$('exilio-progress-dialog').close());
 
-  // Arte do Photoshop: mantém a imagem vinculada ao estado da ficha e sincronizável.
-  // O fundo padrão é a imagem do Mestre; imports novos podem substituí-la.
-  let appliedSeasonBackground=null;
+  // O fundo oficial de Vestígios é definido pelo CSS. Dados de artes importadas
+  // continuam preservados na ficha, mas não podem substituir o layout oficial.
   function displayExilioArtAndAbilities(){
-    const picture=state.exilioBackgroundVersion==='20261110'&&typeof state.exilioBackground==='string'&&/^data:image\/(?:jpeg|png|webp);base64,/.test(state.exilioBackground)
-      ? state.exilioBackground : '';
-    if(picture!==appliedSeasonBackground){
-      const sheet=$('sheet');
-      if(picture){
-        sheet.style.setProperty('background','#030303 url("'+picture+'") left top / 1920px 909px no-repeat','important');
-      }else{
-        sheet.style.removeProperty('background');
-      }
-      appliedSeasonBackground=picture;
-    }
+    $('sheet').style.removeProperty('background');
     renderAbilities();
   }
   function ensureExilioCreationResources(){

@@ -895,13 +895,14 @@ test('habilidades pagas não exigem nova cena e Analista usa PM e Insight',async
 test('fundo novo da primeira aba mantém proporção e atributos identificáveis',()=>{
  const css=fs.readFileSync(path.join(root,'public/temporada/v3-atributos.css'),'utf8');
  const html=fs.readFileSync(path.join(root,'public/ficha-temporada.html'),'utf8');
- const asset=fs.readFileSync(path.join(root,'public/temporada/assets/fundo-primeira-aba.webp'));
+ const asset=fs.readFileSync(path.join(root,'public/temporada/assets/fundo-vestigios-original.webp'));
  assert.equal(asset.toString('ascii',0,4),'RIFF');
  assert.equal(asset.toString('ascii',8,12),'WEBP');
- assert.equal(asset.toString('ascii',12,16),'VP8 ');
- assert.equal(asset.readUInt16LE(26)&0x3fff,1920);
- assert.equal(asset.readUInt16LE(28)&0x3fff,909);
- assert(css.includes("url('/temporada/assets/fundo-primeira-aba.webp') left top/1920px 909px"));
+ assert.equal(asset.toString('ascii',12,16),'VP8X');
+ assert.equal(asset.readUIntLE(24,3)+1,1920);
+ assert.equal(asset.readUIntLE(27,3)+1,909);
+ assert(css.includes("url('/temporada/assets/fundo-vestigios-original.webp') left top/1920px 909px"));
+ assert(html.includes('class="sheet vestigios-original"'));
  assert(!css.includes('fundo-exilio-t2-20261111.webp'));
  for(const name of ['FORÇA','AGILIDADE','VIGOR','INTELECTO','PRESENÇA'])assert(html.includes('data-attribute-label="'+name+'"'));
 });
