@@ -694,38 +694,45 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
   function currentCostResource(){return Number(state.resources?.sanity?.current)||0;}
   function insightCount(){return Math.max(0,Math.min(ipLevel()>=6?2:1,Math.trunc(Number(state.exilioInsights)||0)));}
   function prepareAbilityUse(entry,owned){
-    const controls=$('exilio-use-controls'),cost=$('exilio-use-cost'),button=$('exilio-use-ability'),rule=owned&&isOwned(entry)?usageRule(entry):null;
-    const reset=$('exilio-use-reset');
+    const controls=$('exilio-use-controls'),button=$('exilio-use-ability'),rule=owned&&isOwned(entry)?usageRule(entry):null;
+    const reset=$('exilio-use-reset'),dialog=$('exilio-detail-dialog');
     controls.hidden=!rule;button.onclick=null;reset.onclick=null;reset.hidden=true;
     if(!rule)return;
-    const used=usedCount(entry,rule),limited=rule.scope!=='manual';
-    const discounted=entry.klass==='Analista'&&rule.cost>0&&insightCount()>0;
-    const minimum=Math.max(0,rule.cost-(discounted?2:0));
-    $('exilio-use-info').textContent=(rule.cost?rule.cost+' PM de custo base/adicional'+(discounted?' · Insight: −2 PM':''):'Sem custo base')+' · '+(limited?used+'/'+rule.limit+' por '+scopeLabel(rule.scope):'Uso registrado sem limite automático');
-    $('exilio-use-cost-label').hidden=rule.cost===0;
-    cost.min=String(minimum);cost.value=String(minimum);
+    const limited=rule.scope!=='manual';
+    function activation(){
+      const currentRule=isOwned(entry)?usageRule(entry):null;
+      if(!currentRule)return null;
+      const discounted=entry.klass==='Analista'&&currentRule.cost>0&&insightCount()>0;
+      return {rule:currentRule,discounted,n:Math.max(0,currentRule.cost-(discounted?2:0))};
+    }
     const refresh=()=>{
-      const n=rule.cost===0?0:Number(cost.value);
-      button.disabled=(limited&&usedCount(entry,rule)>=rule.limit)||!Number.isInteger(n)||n<minimum||n>999||n>currentCostResource(rule.resource);
-      reset.hidden=!limited||usedCount(entry,rule)===0;
-      $('exilio-use-status').textContent=limited&&usedCount(entry,rule)>=rule.limit?'Limite atingido. Libere o próximo uso quando o período terminar.':n>currentCostResource(rule.resource)?rule.resource+' insuficientes.':'Clique para utilizar imediatamente. Respeite as condições da habilidade; os efeitos narrativos são resolvidos na mesa.';
+      const current=activation();
+      if(!current){button.disabled=true;reset.hidden=true;return;}
+      const {rule:activeRule,discounted,n}=current,used=usedCount(entry,activeRule),blocked=limited&&used>=activeRule.limit;
+      $('exilio-use-info').textContent=(activeRule.cost?activeRule.cost+' PM de custo base/adicional'+(discounted?' · Insight: −2 PM':''):'Sem custo base')+' · '+(limited?used+'/'+activeRule.limit+' por '+scopeLabel(activeRule.scope):'Uso sem limite por cena');
+      button.textContent='Utilizar habilidade · '+n+' PM';
+      button.disabled=blocked||n>currentCostResource();
+      reset.hidden=!limited||used===0;
+      $('exilio-use-status').textContent=blocked?'Limite atingido. Libere o próximo uso quando o período terminar.':n>currentCostResource()?'PM insuficientes.':'Respeite as condições da habilidade; os efeitos narrativos são resolvidos na mesa.';
     };
-    cost.oninput=refresh;refresh();
+    refresh();
     reset.onclick=()=>{
-      if(!isOwned(entry)||!limited||usedCount(entry,rule)===0)return;
+      if(!dialog.open||!isOwned(entry)||!limited||usedCount(entry,rule)===0)return;
       if(!confirm('O período anterior de '+scopeLabel(rule.scope)+' terminou? Liberar os usos de '+entry.name+'?'))return;
       delete management().uses[usageKey(entry)];
       logChange('Usos liberados: '+entry.name);display();save();prepareAbilityUse(entry,true);
     };
     button.onclick=()=>{
-      const n=rule.cost===0?0:Number(cost.value);
-      if(!isOwned(entry)||(discounted&&insightCount()===0)||!Number.isInteger(n)||n<minimum||n>999||n>currentCostResource(rule.resource)||(limited&&usedCount(entry,rule)>=rule.limit)){refresh();return;}
-      if(rule.cost===0&&n!==0)return;
+      if(!dialog.open)return;
+      const current=activation();if(!current){refresh();return;}
+      const {rule:activeRule,discounted,n}=current;
+      if(n>currentCostResource()||(activeRule.scope!=='manual'&&usedCount(entry,activeRule)>=activeRule.limit)){refresh();return;}
       state.resources.sanity.current-=n;
       if(discounted)state.exilioInsights=Math.max(0,insightCount()-1);
-      management().uses[usageKey(entry)]={scope:rule.scope,count:usedCount(entry,rule)+1};
-      logChange('Habilidade: '+entry.name+(n?' · −'+n+' '+rule.resource:''));
-      display();save();prepareAbilityUse(entry,true);toast(entry.name+' utilizada'+(n?' · −'+n+' PM':'')+'.');
+      management().uses[usageKey(entry)]={scope:activeRule.scope,count:usedCount(entry,activeRule)+1};
+      logChange('Habilidade: '+entry.name+(n?' · −'+n+' PM':''));
+      dialog.close();button.onclick=null;
+      display();save();toast(entry.name+' utilizada'+(n?' · −'+n+' PM':'')+'.');
     };
   }
   // Livro Básico, capítulos 05–07 (p. 17–19 e 23).
