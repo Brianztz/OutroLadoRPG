@@ -914,7 +914,7 @@ test('migra seis atributos para cinco sem apagar recursos nem escolhas de avanç
   const next=api.getState();
   assert.deepEqual(JSON.parse(JSON.stringify(next.attrs)),{forca:2,agilidade:1,vigor:3,intelecto:1,presenca:4});
   assert.equal(next.legacyAttributes.consciencia,2);assert.equal(next.legacyAttributes.expressao,4);
-  assert.deepEqual(JSON.parse(JSON.stringify(next.resources)),original.resources);
+  assert.deepEqual(JSON.parse(JSON.stringify(next.resources)),JSON.parse(JSON.stringify(original.resources)));
   assert.equal(next.exilioProgression.attrs[3],'presenca');
   assert.equal(next.combat.attacks[0].attr,'forca');assert.equal(next.combat.attacks[0].attackAttribute,'agilidade');
   assert.equal(d.querySelectorAll('.v3-attributes').length,5);
