@@ -418,8 +418,11 @@ export class TableRoom extends DurableObject {
             const bounded=(v,min,max)=>Math.max(min,Math.min(max,Math.trunc(Number(v)||0)));
             const participants=data.participants.filter(p=>p&&normalizePlayerCode(p.id)).map(p=>({id:normalizePlayerCode(p.id),name:String(p.name||'Personagem').slice(0,100),distance:bounded(p.distance,0,6),acted:Boolean(p.acted),result:String(p.result||'').slice(0,300),roll:this.normalizeMechanicRoll(p.roll,true)}));
             const snapshot={revision:data.revision,participants,round:bounded(data.round,0,999),dt:bounded(data.dt,11,21),event:bounded(data.event,0,8),phase:['setup','acting','resolved','ended'].includes(data.phase)?data.phase:'setup',message:String(data.message||'').slice(0,400),visible:Boolean(data.visible)};
+            const oldChase=this.chaseSession?.snapshot;
+            const freshRolls=participants.filter(p=>p.roll?.id&&!oldChase?.participants?.some(old=>old.id===p.id&&old.roll?.id===p.roll.id));
             this.chaseSession={owner:meta.id,snapshot};await this.ctx.storage.put('chase-session',this.chaseSession);
-            if(this.chaseSession?.snapshot.revision===snapshot.revision)for(const target of this.sockets())this.sendChase(target,snapshot);
+            if(this.chaseSession?.snapshot.revision===snapshot.revision){for(const target of this.sockets())this.sendChase(target,snapshot);}
+            for(const target of this.sockets()){const recipient=this.meta(target);if(recipient.nativeRole!=='player'||recipient.nativeEdition!=='temporada')continue;const own=freshRolls.find(p=>p.id===normalizePlayerCode(recipient.nativeCode));if(own)this.send(target,'mechanic_roll',{kind:'chase',name:own.name,roll:own.roll});}
             return;
         }
         if(event==='chase_player_ready'){this.sendChase(ws,this.chaseOwner()?this.chaseSession.snapshot:null);return;}
@@ -440,9 +443,12 @@ export class TableRoom extends DurableObject {
                 return {key:s.key,title:String(s.title||'').slice(0,40),goal:String(s.goal||'').slice(0,160),limit:s.limit,team,round:s.round,dice:s.dice,locked:s.locked,heat:s.heat,smoke:s.smoke,hits:s.hits,pending:s.pending,lastRoll:this.normalizeMechanicRoll(s.lastRoll),status:s.status,busy:Boolean(s.busy),message:String(s.message||'').slice(0,400),history:Array.isArray(s.history)?s.history.slice(-12).map(x=>String(x).slice(0,250)):[]};
             });
             const snapshot={revision:data.revision,systems,overlay:{visible:Boolean(data.overlay?.visible),active:keys.has(data.overlay?.active)?data.overlay.active:'light'}};
+            const oldCabin=this.cabinSession?.snapshot;
+            const freshRolls=systems.filter(s=>s.pending&&s.lastRoll?.id&&!oldCabin?.systems?.some(old=>old.key===s.key&&old.lastRoll?.id===s.lastRoll.id));
             this.cabinSession={owner:meta.id,snapshot};
             await this.ctx.storage.put('cabin-session',this.cabinSession);
             if(this.cabinSession?.snapshot.revision===snapshot.revision)for(const target of this.sockets()){this.sendCabinToPlayer(target,snapshot);this.sendCabinToOverlay(target,snapshot);}
+            for(const target of this.sockets()){const recipient=this.meta(target);if(recipient.nativeRole!=='player'||recipient.nativeEdition!=='temporada')continue;const id=normalizePlayerCode(recipient.nativeCode);for(const game of freshRolls)if(game.team.some(p=>p.id===id))this.send(target,'mechanic_roll',{kind:'cabin',key:game.key,game:{pending:game.pending,dice:game.dice,lastRoll:game.lastRoll}});}
             return;
         }
         if(event==='cabin_player_ready'){

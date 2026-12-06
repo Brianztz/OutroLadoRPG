@@ -3,10 +3,9 @@
 'use strict';
 const DURATION=1600;
 const node=(tag,text='',cls='')=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;};
-const shown=new Set(),presentations=new Map();
+const shown=new Set(),presentations=new Map(),receivedAt=new Map();
 function remember(id){shown.add(id);if(shown.size>256)shown.delete(shown.values().next().value);}
-function remaining(roll){if(!roll?.id||!Number.isFinite(roll.at))return 0;const elapsed=Date.now()-roll.at;return elapsed< -3000?0:Math.max(0,Math.min(DURATION,DURATION-elapsed));}
-function recent(roll){return Boolean(roll?.id&&Number.isFinite(roll.at)&&Math.abs(Date.now()-roll.at)<15000);}
+function remaining(roll){if(!roll?.id)return 0;if(!receivedAt.has(roll.id)){receivedAt.set(roll.id,performance.now());if(receivedAt.size>256)receivedAt.delete(receivedAt.keys().next().value);}return Math.max(0,DURATION-(performance.now()-receivedAt.get(roll.id)));}
 function cabinData(key,game){
     const p=game.pending,roll=game.lastRoll;if(!p||!roll)return null;
     let dice=[],total='',label='',title='';
@@ -44,24 +43,17 @@ function stageFor(data,scope,done){
     entry={stage,canvas,signature,finished:false,done};presentations.set(key,entry);
     if(presentations.size>100){const oldest=presentations.keys().next().value;window.OLDice?.stop(presentations.get(oldest)?.canvas);presentations.delete(oldest);}
     const finish=()=>{entry.finished=true;stage.classList.add('total-revealed');reveal.hidden=false;const cb=entry.done;entry.done=null;if(cb)cb();};
-    if(!recent(data.roll)){canvas.hidden=true;finish();}else play(canvas,data,finish);
+    play(canvas,data,finish);
     return stage;
 }
 function popup(data){
-    if(!data||!recent(data.roll)||shown.has(data.roll.id))return;
-    const dialog=document.getElementById('skill-dice-popup'),canvas=document.getElementById('skill-dice-animation');
-    if(!dialog||!canvas)return;
+    if(!data?.roll?.id||shown.has(data.roll.id))return;
+    // Use the very same renderer/entry point as an ordinary sheet skill roll.
+    if(!document.getElementById('skill-dice-popup')||!window.SeasonSheet)return;
     remember(data.roll.id);
-    const title=document.getElementById('skill-dice-title'),reveal=document.getElementById('skill-dice-reveal'),number=document.getElementById('skill-dice-number'),label=document.getElementById('skill-dice-class'),detail=document.getElementById('skill-dice-detail'),kit=document.getElementById('kit-healing-roll');
-    if(dialog.open)dialog.close();
-    window.OLDice?.stop(canvas);
-    if(kit)kit.hidden=true;
-    dialog.classList.remove('total-revealed');dialog.classList.toggle('damage-dice-only',!data.action);
-    dialog.dataset.diceStyle=data.style;dialog.classList.add('mechanic-sheet-roll');
-    title.textContent=data.title;reveal.hidden=true;number.textContent=data.total;label.hidden=false;label.textContent=data.label;label.removeAttribute('data-result');detail.hidden=true;
-    dialog.showModal();
-    play(canvas,data,()=>{if(!dialog.open)return;dialog.classList.add('total-revealed');reveal.hidden=false;});
-    dialog.addEventListener('close',()=>{dialog.classList.remove('mechanic-sheet-roll');},{once:true});
+    window.dispatchEvent(new CustomEvent('season:mechanic-roll',{detail:{
+        name:data.title,label:data.label,pool:data.action?{dice:data.roll.dice,kept:data.roll.dice,value:data.roll.total,detail:'2d10'}:{dice:data.dice.map(d=>d.value),kept:data.dice.map(d=>d.value),value:data.total,damageDice:data.dice,detail:''}
+    }}));
 }
 function cabin(root,tray,key,game,done){
     const data=cabinData(key,game);if(!data)return;
@@ -75,6 +67,7 @@ function chase(root,roll){
     const stage=stageFor(data,document.getElementById('chase-overlay')?'overlay-chase':document.getElementById('chase-dialog')?'player-chase':'master-chase');root.append(stage);
 }
 function cabinPopup(key,game){popup(cabinData(key,game));}
-function chasePopup(roll,name){popup(chaseData(roll,name+' · Perseguição'));}
-window.MechanicDice={remaining,cabin,chase,cabinPopup,chasePopup};
+function chasePopup(roll,name){popup(chaseData(roll,(name||'Personagem')+' · Perseguição'));}
+function receive(data){if(data?.kind==='cabin')cabinPopup(data.key,data.game);else if(data?.kind==='chase')chasePopup(data.roll,data.name);}
+window.MechanicDice={remaining,cabin,chase,cabinPopup,chasePopup,receive};
 })();

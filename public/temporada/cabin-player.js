@@ -74,13 +74,15 @@ window.CabinPlayer={attach(socket,table){
         body.append(theme);
     }
     socket.on('cabin_player_state',data=>{
+        const priorRolls=new Map(systems.map(x=>[x.key,x.lastRoll?.id]));
         const incoming=Array.isArray(data?.systems)?data.systems.filter(x=>['light','fire','water'].includes(x.key)):[],added=incoming.find(x=>!previous.has(x.key));
         systems=incoming;revision=String(data?.revision||'');previous=new Set(systems.map(x=>x.key));waiting=false;clearTimeout(waitTimer);
         if(added){active=added.key;selectedTarget=0;selectedAmount=1;}else if(!systems.some(x=>x.key===active)){active=systems[0]?.key||'';selectedTarget=0;selectedAmount=1;}
         reopen.hidden=!systems.length;paint();
         if(!systems.length){if(dialog.open)dialog.close();return;}
         if(added&&!dialog.open)dialog.showModal();
-        const game=systems.find(x=>x.key===active);if(dialog.open&&game?.pending)window.MechanicDice?.cabinPopup(active,game);
+        // Snapshot fallback: only a genuinely new roll in an already linked system.
+        for(const game of systems)if(game.pending&&game.lastRoll?.id&&priorRolls.has(game.key)&&priorRolls.get(game.key)!==game.lastRoll.id)window.MechanicDice?.cabinPopup(game.key,game);
     });
     socket.on('connect',()=>{connected=true;waiting=false;requestState();paint();});
     socket.on('disconnect',()=>{connected=false;waiting=false;clearTimeout(waitTimer);paint();});

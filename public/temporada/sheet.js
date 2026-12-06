@@ -541,21 +541,22 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
     $('skill-dice-popup').close();
     showSkillDice({dice:[value],kept:[value],value,detail:'Some '+value+' PV à cura base.'},'CURA ADICIONAL','Kit Médico · 1d6');
   };
-  function showSkillDice(pool,label,name){
+  function showSkillDice(pool,label,name,mechanic=false){
     $('kit-healing-roll').hidden = !pool.medicalKit;
     const isDamage=Array.isArray(pool.damageDice);
     const d10=!isDamage&&/^2d10\b/i.test(pool.detail||'')?pool.dice:undefined;
-    window.dispatchEvent(new CustomEvent('season:roll',{detail:{pool,label,name,d10}}));
+    if(!mechanic)window.dispatchEvent(new CustomEvent('season:roll',{detail:{pool,label,name,d10}}));
     cleanupSkillDice();$('skill-dice-title').textContent=name;$('skill-dice-reveal').hidden=true;
     $('skill-dice-number').textContent=pool.value;$('skill-dice-class').textContent=label;$('skill-dice-class').dataset.result=label;
     const canvas=$('skill-dice-animation'),popup=$('skill-dice-popup');
     popup.classList.remove('total-revealed');
+    popup.classList.toggle('mechanic-sheet-roll',mechanic);
     popup.classList.toggle('damage-dice-only',isDamage);
     popup.dataset.diceStyle=isDamage?'normal':window.OLDice?.actionStyle(d10)||'normal';
     $('skill-dice-detail').textContent='';
-    $('skill-dice-class').hidden=true;
+    $('skill-dice-class').hidden=!mechanic;
     $('skill-dice-detail').hidden=true;
-    popup.showModal();
+    if(!popup.open)popup.showModal();
     const showTotal=()=>{popup.classList.add('total-revealed');$('skill-dice-reveal').hidden=false;};
     if(isDamage){
       const revealDamage=()=>{
@@ -569,6 +570,7 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
     if(window.OLDice)window.OLDice.play(canvas,d10,reveal);
     else reveal();
   }
+  window.addEventListener('season:mechanic-roll',event=>{const {pool,label,name}=event.detail||{};if(pool&&name)showSkillDice(pool,label||'TOTAL',name,true);});
   $('skill-dice-close').addEventListener('click',()=>$('skill-dice-popup').close());
   $('skill-dice-popup').addEventListener('close',()=>{if(!$('skill-dice-popup').open)cleanupSkillDice();});
   $('skill-dice-popup').addEventListener('click',e=>{if(e.target===$('skill-dice-popup')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();}});
