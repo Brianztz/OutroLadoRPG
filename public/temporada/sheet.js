@@ -534,6 +534,7 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
     $('skill-dice-number').textContent=pool.value;$('skill-dice-class').textContent=label;$('skill-dice-class').dataset.result=label;
     const canvas=$('skill-dice-animation'),popup=$('skill-dice-popup');
     popup.classList.toggle('damage-dice-only',isDamage);
+    popup.dataset.diceStyle=isDamage?'normal':window.OLDice?.actionStyle(d10)||'normal';
     $('skill-dice-detail').textContent='';
     $('skill-dice-class').hidden=true;
     $('skill-dice-detail').hidden=true;

@@ -507,3 +507,12 @@ body.season-readable-zoom #page-principal:not([hidden]){
 #ritual-canvas .ritual-matrix-card>.ritual-matrix-sigil{left:auto;right:10px;top:50%;transform:translateY(-50%);width:78px;height:78px;}
 #ritual-catalog-preview .ritual-detail-image.ritual-matrix-sigil,#ritual-detail-content .ritual-detail-image.ritual-matrix-sigil{top:160px;width:min(76%,260px);height:260px;opacity:.10;}
 #ritual-acquire-dialog .ritual-catalog-entry:hover>.ritual-matrix-sigil,#ritual-acquire-dialog .ritual-catalog-entry[aria-pressed=true]>.ritual-matrix-sigil{opacity:.20;}
+
+/* Total de rolagem: uma placa discreta, sem classificação mecânica. */
+#skill-dice-popup{--total-edge:#b17b50;--total-ink:#fff1d8;--total-paper:#21140f;}#skill-dice-popup[data-dice-style="double"]{--total-edge:#c2b992;--total-ink:#fff8df;--total-paper:#25221a;}
+#skill-dice-popup[data-dice-style="double-one"]{--total-edge:#af5656;--total-ink:#f8c4bf;--total-paper:#2a1013;}
+#skill-dice-popup #skill-dice-reveal{min-width:108px;padding:9px 24px 12px;border:1px solid var(--total-edge);border-radius:5px;background:linear-gradient(160deg,var(--total-paper),#0d0b0a 85%);box-shadow:0 5px 14px #0008;text-shadow:0 2px 3px #000;text-align:center;animation:totalDiceReveal .32s cubic-bezier(.2,.75,.2,1) both;}
+#skill-dice-popup #skill-dice-reveal::before{content:"TOTAL";display:block;font:700 10px/1.4 Arial,sans-serif;letter-spacing:.23em;color:var(--total-edge);}
+#skill-dice-popup #skill-dice-number,#skill-dice-popup.damage-dice-only #skill-dice-number{font:900 clamp(40px,10vw,60px)/1.1 Georgia,serif;color:var(--total-ink);font-variant-numeric:lining-nums tabular-nums;overflow-wrap:anywhere;}
+@keyframes totalDiceReveal{from{opacity:0;transform:translateY(6px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){#skill-dice-popup #skill-dice-reveal{animation:none}#skill-dice-animation{visibility:visible}}
