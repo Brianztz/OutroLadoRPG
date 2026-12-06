@@ -7,6 +7,8 @@ body.season-rulebook-v3 .sheet{
   width:1920px!important;
   height:909px!important;
   background:#030303 url('/temporada/assets/fundo-primeira-aba.webp') left top/1920px 909px no-repeat!important;
+  /* Nitidez aplicada apenas à arte; mantém o WebP original como camada de reserva. */
+  background-image:url('/temporada/assets/fundo-primeira-aba-nitido.svg'),url('/temporada/assets/fundo-primeira-aba.webp')!important;
   box-shadow:none!important;
 }
 /* O fundo novo já está limpo; não sobrepor recortes da arte anterior. */
