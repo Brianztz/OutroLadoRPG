@@ -594,7 +594,7 @@
     <link rel="stylesheet" href="/temporada/master-theme.css?v=exilio-3-escudo-v5">
     <link rel="stylesheet" href="/bestiary-outrolado.css?v=monster-modal-v2">
     <link rel="stylesheet" href="/master-campaign.css?v=paleta-vestigios-20261128">
-    <link rel="stylesheet" href="/master-rules.css?v=cabana-equipes-20261206">
+    <link rel="stylesheet" href="/master-rules.css?v=minigames-overlay-20261206">
     <link rel="stylesheet" href="/temporada/master-responsive.css?v=1">
     <link rel="stylesheet" href="/temporada/equipment-panel.css?v=3">
 <script src="/temporada/d10.js?v=11"></script>
@@ -677,6 +677,7 @@
         <button class="master-tab-button" type="button" data-master-tab="monsters" onclick="switchMasterTab('monsters')">👹 MONSTROS</button>
         <button class="master-tab-button" type="button" data-master-tab="clues" onclick="switchMasterTab('clues')">🔎 PISTAS</button>
         <button class="master-tab-button" type="button" data-master-tab="rules" onclick="switchMasterTab('rules')">REGRAS</button>
+        <button class="master-tab-button" type="button" data-master-tab="minigames" onclick="switchMasterTab('minigames')">MINIGAMES</button>
         <button class="master-tab-button" type="button" data-master-tab="lumina" onclick="switchMasterTab('lumina')">🌐 LUMINA</button>
     </nav>
 
@@ -817,6 +818,13 @@
             </nav>
             <div id="campaign-rules-grid" class="master-rules-results"></div>
         </div>
+    </section>
+    <section id="master-tab-minigames" class="master-tab-panel master-campaign" aria-labelledby="master-minigames-title">
+        <header class="master-rules-header minigames-header">
+            <div><div class="cabin-kicker">VESTÍGIOS · ATIVIDADES INTERATIVAS</div><h2 id="master-minigames-title">Minigames</h2></div>
+            <div class="cabin-overlay-label"><span>●</span> OVERLAY AO VIVO<small>O desafio selecionado será exibido no overlay da mesa.</small></div>
+        </header>
+        <div id="master-minigames-content" class="master-rules-results"></div>
     </section>
     <section id="master-tab-lumina" class="lumina-workspace master-tab-panel">
         <div class="lumina-master-panel">
@@ -1561,13 +1569,15 @@
         }
 
         function switchMasterTab(tab) {
-            const selectedTab = tab === 'catalog' ? 'monsters' : ['monsters','clues','lumina','rules'].includes(tab) ? tab : 'combat';
+            const selectedTab = tab === 'catalog' ? 'monsters' : ['monsters','clues','lumina','rules','minigames'].includes(tab) ? tab : 'combat';
             document.querySelectorAll('.master-tab-button').forEach(button => button.classList.toggle('active', button.dataset.masterTab === selectedTab));
             document.querySelectorAll('.master-tab-panel').forEach(panel => panel.classList.toggle('active', panel.id === `master-tab-${selectedTab}`));
             localStorage.setItem(masterStorageKey('mestre_active_tab'), selectedTab);
             if (selectedTab === 'clues') renderMasterClues();
             if (selectedTab === 'lumina') renderLuminaControl();
             if (selectedTab === 'rules') window.MasterRules?.render();
+            if (selectedTab === 'minigames') window.MasterRules?.renderMinigames();
+            window.MasterRules?.setCabinOverlay(selectedTab === 'minigames');
         }
 
         function normalizeCatalogText(value) {
@@ -4277,6 +4287,6 @@
         switchMasterTab(localStorage.getItem(masterStorageKey('mestre_active_tab')));
     </script>
     <script src="/bestiary-exilio-master.js?v=cinco-atributos-1"></script>
-    <script src="/master-rules.js?v=cabana-jogadores-20261206"></script>
+    <script src="/master-rules.js?v=minigames-overlay-20261206"></script>
 </body>
 </html>

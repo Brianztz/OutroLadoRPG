@@ -72,6 +72,7 @@ const groups = [
     ]]
 ];
 
+const [cabinTitle,cabinRules]=groups.shift();
 const search = document.getElementById('campaign-rule-search');
 const filters = document.getElementById('master-rules-filters');
 const results = document.getElementById('campaign-rules-grid');
@@ -101,6 +102,8 @@ let activeCabin='light';
 let cabinRoster=[],cabinRosterBusy=false,cabinRosterLoaded=false,cabinRosterError='';
 let cabinRepaint=()=>{};
 let cabinRevision='';
+let cabinOverlayVisible=Boolean(document.getElementById('master-tab-minigames')?.classList.contains('active'));
+function setCabinOverlay(visible){const next=Boolean(visible);if(next===cabinOverlayVisible)return;cabinOverlayVisible=next;publishCabin();}
 function publishCabin(){
     cabinRevision=crypto.randomUUID();
     const systems=Object.entries(cabin).map(([key,s])=>({
@@ -110,7 +113,7 @@ function publishCabin(){
         pending:s.pending?{...s.pending}:null,status:s.status,busy:s.teamBusy,message:s.teamError||s.message,
         history:s.history.slice(-12)
     }));
-    window.CabinCharacters?.publish?.({revision:cabinRevision,systems});
+    window.CabinCharacters?.publish?.({revision:cabinRevision,systems,overlay:{visible:cabinOverlayVisible,active:activeCabin}});
 }
 function repaintCabin(){cabinRepaint();publishCabin();}
 function receiveCabinAction(data){
@@ -270,7 +273,7 @@ function renderCabinGame(){
         overview.append(cabinMeter('Sistemas restaurados',repaired,3,'complete'));
         const tabs=element('div','','cabin-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Sistemas da cabana');
         for(const [key,spec] of Object.entries(cabinSpecs)){
-            const b=cabinButton('',()=>{activeCabin=key;paint();},false,'cabin-tab');
+            const b=cabinButton('',()=>{activeCabin=key;repaintCabin();},false,'cabin-tab');
             b.setAttribute('aria-pressed',String(activeCabin===key));
             b.dataset.system=key;
             b.append(element('span',spec.icon,'cabin-symbol'),element('strong',spec.title),element('small',cabin[key].status==='success'?'Restaurado':cabin[key].status==='failure'?'Falhou':cabin[key].round?'Em andamento':cabin[key].team.length+' / 2 personagens'));
@@ -323,6 +326,18 @@ function renderCabinGame(){
     cabinRepaint=paint;paint();if(!cabinRosterLoaded&&!cabinRosterBusy)void refreshCabinRoster();return root;
 }
 
+function renderMinigames(){
+    const host=document.getElementById('master-minigames-content');
+    if(!host)return;
+    if(host.querySelector('.cabin-workbench')){cabinRepaint();return;}
+    const section=element('section','','master-rules-section master-cabin-rules');
+    section.append(element('h3',cabinTitle),renderCabinGame());
+    const details=element('details','','cabin-reference');
+    details.append(element('summary','Consultar regras da cabana'));
+    const cards=element('div','','master-rules-entries');
+    for(const [title,detail] of cabinRules){const card=element('article','','master-rule-entry');card.append(element('h4',title),element('p',detail));cards.append(card);}
+    details.append(cards);section.append(details);host.replaceChildren(section);
+}
 function renderRules() {
     const words = normalize(search.value).split(/\s+/).filter(Boolean);
     const sections = [];
@@ -337,10 +352,8 @@ function renderRules() {
         if (!matches.length) continue;
 
         const section = element('section', '', 'master-rules-section');
-        if (name === 'Minigame da Cabana') section.classList.add('master-cabin-rules');
         const cards = element('div', '', 'master-rules-entries');
         section.append(element('h3', name));
-        if (name === 'Minigame da Cabana') section.append(renderCabinGame());
         section.append(cards);
 
         for (const [title, detail] of matches) {
@@ -373,8 +386,9 @@ for (const name of ['', ...groups.map(([group]) => group)]) {
 search.oninput = renderRules;
 window.MasterRules = {
     render: renderRules,
-    publishCabin, receiveCabinAction,
+    publishCabin, receiveCabinAction, renderMinigames, setCabinOverlay,
     conditions: groups.filter(([name]) => ['Condições físicas', 'Condições mentais', 'Estados críticos'].includes(name))
 };
 if (document.getElementById('master-tab-rules').classList.contains('active')) renderRules();
+if(cabinOverlayVisible){renderMinigames();publishCabin();}
 })();

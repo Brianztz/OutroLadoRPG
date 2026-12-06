@@ -355,6 +355,15 @@ export class TableRoom extends DurableObject {
         this.send(ws,'cabin_player_state',{mesa:this.table,revision:snapshot?.revision||'',systems});
     }
 
+    sendCabinToOverlay(ws,snapshot){
+        if(!this.meta(ws).isOverlay)return;
+        // Only public progress, never character identifiers or private sheet data.
+        const systems=(snapshot?.systems||[]).map(s=>({key:s.key,title:s.title,goal:s.goal,limit:s.limit,
+            team:s.team.map(p=>p.name),round:s.round,dice:s.dice,locked:s.locked,heat:s.heat,smoke:s.smoke,hits:s.hits,
+            pending:s.pending,status:s.status,busy:s.busy}));
+        this.send(ws,'cabin_overlay_state',{mesa:this.table,visible:Boolean(snapshot?.overlay?.visible),active:snapshot?.overlay?.active||'light',systems});
+    }
+
     async webSocketMessage(ws, rawMessage) {
         let packet;
         try { packet = decodePacket(rawMessage); } catch (error) { return; }
@@ -389,10 +398,10 @@ export class TableRoom extends DurableObject {
                 const team=s.team.slice(0,2).filter(p=>p&&normalizePlayerCode(p.id)).map(p=>({id:normalizePlayerCode(p.id),name:String(p.name||'Personagem').slice(0,100),training:p.training||null,used:Boolean(p.used)}));
                 return {key:s.key,title:String(s.title||'').slice(0,40),goal:String(s.goal||'').slice(0,160),limit:s.limit,team,round:s.round,dice:s.dice,locked:s.locked,heat:s.heat,smoke:s.smoke,hits:s.hits,pending:s.pending,status:s.status,busy:Boolean(s.busy),message:String(s.message||'').slice(0,400),history:Array.isArray(s.history)?s.history.slice(-12).map(x=>String(x).slice(0,250)):[]};
             });
-            const snapshot={revision:data.revision,systems};
+            const snapshot={revision:data.revision,systems,overlay:{visible:Boolean(data.overlay?.visible),active:keys.has(data.overlay?.active)?data.overlay.active:'light'}};
             this.cabinSession={owner:meta.id,snapshot};
             await this.ctx.storage.put('cabin-session',this.cabinSession);
-            if(this.cabinSession?.snapshot.revision===snapshot.revision)for(const target of this.sockets())this.sendCabinToPlayer(target,snapshot);
+            if(this.cabinSession?.snapshot.revision===snapshot.revision)for(const target of this.sockets()){this.sendCabinToPlayer(target,snapshot);this.sendCabinToOverlay(target,snapshot);}
             return;
         }
         if(event==='cabin_player_ready'){
@@ -451,6 +460,7 @@ export class TableRoom extends DurableObject {
             if (event === 'overlay_ready') {
                 this.send(ws, 'players_snapshot', [...this.players.values()]);
                 this.send(ws, 'initiative_state_updated', this.initiative);
+                this.sendCabinToOverlay(ws,this.cabinOwner()?this.cabinSession.snapshot:null);
             }
             if (this.inspection) this.send(ws, 'clue_inspection_started', this.inspection);
             return;
@@ -643,7 +653,7 @@ export class TableRoom extends DurableObject {
     async cleanupSocket(ws) {
         const meta = this.meta(ws);
         if(meta.isMaster&&this.cabinSession?.owner===meta.id&&!this.sockets().some(target=>target!==ws&&target.readyState===1&&this.meta(target).id===meta.id&&this.meta(target).isMaster)){
-            this.cabinSession=null;await this.ctx.storage.delete('cabin-session');for(const target of this.sockets())if(target!==ws)this.sendCabinToPlayer(target,null);
+            this.cabinSession=null;await this.ctx.storage.delete('cabin-session');for(const target of this.sockets())if(target!==ws){this.sendCabinToPlayer(target,null);this.sendCabinToOverlay(target,null);}
         }
         const code = normalizePlayerCode(meta.playerCode);
         if (!code) return;
