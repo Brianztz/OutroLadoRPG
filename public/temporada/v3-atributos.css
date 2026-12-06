@@ -6,27 +6,10 @@ body.season-rulebook-v3{background:#030303;min-height:100dvh}
 body.season-rulebook-v3 .sheet{
   width:1920px!important;
   height:909px!important;
-  background:#030303 url('/temporada/assets/fundo-exilio-t2-20261110.webp') left top/1920px 909px no-repeat!important;
+  background:#030303 url('/temporada/assets/fundo-primeira-aba.webp') left top/1920px 909px no-repeat!important;
   box-shadow:none!important;
 }
-/* Ajuste da arte nova: recobre apenas os rótulos antigos de PV/PM
-   com a região correspondente da imagem enviada, sem perder nitidez no restante. */
-body.season-rulebook-v3 #sheet::after{
-  content:"";
-  position:absolute;
-  left:1028px;
-  top:160px;
-  width:192px;
-  height:155px;
-  background-image:url('/temporada/assets/fundo-exilio-t2-20261111.webp');
-  background-size:1920px 909px;
-  background-position:-1028px -160px;
-  background-repeat:no-repeat;
-  -webkit-mask-image:radial-gradient(ellipse farthest-corner at center,#000 76%,transparent 100%);
-  mask-image:radial-gradient(ellipse farthest-corner at center,#000 76%,transparent 100%);
-  pointer-events:none;
-  z-index:2;
-}
+/* O fundo novo já está limpo; não sobrepor recortes da arte anterior. */
 /* Renderizar exclusivamente os atributos, preservando os nós do jogo
    para a futura migração das outras mecânicas. */
 body.season-rulebook-v3 #sheet > :not(.v3-attributes):not(.v3-attribute-tools){
@@ -1941,3 +1924,22 @@ body.season-rulebook-v3 #exilio-abilities-panel .exilio-sheet-shortcuts button{p
 .manage-condition-description{display:grid;gap:4px;min-width:0;flex:1}
 .manage-condition-description strong{color:#f0d9c6;font-weight:700}
 .manage-condition-description small{line-height:1.4;white-space:normal}
+
+/* A arte enviada não contém os nomes/losangos dos atributos. Mantém as coordenadas
+   existentes e desenha rótulos e valores como elementos da ficha, sem tocar nos dados. */
+body.season-rulebook-v3:not(.is-mobile-season) #sheet > button.attr.v3-attributes{
+  overflow:visible!important;clip-path:none!important;box-shadow:none!important;
+}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet > button.attr.v3-attributes::before{
+  content:attr(data-attribute-label);position:absolute;right:calc(100% + 7px);top:50%;
+  transform:translateY(-50%);white-space:nowrap;pointer-events:none;
+  font:800 15px/1 Georgia,serif;letter-spacing:.035em;color:#f7e8dd;
+  text-shadow:0 1px 4px #000,0 0 8px #000;
+}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet > button.attr.v3-attributes .attr-number{
+  display:grid!important;place-items:center;width:30px;height:30px;
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+  background:linear-gradient(140deg,#ba4029,#742014);
+  filter:drop-shadow(0 1px 3px #000);
+}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet > button.attr.v3-attributes:hover .attr-number{background:linear-gradient(140deg,#d9573c,#a3321e)}
