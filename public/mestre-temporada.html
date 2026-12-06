@@ -1136,7 +1136,7 @@
             </div>
             <p class="master-sheets-description">Abra qualquer ficha salva desta mesa, mesmo se o jogador estiver offline. As fichas sem dados ainda não podem ser abertas.</p>
             <label for="master-sheets-search" class="master-sheets-description">Buscar por personagem ou código</label>
-            <input id="master-sheets-search" type="search" autocomplete="off" placeholder="Nome ou código do personagem" oninput="renderSavedPlayerSheets()">
+            <input id="master-sheets-search" type="search" autocomplete="off" placeholder="Nome do personagem" oninput="renderSavedPlayerSheets()">
             <p id="master-sheets-status" role="status" aria-live="polite"></p>
             <div id="master-sheets-list" class="master-sheets-list" aria-live="polite"></div>
             <div class="master-sheets-footer">
@@ -1608,13 +1608,20 @@
         const conditionSend = document.getElementById('condition-send');
         let conditionRequest = null;
 
+        // O identificador permanece no value/payload, nunca no rótulo do destinatário.
+        function recipientDisplayName(name, code) {
+            const text = String(name || '').trim();
+            return text && text.toLocaleUpperCase('pt-BR') !== String(code || '').trim().toLocaleUpperCase('pt-BR')
+                ? text : 'Personagem sem nome';
+        }
+
         function refreshConditionPlayers() {
             const previous = conditionPlayer.value;
             const players = new Map(savedPlayerSheets.map(player => [String(player.code), player.name || player.code]));
             for (const [code, player] of connectedPlayers) players.set(String(code), player.nome || players.get(String(code)) || code);
             conditionPlayer.replaceChildren(new Option(players.size ? 'Escolha um jogador' : 'Nenhum jogador disponível', ''));
             for (const [code, name] of [...players].sort((a,b) => a[1].localeCompare(b[1], 'pt-BR'))) {
-                conditionPlayer.add(new Option(name === code ? code : name + ' · ' + code, code));
+                conditionPlayer.add(new Option(recipientDisplayName(name, code), code));
             }
             if (players.has(previous)) conditionPlayer.value = previous;
         }
@@ -2041,7 +2048,7 @@
             selectAllRow.style.display = 'flex';
             for (const player of players) {
                 const code = player.code, connected = connectedPlayers.get(code);
-                const name = String(connected?.nome || player.name || code);
+                const name = recipientDisplayName(connected?.nome || player.name, code);
                 const label = document.createElement('label');
                 label.className = 'catalog-recipient-option';
                 const checkbox = document.createElement('input');
@@ -2061,8 +2068,7 @@
                 title.textContent = name;
                 const detail = document.createElement('span');
                 detail.className = 'catalog-recipient-code';
-                detail.textContent = 'CÓDIGO ' + code + ' · ' +
-                    (connected && connected.online !== false ? 'ONLINE' : 'OFFLINE · ENTREGA SALVA');
+                detail.textContent = connected && connected.online !== false ? 'ONLINE' : 'OFFLINE · ENTREGA SALVA';
                 info.append(title,detail);
                 label.append(checkbox,avatar,info);
                 checkbox.addEventListener('change',updateCatalogRecipientButton);
@@ -4009,7 +4015,7 @@
         async function removePlayerFromTable(code) {
             code = String(code || '').trim().toUpperCase();
             const player = connectedPlayers.get(code);
-            const playerName = String(player?.nome || savedPlayerSheets.find(item => item.code === code)?.name || code);
+            const playerName = recipientDisplayName(player?.nome || savedPlayerSheets.find(item => item.code === code)?.name, code);
             if (!code || !confirm(`Remover ${playerName} da mesa ${masterTableCode}? A ficha será preservada. Para voltar, o jogador precisará abrir o link de convite novamente.`)) return;
 
             const button = document.querySelector(`#player-${CSS.escape(code)} .btn-remove-player`);
@@ -4074,10 +4080,9 @@
                 const info = document.createElement('div');
                 info.className = 'master-sheet-entry-info';
                 const name = document.createElement('strong');
-                name.textContent = online ? String(connectedPlayers.get(code)?.nome || entry.name) : String(entry.name || code);
+                name.textContent = recipientDisplayName(online ? connectedPlayers.get(code)?.nome || entry.name : entry.name, code);
                 const detail = document.createElement('small');
-                detail.textContent = 'Código: ' + code + ' · '
-                    + (online ? 'Conectado agora' : entry.hasSheet ? 'Ficha salva na nuvem' : 'Ainda sem ficha salva');
+                detail.textContent = online ? 'Conectado agora' : entry.hasSheet ? 'Ficha salva na nuvem' : 'Ainda sem ficha salva';
                 info.append(name,detail);
                 const open = document.createElement('button');
                 open.type = 'button';
