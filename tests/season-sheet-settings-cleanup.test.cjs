@@ -27,7 +27,7 @@ test('painel de ajustes nao inclui ocupacao duplicada nem troca ou restauracao d
   assert(!js.includes('occupationPanelSelect'));
 });
 
-test('selecionar ocupacao na ficha e preservar background salvo continuam funcionando', () => {
+test('selecionar ocupacao na ficha e manter a arte oficial continuam funcionando', () => {
   const html = read('public/ficha-temporada.html');
   const js = read('public/temporada/sheet.js');
   assert(html.includes('id="char-occupation"'));
@@ -37,8 +37,12 @@ test('selecionar ocupacao na ficha e preservar background salvo continuam funcio
   assert(js.includes('grantOccupationStarterKit(name)'));
   assert(js.includes("state.occupation=name;display();save();$('occupation-dialog').close();"));
   assert(js.includes('reconcileOccupationSkillDomains()'));
-  assert(js.includes("state.exilioBackgroundVersion==='20261110'"));
-  assert(js.includes('appliedSeasonBackground=picture'));
+  const css = read('public/temporada/v3-atributos.css');
+  assert(html.includes('class="sheet vestigios-original vestigios-nucleo"'));
+  assert(css.includes('/temporada/assets/fundo-vestigios-nucleo.webp'));
+  assert(js.includes("$('sheet').style.removeProperty('background')"));
+  assert(!js.includes("sheet.style.setProperty('background'"));
+  assert(!js.includes('nucleoArtwork.onload'));
   assert(html.includes('id="photo-panel-add"'));
   assert(html.includes('id="close-panel"'));
 });

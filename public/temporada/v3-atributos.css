@@ -6,7 +6,7 @@ body.season-rulebook-v3{background:#030303;min-height:100dvh}
 body.season-rulebook-v3 .sheet{
   width:1920px!important;
   height:909px!important;
-  background:#030303 url('/temporada/assets/fundo-vestigios-original.webp') left top/1920px 909px no-repeat!important;
+  background:#030303 url('/temporada/assets/fundo-vestigios-nucleo.webp') left top/1920px 909px no-repeat!important;
   box-shadow:none!important;
 }
 /* O fundo novo já está limpo; não sobrepor recortes da arte anterior. */
@@ -1985,10 +1985,10 @@ body.season-rulebook-v3:not(.is-mobile-season) #sheet > button.attr.v3-attribute
 }
 
 /* Arte original de Vestígios: 1920 × 909, sem filtros, sem recompressão.
-   Os títulos e quadrados pertencem à imagem; só os números são sobrepostos.
+   Os títulos e módulos pertencem à imagem; só os números são sobrepostos.
    O layout oficial é aplicado diretamente no HTML, sem depender de JavaScript. */
 body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original{
-  background-image:url('/temporada/assets/fundo-vestigios-original.webp')!important;
+  background-image:url('/temporada/assets/fundo-vestigios-nucleo.webp')!important;
   background-position:left top!important;
   background-size:1920px 909px!important;
   background-repeat:no-repeat!important;

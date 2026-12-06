@@ -895,14 +895,14 @@ test('habilidades pagas não exigem nova cena e Analista usa PM e Insight',async
 test('fundo novo da primeira aba mantém proporção e atributos identificáveis',()=>{
  const css=fs.readFileSync(path.join(root,'public/temporada/v3-atributos.css'),'utf8');
  const html=fs.readFileSync(path.join(root,'public/ficha-temporada.html'),'utf8');
- const asset=fs.readFileSync(path.join(root,'public/temporada/assets/fundo-vestigios-original.webp'));
+ const asset=fs.readFileSync(path.join(root,'public/temporada/assets/fundo-vestigios-nucleo.webp'));
  assert.equal(asset.toString('ascii',0,4),'RIFF');
  assert.equal(asset.toString('ascii',8,12),'WEBP');
  assert.equal(asset.toString('ascii',12,16),'VP8X');
  assert.equal(asset.readUIntLE(24,3)+1,1920);
  assert.equal(asset.readUIntLE(27,3)+1,909);
- assert(css.includes("url('/temporada/assets/fundo-vestigios-original.webp') left top/1920px 909px"));
- assert(html.includes('class="sheet vestigios-original"'));
+ assert(css.includes("url('/temporada/assets/fundo-vestigios-nucleo.webp') left top/1920px 909px"));
+ assert(html.includes('class="sheet vestigios-original vestigios-nucleo"'));
  assert(!css.includes('fundo-exilio-t2-20261111.webp'));
  for(const name of ['FORÇA','AGILIDADE','VIGOR','INTELECTO','PRESENÇA'])assert(html.includes('data-attribute-label="'+name+'"'));
 });
@@ -921,5 +921,20 @@ test('migra seis atributos para cinco sem apagar recursos nem escolhas de avanç
   assert.equal(d.querySelectorAll('.v3-attributes').length,5);
   api.applyState(next);assert.deepEqual(JSON.parse(JSON.stringify(api.getState().attrs)),JSON.parse(JSON.stringify(next.attrs)));
   assert.equal(api.project().attrs.attr_pre,4);assert.equal(app.errors.length,0);
+ }finally{app.dom.window.close();}
+});
+
+
+test('fundo oficial Núcleo não é sobrescrito por fundo legado importado',async()=>{
+ const app=await setup({solo:true});try{
+  const {w}=app,api=w.SeasonSheet,sheet=w.document.getElementById('sheet');
+  const old='data:image/webp;base64,UklGRg==';
+  sheet.style.setProperty('background','red','important');
+  api.applyState({...api.getState(),exilioBackground:old,exilioBackgroundVersion:'20261110'});
+  assert(sheet.classList.contains('vestigios-nucleo'));
+  assert.equal(sheet.style.getPropertyValue('background'),'');
+  assert.equal(api.getState().exilioBackground,old);
+  assert.equal(api.getState().exilioBackgroundVersion,'20261110');
+  assert.equal(app.errors.length,0);
  }finally{app.dom.window.close();}
 });

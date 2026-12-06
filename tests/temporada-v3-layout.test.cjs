@@ -6,11 +6,11 @@ const css=fs.readFileSync(path.join(root,'public/temporada/v3-atributos.css'),'u
 test('nova ficha usa a arte enviada e mostra só cinco controles de atributo',()=>{
   assert(h.includes('class="season-rulebook-v3"'));
   assert.match(h, /href="\/temporada\/v3-atributos\.css\?v=[^"\s]+"/);
-  assert(css.includes("/temporada/assets/fundo-vestigios-original.webp"));
-  assert(h.includes('class="sheet vestigios-original"'));
+  assert(css.includes("/temporada/assets/fundo-vestigios-nucleo.webp"));
+  assert(h.includes('class="sheet vestigios-original vestigios-nucleo"'));
   assert(!j.includes("sheet.style.setProperty('background'"));
   assert(!css.includes("/temporada/assets/fundo-exilio-t2-20261111.webp"));
-  for(const asset of ['fundo-vestigios-original.webp']){
+  for(const asset of ['fundo-vestigios-nucleo.webp']){
     const art=fs.readFileSync(path.join(root,'public/temporada/assets',asset));
     assert.equal(art.toString('ascii',0,4),'RIFF','imagem WebP válida');
     assert.equal(art.toString('ascii',8,12),'WEBP','imagem WebP válida');
@@ -25,10 +25,10 @@ test('nova ficha usa a arte enviada e mostra só cinco controles de atributo',()
   assert(!h.includes('src="/temporada/mobile.js?v=responsive-1"'));
   assert.match(h, /src="\/temporada\/sheet\.js\?v=[^"\s]+"/);
 });
-test('coordenadas dos quadrados da arte correspondem aos cinco atributos',()=>{
- const values=[['forca',581,199.5],['agilidade',490,291.5],['vigor',668,291.5],['intelecto',638,372],['presenca',524,372]];
+test('coordenadas dos módulos do Núcleo correspondem aos cinco atributos',()=>{
+ const values=[['forca',520,201],['agilidade',359,269],['vigor',679,269],['intelecto',641,378],['presenca',399,378]];
  for(const [key,x,y] of values){
-  assert(css.includes('button.attr.v3-attributes[data-attr="'+key+'"]{left:'+x+'px!important;top:'+y+'px!important}'),'posição incorreta: '+key);
+  assert(css.includes('#sheet.vestigios-original.vestigios-nucleo > button.attr.v3-attributes[data-attr="'+key+'"]{left:'+x+'px!important;top:'+y+'px!important}'),'posição incorreta: '+key);
  }
 });
 test('outros dados e histórico permanecem no HTML e nas rotinas',()=>{
@@ -64,7 +64,7 @@ test('tela deixa de bloquear os atributos em falha de Firebase e preserva modo l
   assert.match(h, /src="\/temporada\/sync\.js\?v=[^"\s]+"/);
 });
 
-test('valores dos atributos ocupam o centro exato dos quadrados',()=>{
+test('valores dos atributos ocupam o centro dos módulos',()=>{
   assert(css.includes('position:absolute!important;inset:0!important;'));
   assert(css.includes('display:flex!important;align-items:center!important;justify-content:center!important;'));
 });
