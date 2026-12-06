@@ -872,9 +872,12 @@ test('habilidades pagas não exigem nova cena e Analista usa PM e Insight',async
   card('Determinação Inabalável').click();assert.equal(el('exilio-use-cost').value,'3');
   assert(!el('exilio-use-ability').disabled);
   const before=api.getState().resources.sanity.current;
+  let prompts=0;w.confirm=()=>{prompts++;return false;};
   el('exilio-use-ability').click();el('exilio-use-ability').click();
+  assert.equal(prompts,0,'activation never asks for confirmation');
   assert.equal(api.getState().resources.sanity.current,before-6);assert(el('exilio-use-reset').hidden);
   el('exilio-use-cost').value='0';el('exilio-use-cost').dispatchEvent(new w.Event('input'));assert(el('exilio-use-ability').disabled);
+  assert.equal(prompts,0);w.confirm=()=>true;
   el('exilio-detail-dialog').close();
   api.applyState({...api.getState(),origin:'Analista',paranormalInfluence:1,exilioInsights:0,exilioPD:{current:3},resources:{life:{current:20,max:40},sanity:{current:10,max:40}},exilioResourceLedger:{life:3,sanity:5,ip:1,klass:'Analista'}});
   card('Leitura de Cena').click();assert.equal(el('exilio-use-cost').value,'2');const pm=api.getState().resources.sanity.current;
