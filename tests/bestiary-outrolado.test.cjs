@@ -39,7 +39,7 @@ test('as criaturas do livro possuem ficha Exílio completa e importável',()=>{
       assert.equal(m.name,entry.name);
       assert(m.maxLife>=1);
       assert.deepEqual(Object.keys(m.attrs).sort(),
-        ['potencia','destreza','constituicao','raciocinio','consciencia','expressao'].sort());
+        ['forca','agilidade','vigor','intelecto','presenca'].sort());
       assert.equal(m.matrix,entry.matrix);
       assert.equal(m.bestiary.na,entry.na);
       assert.equal(m.resistance,'RD '+entry.rd);
