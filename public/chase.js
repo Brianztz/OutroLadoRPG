@@ -12,12 +12,12 @@ const norm=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 const field=(title,control)=>{const e=node('label',title,'chase-field');e.append(control);return e;};
 const select=(options,value,change)=>{const e=node('select');for(const [v,t] of options){const op=node('option',t);op.value=v;e.append(op);}e.value=String(value);e.onchange=()=>change(e.value);return e;};
 const live=p=>p.distance>0&&p.distance<6;
-function track(p){const e=node('div','','chase-row');const head=node('div','','chase-row-head');head.append(node('strong',p.name+(p.self?' · Você':'')),node('span',p.distance===0?'ALCANÇADO':p.distance===6?'ESCAPOU':p.distance+'/6 · '+(p.acted?'Pronto':'Em fuga')));const line=node('div','','chase-track');for(let i=0;i<=6;i++){const cell=node('span',String(i));cell.dataset.zone=i===0?'danger':i===6?'safe':i<3?'near':'mid';if(i===p.distance)cell.classList.add('current');line.append(cell);}e.append(head,line);if(p.result)e.append(node('small',p.result,'chase-note'));return e;}
+function track(p){const e=node('div','','chase-row');const head=node('div','','chase-row-head');head.append(node('strong',p.name+(p.self?' · Você':'')),node('span',p.distance===0?'ALCANÇADO':p.distance===6?'ESCAPOU':p.distance+'/6 · '+(p.acted?'Pronto':'Em fuga')));const line=node('div','','chase-track');for(let i=0;i<=6;i++){const cell=node('span',String(i));cell.dataset.zone=i===0?'danger':i===6?'safe':i<3?'near':'mid';if(i===p.distance)cell.classList.add('current');line.append(cell);}e.append(head,line);if(p.roll)window.MechanicDice?.chase(e,p.roll);if(p.result)e.append(node('small',p.result,'chase-note mechanic-result'));return e;}
 let mode='cabin',visible=false,roster=[],loading=false,error='',state={round:0,dt:13,event:0,phase:'setup',participants:[],message:'',revision:''},host;
 const publish=()=>{state.revision=crypto.randomUUID();window.CabinCharacters?.publishChase?.({...state,visible:visible&&mode==='chase'});};
 function update(){paint();publish();}
 async function refresh(){if(loading)return;loading=true;paint();try{roster=await window.CabinCharacters.list();error='';}catch(e){error='Não foi possível carregar os personagens.';}finally{loading=false;paint();}}
-function nextRound(){if(!state.participants.some(live))return;state.round++;state.event=d(8);state.phase='acting';state.message='Escolham suas ações.';for(const p of state.participants){p.acted=!live(p);p.choice=null;p.result='';}update();}
+function nextRound(){if(!state.participants.some(live))return;state.round++;state.event=d(8);state.phase='acting';state.message='Escolham suas ações.';for(const p of state.participants){p.acted=!live(p);p.choice=null;p.result='';p.roll=null;}update();}
 function start(){if(!state.participants.length)return;nextRound();}
 function reset(){if(state.phase!=='setup'&&!confirm('Reiniciar a perseguição?'))return;state={...state,round:0,event:0,phase:'setup',message:'',participants:state.participants.map(p=>({id:p.id,name:p.name,distance:3,acted:false,result:''}))};update();}
 function delta(total,dt){return total<dt-4?-2:total<dt?-1:total>=dt+5?2:1;}
@@ -29,18 +29,19 @@ async function resolve(){
  catch(e){if(state.round===round&&state.phase==='resolved'){state.phase='acting';state.message='Não foi possível consultar todas as fichas. Use Resolver rodada para tentar novamente.';update();}return;}
  if(state.round!==round||state.phase!=='resolved')return;
  const support=new Map(),moves=new Map(),rolls=new Map(),obstacles=[];
- function roll(p,extra=0){const a=p.choice,rule=actions[a.action],profile=profiles.get(p.id),skill=rule.skills.includes(a.skill)?a.skill:rule.skills[0],domains=Object.entries(profile.domains||{}),bonuses=Object.entries(profile.bonuses||{});const lookup=entries=>Number(entries.find(([key])=>norm(key)===norm(skill))?.[1])||0;const attr=a.action==='obstacle'&&skill!=='Atletismo'?'intelecto':rule.attr;const bonus=(Number(profile.attrs?.[attr])||0)+lookup(domains)+lookup(bonuses)+extra;const x=d(10),y=d(10),total=x+y+bonus;return {total,detail:x+' + '+y+' '+(bonus>=0?'+ ':'− ')+Math.abs(bonus)+' = '+total+' · '+rule.label};}
+ function roll(p,extra=0){const a=p.choice,rule=actions[a.action],profile=profiles.get(p.id),skill=rule.skills.includes(a.skill)?a.skill:rule.skills[0],domains=Object.entries(profile.domains||{}),bonuses=Object.entries(profile.bonuses||{});const lookup=entries=>Number(entries.find(([key])=>norm(key)===norm(skill))?.[1])||0;const attr=a.action==='obstacle'&&skill!=='Atletismo'?'intelecto':rule.attr;const bonus=(Number(profile.attrs?.[attr])||0)+lookup(domains)+lookup(bonuses)+extra;const x=d(10),y=d(10),total=x+y+bonus;return {dice:[x,y],bonus,total,detail:x+' + '+y+' '+(bonus>=0?'+ ':'− ')+Math.abs(bonus)+' = '+total+' · '+rule.label};}
  for(const p of active.filter(p=>['aid','obstacle'].includes(p.choice?.action))){
-    const a=p.choice,r=roll(p);rolls.set(p.id,r.detail);moves.set(p.id,0);
+    const a=p.choice,r=roll(p);rolls.set(p.id,r);moves.set(p.id,0);
     if(r.total>=state.dt){if(a.action==='aid'){const target=state.participants[a.target];if(target&&live(target)&&target.id!==p.id)support.set(target.id,(support.get(target.id)||0)+2);}else obstacles.push(p.id);}
  }
  for(const p of active.filter(p=>!['aid','obstacle'].includes(p.choice?.action))){
     const a=p.choice,r=roll(p,support.get(p.id)||0),dt=state.dt+(a.action==='shortcut'?2:0);let change=delta(r.total,dt);
     if(a.action==='hide')change=r.total>=dt?6-p.distance:-2;
     else if(a.action==='shortcut'&&r.total>=dt)change++;
-    rolls.set(p.id,r.detail+' · DT '+dt);moves.set(p.id,change);
+    rolls.set(p.id,{...r,detail:r.detail+' · DT '+dt});moves.set(p.id,change);
  }
- for(const p of active){const from=p.distance;const extra=obstacles.filter(id=>id!==p.id).length;p.distance=clamp(from+(moves.get(p.id)||0)+extra,0,6);const diff=p.distance-from;p.result=(rolls.get(p.id)||'')+' · '+(diff>=0?'+':'')+diff+' distância';}
+ const at=Date.now();
+ for(const p of active){const from=p.distance;const extra=obstacles.filter(id=>id!==p.id).length;p.distance=clamp(from+(moves.get(p.id)||0)+extra,0,6);const diff=p.distance-from,r=rolls.get(p.id);p.result=(r?.detail||'')+' · '+(diff>=0?'+':'')+diff+' distância';p.roll=r?{id:crypto.randomUUID(),at,dice:r.dice,bonus:r.bonus,total:r.total,delta:diff}:null;}
  state.message=state.participants.some(live)?'Rodada concluída.':'Perseguição concluída.';if(!state.participants.some(live))state.phase='ended';update();
 }
 function receive(data){if(!data||state.phase!=='acting'||data.round!==state.round)return;const p=state.participants.find(p=>p.id===data.id);if(!p||!live(p)||p.acted||!Object.hasOwn(actions,data.action)||data.action==='hide'&&p.distance<4)return;if(data.action==='aid'){const target=state.participants[data.target];if(!target||!live(target)||target.id===p.id)return;}p.choice={action:data.action,skill:data.skill,target:data.target};p.acted=true;p.result='Ação escolhida: '+actions[data.action].label;update();if(state.participants.filter(live).every(p=>p.acted))void resolve();}
@@ -52,7 +53,7 @@ function paint(){if(!host)return;host.replaceChildren();const panel=node('sectio
  panel.append(node('h3','Rodada '+state.round+' · DT '+state.dt));
  for(const p of state.participants){const row=track(p);if(state.phase==='setup'){const ctr=node('div','','chase-controls');ctr.append(btn('− Distância',()=>{p.distance=clamp(p.distance-1,1,5);update();}),btn('+ Distância',()=>{p.distance=clamp(p.distance+1,1,5);update();}));row.append(ctr);}panel.append(row);}
  if(state.phase==='acting')panel.append(btn('Resolver rodada',resolve,state.participants.some(p=>live(p)&&!p.acted)));
- if(state.phase==='resolved'&&state.participants.some(live))panel.append(btn('Próxima rodada',nextRound,state.message.startsWith('Consultando')));
+ if(state.phase==='resolved'&&state.participants.some(live)){const delay=Math.max(0,...state.participants.map(p=>window.MechanicDice?.remaining(p.roll)||0));panel.append(btn('Próxima rodada',nextRound,state.message.startsWith('Consultando')||delay>0));if(delay>0)setTimeout(paint,delay+50);}
  if(state.phase!=='setup')panel.append(btn('Encerrar perseguição',()=>{if(confirm('Encerrar perseguição?')){state.phase='ended';state.message='Encerrada pelo mestre.';update();}}));
  panel.append(node('p',state.message,'chase-note'));
  const rules=node('details','','chase-rules');rules.append(node('summary','Consultar regras'),node('p','2d10 + atributo + perícia + bônus. DT−5 ou menos: −2 distância; abaixo da DT: −1; sucesso: +1; DT+5 ou mais: +2. Atalho usa INT + Observação/Sobrevivência, DT+2 e +1 distância adicional no sucesso. Esconder-se: AGI + Furtividade, distância mínima 4; sucesso escapa, falha −2. Ajudar: FOR + Atletismo, sucesso +2 no teste do aliado. Obstáculo: FOR + Atletismo ou INT + Ofício/Tecnologia, sucesso +1 distância aos demais. Os eventos são narrativos; o mestre decide se há oportunidade coerente.','chase-note'));panel.append(rules);host.append(panel);}

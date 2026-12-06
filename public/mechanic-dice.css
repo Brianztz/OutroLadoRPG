@@ -1,0 +1,19 @@
+
+.mechanic-rolling .mechanic-die-rolling{transform-origin:center;animation:mechanic-tumble .34s cubic-bezier(.36,.08,.56,.96) infinite alternate;animation-delay:calc(var(--md-index,0)*-53ms);box-shadow:0 0 18px #f1ab6460!important;outline:1px solid #e8a56b;z-index:1}
+.mechanic-die-rolling strong{color:#ffe4b7!important;text-shadow:0 0 12px #f4a952}
+.mechanic-die-reveal{animation:mechanic-land .32s ease-out}
+@keyframes mechanic-tumble{0%{transform:translateY(0) rotate(-8deg) scale(.94)}35%{transform:translateY(-7px) rotate(5deg) scale(1.04)}70%{transform:translateY(-3px) rotate(-5deg) scale(.98)}100%{transform:translateY(0) rotate(9deg) scale(1.03)}}
+@keyframes mechanic-land{0%{transform:scale(1.12);filter:brightness(1.8)}100%{transform:scale(1);filter:brightness(1)}}
+.mechanic-rolling .cabin-meter.heat,.mechanic-rolling .cabin-meter.smoke,.mechanic-rolling .cabin-pressure,.mechanic-rolling .cabin-p-meter.heat,.mechanic-rolling .cabin-p-meter.smoke,.mechanic-rolling .cabin-p-pressure,.mechanic-rolling .co-meter.heat,.mechanic-rolling .co-meter.smoke,.mechanic-rolling .co-meter.light,.mechanic-rolling .co-pressure,.mechanic-rolling .co-status,.mechanic-rolling .cabin-note,.mechanic-rolling .chase-row-head span,.mechanic-rolling .chase-track,.mechanic-rolling .mechanic-result,.mechanic-rolling .mechanic-chase-total{filter:blur(6px);opacity:.32;transition:filter .25s,opacity .25s}
+.mechanic-chase-roll{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:8px;border:1px solid #85563b;border-radius:6px;background:radial-gradient(ellipse at center,#3b2318,#130d0a);color:#ffe4c8;--roll-ink:#f0be83}
+.mechanic-chase-pair{display:flex;gap:8px;min-width:0}
+.mechanic-chase-die{display:grid;place-items:center;width:52px;height:57px;background:linear-gradient(145deg,#75452f,#20120c);clip-path:polygon(50% 0,96% 27%,86% 75%,50% 100%,14% 75%,4% 27%);color:var(--roll-ink)}
+.mechanic-chase-die small{font:700 8px Arial;align-self:end}
+.mechanic-chase-die strong{font:900 25px/1 Georgia,serif;align-self:start;text-shadow:0 2px 3px #000}
+.mechanic-chase-total{display:grid;justify-items:center;gap:2px;margin-right:6px;color:var(--roll-ink)}
+.mechanic-chase-total strong{font:900 31px/1 Georgia,serif;text-shadow:0 0 14px #e5a45a90}
+.mechanic-chase-total small{font:700 10px/1.25 Arial,sans-serif;color:#efc5a8}
+.mechanic-double{--roll-ink:#ff665d;border-color:#e2524f;background:radial-gradient(ellipse,#541d17,#180c0b)}
+.mechanic-double .mechanic-chase-die{background:linear-gradient(145deg,#9f342e,#3d1110)}
+.mechanic-double .mechanic-chase-die strong,.mechanic-double .mechanic-chase-total strong{text-shadow:0 0 10px #ff514e}
+@media(prefers-reduced-motion:reduce){.mechanic-rolling .mechanic-die-rolling,.mechanic-die-reveal{animation:none}}

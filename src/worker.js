@@ -362,7 +362,7 @@ export class TableRoom extends DurableObject {
         // Only public progress, never character identifiers or private sheet data.
         const systems=(snapshot?.systems||[]).map(s=>({key:s.key,title:s.title,goal:s.goal,limit:s.limit,
             team:s.team.map(p=>p.name),round:s.round,dice:s.dice,locked:s.locked,heat:s.heat,smoke:s.smoke,hits:s.hits,
-            pending:s.pending,status:s.status,busy:s.busy}));
+            pending:s.pending,lastRoll:s.lastRoll||null,status:s.status,busy:s.busy}));
         this.send(ws,'cabin_overlay_state',{mesa:this.table,visible:Boolean(snapshot?.overlay?.visible),active:snapshot?.overlay?.active||'light',systems});
     }
 
@@ -372,12 +372,21 @@ export class TableRoom extends DurableObject {
     sendChase(ws,snapshot){
         const meta=this.meta(ws),code=normalizePlayerCode(meta.nativeCode);
         const participants=snapshot?.participants||[];
-        const rows=participants.map(p=>({name:p.name,distance:p.distance,acted:p.acted,result:p.result,self:p.id===code}));
+        const rows=participants.map(p=>({name:p.name,distance:p.distance,acted:p.acted,result:p.result,roll:p.roll||null,self:p.id===code}));
         const common={mesa:this.table,revision:snapshot?.revision||'',round:snapshot?.round||0,dt:snapshot?.dt||13,event:snapshot?.event||0,phase:snapshot?.phase||'setup',message:snapshot?.message||'',participants:rows};
         if(meta.isOverlay)this.send(ws,'chase_overlay_state',{...common,visible:Boolean(snapshot?.visible)});
-        if(meta.nativeRole==='player'&&meta.nativeEdition==='temporada')this.send(ws,'chase_player_state',{...common,assigned:participants.some(p=>p.id===code)&&snapshot.phase!=='setup'&&snapshot.phase!=='ended'});
+        if(meta.nativeRole==='player'&&meta.nativeEdition==='temporada')this.send(ws,'chase_player_state',{...common,assigned:participants.some(p=>p.id===code)&&snapshot.phase!=='setup'&&(snapshot.phase!=='ended'||snapshot.message==='Perseguição concluída.')});
     }
 
+    normalizeMechanicRoll(raw, chase=false){
+        if(!raw||typeof raw.id!=='string'||!raw.id||raw.id.length>80||!Number.isFinite(raw.at))return null;
+        const clean={id:raw.id,at:raw.at};
+        if(chase){
+            if(!Array.isArray(raw.dice)||raw.dice.length!==2||raw.dice.some(v=>!Number.isInteger(v)||v<1||v>10)||!Number.isFinite(raw.total)||!Number.isFinite(raw.bonus)||!Number.isInteger(raw.delta))return null;
+            return {...clean,dice:raw.dice,bonus:Math.trunc(raw.bonus),total:Math.trunc(raw.total),delta:Math.max(-6,Math.min(6,raw.delta))};
+        }
+        return {...clean,held:Array.isArray(raw.held)?raw.held.slice(0,4).map(Boolean):[],kind:String(raw.kind||'').slice(0,20)};
+    }
     async webSocketMessage(ws, rawMessage) {
         let packet;
         try { packet = decodePacket(rawMessage); } catch (error) { return; }
@@ -407,7 +416,7 @@ export class TableRoom extends DurableObject {
         if(event==='chase_master_state'){
             if(!meta.isMaster||!data||typeof data.revision!=='string'||data.revision.length>80||!Array.isArray(data.participants)||data.participants.length>30||JSON.stringify(data).length>24000)return;
             const bounded=(v,min,max)=>Math.max(min,Math.min(max,Math.trunc(Number(v)||0)));
-            const participants=data.participants.filter(p=>p&&normalizePlayerCode(p.id)).map(p=>({id:normalizePlayerCode(p.id),name:String(p.name||'Personagem').slice(0,100),distance:bounded(p.distance,0,6),acted:Boolean(p.acted),result:String(p.result||'').slice(0,300)}));
+            const participants=data.participants.filter(p=>p&&normalizePlayerCode(p.id)).map(p=>({id:normalizePlayerCode(p.id),name:String(p.name||'Personagem').slice(0,100),distance:bounded(p.distance,0,6),acted:Boolean(p.acted),result:String(p.result||'').slice(0,300),roll:this.normalizeMechanicRoll(p.roll,true)}));
             const snapshot={revision:data.revision,participants,round:bounded(data.round,0,999),dt:bounded(data.dt,11,21),event:bounded(data.event,0,8),phase:['setup','acting','resolved','ended'].includes(data.phase)?data.phase:'setup',message:String(data.message||'').slice(0,400),visible:Boolean(data.visible)};
             this.chaseSession={owner:meta.id,snapshot};await this.ctx.storage.put('chase-session',this.chaseSession);
             if(this.chaseSession?.snapshot.revision===snapshot.revision)for(const target of this.sockets())this.sendChase(target,snapshot);
@@ -428,7 +437,7 @@ export class TableRoom extends DurableObject {
             const keys=new Set(['light','fire','water']);
             const systems=data.systems.filter(s=>s&&keys.has(s.key)&&Array.isArray(s.team)).map(s=>{
                 const team=s.team.slice(0,2).filter(p=>p&&normalizePlayerCode(p.id)).map(p=>({id:normalizePlayerCode(p.id),name:String(p.name||'Personagem').slice(0,100),training:p.training||null,used:Boolean(p.used)}));
-                return {key:s.key,title:String(s.title||'').slice(0,40),goal:String(s.goal||'').slice(0,160),limit:s.limit,team,round:s.round,dice:s.dice,locked:s.locked,heat:s.heat,smoke:s.smoke,hits:s.hits,pending:s.pending,status:s.status,busy:Boolean(s.busy),message:String(s.message||'').slice(0,400),history:Array.isArray(s.history)?s.history.slice(-12).map(x=>String(x).slice(0,250)):[]};
+                return {key:s.key,title:String(s.title||'').slice(0,40),goal:String(s.goal||'').slice(0,160),limit:s.limit,team,round:s.round,dice:s.dice,locked:s.locked,heat:s.heat,smoke:s.smoke,hits:s.hits,pending:s.pending,lastRoll:this.normalizeMechanicRoll(s.lastRoll),status:s.status,busy:Boolean(s.busy),message:String(s.message||'').slice(0,400),history:Array.isArray(s.history)?s.history.slice(-12).map(x=>String(x).slice(0,250)):[]};
             });
             const snapshot={revision:data.revision,systems,overlay:{visible:Boolean(data.overlay?.visible),active:keys.has(data.overlay?.active)?data.overlay.active:'light'}};
             this.cabinSession={owner:meta.id,snapshot};

@@ -34,17 +34,20 @@ function render(data){
     const limit=game.key==='fire'?4:3,round=number(game.round,limit);
     body.append(meter(game.key==='light'?'Rolagens':'Rodadas',round,limit,'round'));
     const p=game.pending;
+    let tray=null;
     if(game.key==='light'){
         const values=Array.isArray(game.dice)?game.dice.slice(0,4).map(v=>number(v,6)):[];
         // Longest consecutive run, capped at the required three distinct results.
         const unique=new Set(values);let run=0;
         for(let start=1;start<=6;start++){let n=start;while(unique.has(n))n++;run=Math.max(run,n-start);}
-        body.append(meter('Sequência elétrica',game.status==='success'?3:Math.min(3,run),3,'light'),diceRow(Array.from({length:4},(_,i)=>['D6',values[i]]),game.locked||[]));
+        tray=diceRow(Array.from({length:4},(_,i)=>['D6',values[i]]),game.locked||[]);
+        body.append(meter('Sequência elétrica',game.status==='success'?3:Math.min(3,run),3,'light'),tray);
     }else if(game.key==='fire'){
         body.append(meter('Calor',number(game.heat,40)+number(p?.heat,8),12,'heat'),meter('Fumaça',Math.max(0,number(game.smoke,40)+number(p?.smoke,4)-number(p?.vent,30)),8,'smoke'));
-        if(p)body.append(diceRow([['CALOR',p.action==='feed'?p.heat:null],['FUMAÇA',p.action==='feed'?p.smoke:null],['VENTILAÇÃO',p.action==='vent'?p.vent:null]]));
+        if(p){tray=diceRow([['D8 · CALOR',p.action==='feed'?p.heat:null],['D4 · FUMAÇA',p.action==='feed'?p.smoke:null],['D6 · VENTILAÇÃO',p.action==='vent'?p.vent:null]]);body.append(tray);}
     }else{
         body.append(meter('Rodadas estáveis',number(game.hits,2),2,'water'));
+        if(p){tray=diceRow([['D12 · PRESSÃO',p.base],['D4 · AJUSTE',p.offset]]);body.append(tray);}
         const pressure=p?number(p.pressure,24):null,readout=node('div','','co-pressure');
         readout.append(node('small','PRESSÃO  ·  FAIXA IDEAL 7–9'),node('strong',pressure===null?'–':String(pressure)),node('small',pressure===null?'Aguardando rolagem':pressure>=7&&pressure<=9?'ESTÁVEL':pressure<7?'PRESSÃO BAIXA':'PRESSÃO ALTA'));
         const scale=node('div','','co-scale');const max=Math.max(16,pressure||0);
@@ -57,6 +60,7 @@ function render(data){
     for(const key of Object.keys(spec)){const s=all.find(x=>x.key===key),item=node('div','','co-system');item.dataset.status=s?.status||'ready';if(key===game.key)item.classList.add('active');item.append(node('span',spec[key].icon),node('strong',spec[key].title),node('small',s?status(s):'Aguardando'));overview.append(item);}
     foot.append(overview);
     el.replaceChildren(head,body,foot);el.hidden=false;
+    if(tray)window.MechanicDice?.cabin(body,tray,game.key,game);
 }
 window.CabinOverlay={render,clear};
 })();

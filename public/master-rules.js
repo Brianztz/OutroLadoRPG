@@ -91,7 +91,7 @@ function normalize(text) {
 
 
 /* Minigames de Vestígios: progresso local e equipes vinculadas às fichas. */
-const freshCabin = () => ({round:0, dice:[], locked:[false,false,false,false], heat:0, smoke:0, hits:0, history:[], pending:null, status:'ready', helpers:[], message:'', sign:1, team:[], training:{}, teamBusy:false, teamError:'', helper:'', target:0, adjust:1});
+const freshCabin = () => ({round:0, dice:[], locked:[false,false,false,false], heat:0, smoke:0, hits:0, history:[], pending:null, lastRoll:null, status:'ready', helpers:[], message:'', sign:1, team:[], training:{}, teamBusy:false, teamError:'', helper:'', target:0, adjust:1});
 const cabin = {light:freshCabin(),fire:freshCabin(),water:freshCabin()};
 const cabinSpecs = {
     light:{title:'Luz',icon:'ϟ',subtitle:'Circuito elétrico',goal:'3 números consecutivos · até 3 rolagens',limit:3,skills:'Tecnologia ou Ofício',domains:['Tecnologia','Ofício']},
@@ -110,7 +110,7 @@ function publishCabin(){
         key,title:cabinSpecs[key].title,goal:cabinSpecs[key].goal,limit:cabinSpecs[key].limit,
         team:s.team.map(id=>({id,name:cabinMemberName(s,id),training:s.training[id]||null,used:s.helpers.some(x=>x.id===id)})),
         round:s.round,dice:s.dice.slice(),locked:s.locked.slice(),heat:s.heat,smoke:s.smoke,hits:s.hits,
-        pending:s.pending?{...s.pending}:null,status:s.status,busy:s.teamBusy,message:s.teamError||s.message,
+        pending:s.pending?{...s.pending}:null,lastRoll:s.lastRoll,status:s.status,busy:s.teamBusy,message:s.teamError||s.message,
         history:s.history.slice(-12)
     }));
     window.CabinCharacters?.publish?.({revision:cabinRevision,systems,overlay:{visible:cabinOverlayVisible,active:activeCabin}});
@@ -119,7 +119,7 @@ function repaintCabin(){cabinRepaint();publishCabin();}
 function receiveCabinAction(data){
     if(!data||data.revision!==cabinRevision||!Object.hasOwn(cabin,data.key))return;
     const key=data.key,id=data.id,s=cabin[key];
-    if(!s.team.includes(id)||s.teamBusy||s.status!=='ready')return;
+    if(!s.team.includes(id)||s.teamBusy||s.status!=='ready'||(s.lastRoll&&Date.now()-s.lastRoll.at<1600))return;
     const action=data.action;
     if(action==='roll'&&key==='light')void rollCabin(key,'roll',repaintCabin);
     else if(key==='fire'&&['feed','vent'].includes(action))void rollCabin(key,action,repaintCabin);
@@ -210,6 +210,7 @@ async function rollCabin(key, action, repaint){
     if(!await refreshCabinTraining(key))return;
     if(cabin[key]!==s||s.pending||s.status!=='ready')return;
     s.round++;
+    s.lastRoll={id:crypto.randomUUID(),at:Date.now(),held:key==='light'?s.locked.map((v,i)=>Boolean(v&&s.dice[i])):[],kind:action};
     if(key==='light'){
         s.dice=Array.from({length:4},(_,i)=>s.locked[i]&&s.dice[i]?s.dice[i]:die(6));
         s.pending={};s.message='Selecione os dados que quer manter ou use uma perícia antes de confirmar.';
@@ -315,6 +316,7 @@ function renderCabinGame(){
             pressure.append(scale);board.append(pressure);
         }
         board.append(tray);
+        window.MechanicDice?.cabin(board,tray,key,s);
         const spectator=element('div','','cabin-help');
         spectator.append(element('strong','Acompanhamento ao vivo'),element('p',s.team.length?'Os jogadores vinculados controlam as rolagens e os auxílios na própria ficha.':'Vincule personagens para abrir o minigame nas fichas.','cabin-note'));
         spectator.append(element('p','Auxílios utilizados: '+s.helpers.length+'/2'+(s.helpers.length?' · '+s.helpers.map(x=>x.name).join(', '):''),'cabin-note'));

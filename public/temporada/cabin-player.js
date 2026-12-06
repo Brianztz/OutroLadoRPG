@@ -31,7 +31,7 @@ window.CabinPlayer={attach(socket,table){
         const team=node('div','','cabin-p-team');
         for(const member of game.team){const card=node('div','','cabin-p-member');card.append(node('strong',member.name+(member.self?' · Você':'')),node('small',member.training?member.training.skill+' +'+member.training.degree+(member.used?' · Auxílio usado':''):'Perícias sendo consultadas'));team.append(card);}
         theme.append(team,meter(game.key==='light'?'Rolagens':'Rodadas',game.round,game.limit));
-        const p=game.pending,blocked=!connected||waiting||game.busy||game.status!=='ready',noRoll=blocked||Boolean(p);
+        const p=game.pending,animating=Boolean(window.MechanicDice?.remaining(game.lastRoll)),blocked=!connected||waiting||game.busy||game.status!=='ready'||animating,noRoll=blocked||Boolean(p);
         const tray=node('div','','cabin-p-dice');
         function tile(label,value,fn=null,locked=false){
             const el=fn?button('',fn,blocked,'cabin-p-die'):node('div','','cabin-p-die');
@@ -51,6 +51,7 @@ window.CabinPlayer={attach(socket,table){
             const scale=node('div','','cabin-p-scale');for(let i=0;i<=Math.max(16,p?.pressure||0);i++){const tick=node('span',String(i),i>=7&&i<=9?'ideal':'');if(i===p?.pressure)tick.classList.add('current');scale.append(tick);}pressure.append(scale);theme.append(pressure);
         }
         theme.append(tray);
+        window.MechanicDice?.cabin(theme,tray,game.key,game,animating?paint:null);
         const actions=node('div','','cabin-p-actions');
         if(game.key==='light')actions.append(button('Rolar 4d6',()=>send('roll'),noRoll));
         if(game.key==='fire')actions.append(button('Alimentar · d8 + d4',()=>send('feed'),noRoll),button('Ventilar · d6',()=>send('vent'),noRoll,'secondary'));
@@ -68,7 +69,7 @@ window.CabinPlayer={attach(socket,table){
             fields.append(field(game.key==='fire'?'Reduzir fumaça':'Ajuste',adjust));help.append(fields,button('Aplicar meu auxílio',()=>send('help',{target:selectedTarget,amount:selectedAmount}),blocked||!p,'secondary'));
         }
         theme.append(help);
-        const status=node('p',!connected?'Sem conexão com o mestre.':waiting||game.busy?'Sincronizando…':game.status==='success'?'Sistema restabelecido!':game.status==='failure'?'Tentativa encerrada. Aguarde o mestre.':game.message||'Pronto para iniciar.','cabin-p-status');status.dataset.status=game.status;status.setAttribute('role','status');theme.append(status);
+        const status=node('p',!connected?'Sem conexão com o mestre.':animating?'Rolando os dados…':waiting||game.busy?'Sincronizando…':game.status==='success'?'Sistema restabelecido!':game.status==='failure'?'Tentativa encerrada. Aguarde o mestre.':game.message||'Pronto para iniciar.','cabin-p-status');status.dataset.status=game.status;status.setAttribute('role','status');theme.append(status);
         if(game.history?.length){const history=node('details','','cabin-p-help');history.append(node('summary','Histórico da equipe'));for(const line of game.history)history.append(node('p',line,'cabin-p-note'));theme.append(history);}
         body.append(theme);
     }
