@@ -533,21 +533,23 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
     cleanupSkillDice();$('skill-dice-title').textContent=name;$('skill-dice-reveal').hidden=true;
     $('skill-dice-number').textContent=pool.value;$('skill-dice-class').textContent=label;$('skill-dice-class').dataset.result=label;
     const canvas=$('skill-dice-animation'),popup=$('skill-dice-popup');
+    popup.classList.remove('total-revealed');
     popup.classList.toggle('damage-dice-only',isDamage);
     popup.dataset.diceStyle=isDamage?'normal':window.OLDice?.actionStyle(d10)||'normal';
     $('skill-dice-detail').textContent='';
     $('skill-dice-class').hidden=true;
     $('skill-dice-detail').hidden=true;
     popup.showModal();
+    const showTotal=()=>{popup.classList.add('total-revealed');$('skill-dice-reveal').hidden=false;};
     if(isDamage){
       const revealDamage=()=>{
         $('skill-dice-number').textContent=String(pool.value);
-        $('skill-dice-reveal').hidden=false;
+        showTotal();
       };
       if(window.OLDice?.playDamage)window.OLDice.playDamage(canvas,pool.damageDice,revealDamage);else revealDamage(false);
       return;
     }
-    const reveal=()=>{$('skill-dice-reveal').hidden=false;};
+    const reveal=showTotal;
     if(window.OLDice)window.OLDice.play(canvas,d10,reveal);
     else reveal();
   }

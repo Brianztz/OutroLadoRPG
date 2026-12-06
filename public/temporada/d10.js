@@ -126,7 +126,14 @@
       ctx.transform(u[0],u[1],v[0],v[1],px,py);
       ctx.font='bold '+fontSize+'px Georgia,serif';ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.fillStyle=ink>=1?'#fff4d8':'rgba(255,244,216,'+ink+')';
-      ctx.fillText(String(value),0,0);ctx.restore();
+      // Illuminate the actual rolled numeral, never the neighboring faces.
+      const halo=isResult&&style!=='normal'?Math.max(0,Math.min(1,(progress-.72)/.28)):0;
+      if(halo>0){
+        ctx.shadowColor=style==='double-one'?'#ff394a':'#ffe5a0';
+        ctx.shadowBlur=halo*(style==='double-one'?24:19)*size/116;
+      }
+      ctx.fillText(String(value),0,0);
+      ctx.shadowBlur=0;ctx.shadowColor='transparent';ctx.restore();
     }
     ctx.restore();
   }

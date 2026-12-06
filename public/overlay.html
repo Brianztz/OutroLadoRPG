@@ -748,8 +748,16 @@
 .portrait-roll-result[data-dice-style="double-one"]{--total-edge:#af5656;--total-ink:#f8c4bf;--total-paper:#2a1013;}
 .portrait-roll-result .portrait-roll-number,.portrait-roll-result.damage-dice-only .portrait-roll-number{box-sizing:border-box;min-width:64px;max-width:130px;padding:5px 9px 7px;border:1px solid var(--total-edge);border-radius:4px;background:linear-gradient(150deg,var(--total-paper),#0d0b0a);box-shadow:0 3px 8px #0008;color:var(--total-ink);font:900 2rem/1.05 Georgia,serif;text-shadow:0 2px 3px #000;}
 .portrait-roll-result .portrait-roll-number::before{content:"TOTAL";display:block;font:700 10px/1.4 Arial,sans-serif;letter-spacing:.23em;color:var(--total-edge);font-size:8px;}
+/* The total comes forward; the dice stay in the same position. */
+.portrait-roll-result .portrait-roll-die{transition:filter .32s ease;}
+.portrait-roll-result.revealed .portrait-roll-die{transform:none;filter:brightness(.68);}
+.portrait-roll-result.damage-dice-only.revealed .portrait-roll-die{top:50%;transform:translateY(-50%);}
+.portrait-roll-result .portrait-roll-number,.portrait-roll-result.damage-dice-only .portrait-roll-number{border:0;min-width:0;padding:8px 15px;background:radial-gradient(ellipse,rgba(10,8,7,.76),rgba(10,8,7,.36) 48%,transparent 74%);box-shadow:none;font-size:2.85rem;text-shadow:0 2px 6px #000,0 0 12px var(--total-edge);}
+.portrait-roll-result .portrait-roll-number::before{color:var(--total-ink);}
+.portrait-roll-result.damage-dice-only.revealed .portrait-roll-number{font-size:2.85rem;transform:translateY(0) scale(1);}
+@media(prefers-reduced-motion:reduce){.portrait-roll-result .portrait-roll-die,.portrait-roll-result .portrait-roll-number{transition:none}}
 </style>
-<script src="/temporada/d10.js?v=9"></script>
+<script src="/temporada/d10.js?v=10"></script>
 </head>
 <body>
     <button id="overlay-table-button" class="overlay-table-button" type="button" onclick="chooseOverlayTable()" title="Escolher a mesa exibida no overlay">MESA: <span id="overlay-table-code">PADRAO</span></button>
