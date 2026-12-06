@@ -1370,7 +1370,6 @@ function appendWeaponAmmo(card,a){const spec=weaponAmmoSpec(a);if(!spec)return;c
   }
   function changeInsight(delta){
     if(state.origin!=='Analista'||ipLevel()<1)return;
-    if(delta>0&&!confirm('O mestre confirmou uma descoberta relevante e inédita? Registrar 1 Insight?'))return;
     state.exilioInsights=Math.max(0,Math.min(ipLevel()>=6?2:1,insightCount()+delta));
     refreshAnalystPD();save();
   }
