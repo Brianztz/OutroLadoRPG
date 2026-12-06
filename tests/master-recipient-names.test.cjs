@@ -13,6 +13,8 @@ test('destinatários mostram nomes, mas preservam códigos únicos e seleção o
  assert(!cards.textContent.includes(a));assert(!cards.textContent.includes(b));cards.querySelectorAll('button')[1].click();assert.equal(select.value,b);assert(!send.disabled);ctx.refreshConditionPlayers();assert.equal(select.value,b);assert.equal(cards.querySelectorAll('button')[1].getAttribute('aria-pressed'),'true');
  assert.equal(document.getElementById('condition-scope'),null);assert.equal(document.getElementById('condition-remaining'),null);
  ctx.renderCatalogRecipients();const list=document.getElementById('catalog-recipient-list');assert(!list.textContent.includes(a));assert(!list.textContent.includes(b));assert.match(list.textContent,/Carlos/);assert.deepEqual([...list.querySelectorAll('input')].map(x=>x.value).sort(),[a,b].sort());
+ assert.equal(list.querySelectorAll('.condition-player-card').length,2);assert.equal(list.querySelectorAll('.condition-player-info strong').length,2);assert.equal(list.querySelectorAll('.condition-player-info small').length,2);
+ const first=list.querySelector('input');first.checked=true;ctx.renderCatalogRecipients();assert.equal(list.querySelector('input:checked').value,first.value);
  assert(html.includes("OLNative.grantCharacterContent(physical, [code], 'condition'"));assert(html.includes("map(input=>input.value)"));
  assert(!html.includes("'Código: ' + code + ' · '"));
  }finally{dom.window.close();}

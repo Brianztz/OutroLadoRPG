@@ -600,10 +600,10 @@
 <script src="/temporada/d10.js?v=11"></script>
 <style>
 #condition-dialog .condition-player-heading{font-weight:700;color:#f0d4c0;margin:5px 0 0}
-#condition-player-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:9px;max-height:270px;overflow:auto;padding:3px}
-#condition-dialog .condition-player-card{display:flex;align-items:center;gap:11px;text-align:left;min-height:76px;padding:10px;border:1px solid #78483a;border-radius:5px;background:linear-gradient(135deg,#2a1914,#160e0c);color:#f4e1d4;cursor:pointer;min-width:0}
-#condition-dialog .condition-player-card[aria-pressed=true]{border-color:#efaa84;background:#49261a;box-shadow:inset 0 0 0 1px #efaa84}
-#condition-dialog .condition-player-card:focus-visible{outline:2px solid #ffd3b5;outline-offset:1px}
+#condition-player-cards,#catalog-recipient-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:9px;max-height:270px;overflow:auto;padding:3px}
+#condition-dialog .condition-player-card,#catalog-recipient-modal .condition-player-card{display:flex;align-items:center;gap:11px;text-align:left;min-height:76px;padding:10px;border:1px solid #78483a;border-radius:5px;background:linear-gradient(135deg,#2a1914,#160e0c);color:#f4e1d4;cursor:pointer;min-width:0}
+#condition-dialog .condition-player-card[aria-pressed=true],#catalog-recipient-modal .condition-player-card:has(input:checked){border-color:#efaa84;background:#49261a;box-shadow:inset 0 0 0 1px #efaa84}
+#condition-dialog .condition-player-card:focus-visible,#catalog-recipient-modal .condition-player-card:focus-within{outline:2px solid #ffd3b5;outline-offset:1px}
 #condition-dialog .condition-player-card:disabled{opacity:.65;cursor:default}
 .condition-player-avatar{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:50%;border:1px solid #9d6048;background:#352018;color:#efb48e;font:bold 18px Georgia;overflow:hidden}
 .condition-player-avatar img{width:100%;height:100%;object-fit:cover}
@@ -612,6 +612,16 @@
 .condition-player-info small{font-size:11px;color:#cbb0a1}
 .condition-player-info .is-online{color:#a7d4a2}
 #condition-send:disabled{opacity:.55;cursor:not-allowed}
+#catalog-recipient-modal .condition-player-card{position:relative;transition:background .15s,border-color .15s;gap:11px}
+#catalog-recipient-modal .condition-player-card:hover:not(:has(input:checked)){border-color:#b8795f;background:#352018}
+#catalog-recipient-modal .condition-player-info{flex:1}
+#catalog-recipient-modal .catalog-recipient-checkbox{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+#catalog-recipient-modal .catalog-recipient-mark{display:grid;place-items:center;flex:0 0 17px;width:17px;height:17px;border-radius:4px;border:1px solid #805442;color:transparent;font:700 12px/1 Arial}
+#catalog-recipient-modal .condition-player-card:has(input:checked) .catalog-recipient-mark{background:#efaa84;border-color:#efaa84;color:#28140d}
+#catalog-recipient-modal #catalog-recipient-all-row{min-height:40px;padding:9px 12px;gap:10px;border:1px solid #78483a;border-radius:5px;background:#211510;color:#f4e1d4;font-size:12px;letter-spacing:.4px}
+#catalog-recipient-modal #catalog-recipient-all-row:has(input:checked){border-color:#efaa84;background:#49261a}
+#catalog-recipient-modal #catalog-recipient-all{accent-color:#d78a65}
+
 </style>
 </head>
 <body>
@@ -1125,7 +1135,7 @@
             </div>
             <div class="catalog-recipient-body">
                 <label id="catalog-recipient-all-row" class="catalog-recipient-all"><input id="catalog-recipient-all" type="checkbox" onchange="toggleAllCatalogRecipients(this.checked)"><span>SELECIONAR TODOS</span></label>
-                <div id="catalog-recipient-list" class="catalog-recipient-list"></div>
+                <div id="catalog-recipient-list" class="catalog-recipient-list" role="group" aria-label="Personagens disponíveis"></div>
                 <p id="catalog-recipient-status" class="catalog-recipient-status" role="status" aria-live="polite"></p>
             </div>
             <div class="catalog-recipient-footer">
@@ -2045,7 +2055,7 @@
             // Personagens registrados no armazenamento continuam selecionáveis offline.
             for (const saved of savedPlayerSheets) {
                 if (saved && saved.code) available.set(String(saved.code), {
-                    code: String(saved.code), name: String(saved.name || saved.code)
+                    code: String(saved.code), name: String(saved.name || saved.code), photo: saved.foto
                 });
             }
             for (const [code, connected] of connectedPlayers) {
@@ -2054,7 +2064,7 @@
                 });
             }
             list.replaceChildren();
-            const players = [...available.values()].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+            const players = [...available.values()].sort((a,b)=>recipientDisplayName(connectedPlayers.get(a.code)?.nome || a.name,a.code).localeCompare(recipientDisplayName(connectedPlayers.get(b.code)?.nome || b.name,b.code),'pt-BR'));
             if (!players.length) {
                 selectAllRow.style.display = 'none';
                 const empty = document.createElement('p');
@@ -2069,27 +2079,30 @@
                 const code = player.code, connected = connectedPlayers.get(code);
                 const name = recipientDisplayName(connected?.nome || player.name, code);
                 const label = document.createElement('label');
-                label.className = 'catalog-recipient-option';
+                label.className = 'catalog-recipient-option condition-player-card';
                 const checkbox = document.createElement('input');
                 checkbox.className = 'catalog-recipient-checkbox';
                 checkbox.type = 'checkbox';
                 checkbox.value = code;
                 checkbox.checked = selected.has(code);
                 const avatar = document.createElement('span');
-                avatar.className = 'catalog-recipient-avatar';
-                if (connected?.foto) {
+                avatar.className = 'condition-player-avatar';
+                avatar.setAttribute('aria-hidden','true');
+                const portrait=connected?.foto || player.photo;
+                if (portrait) {
                     const photo = document.createElement('img');
-                    photo.src = connected.foto; photo.alt = ''; avatar.append(photo);
+                    photo.src = portrait; photo.alt = ''; avatar.append(photo);
                 } else avatar.textContent = name.charAt(0).toUpperCase() || '?';
-                const info = document.createElement('span');
-                const title = document.createElement('span');
-                title.className = 'catalog-recipient-name';
+                const info = document.createElement('span');info.className='condition-player-info';
+                const title = document.createElement('strong');
                 title.textContent = name;
-                const detail = document.createElement('span');
-                detail.className = 'catalog-recipient-code';
-                detail.textContent = connected && connected.online !== false ? 'ONLINE' : 'OFFLINE · ENTREGA SALVA';
+                const detail = document.createElement('small');
+                const online=Boolean(connected && connected.online !== false);
+                detail.className=online?'is-online':'is-offline';
+                detail.textContent=online?'Online':'Offline';
+                const mark=document.createElement('span');mark.className='catalog-recipient-mark';mark.textContent='✓';mark.setAttribute('aria-hidden','true');
                 info.append(title,detail);
-                label.append(checkbox,avatar,info);
+                label.append(checkbox,avatar,info,mark);
                 checkbox.addEventListener('change',updateCatalogRecipientButton);
                 list.append(label);
             }
