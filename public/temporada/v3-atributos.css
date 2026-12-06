@@ -1985,3 +1985,47 @@ body.season-rulebook-v3:not(.is-mobile-season) #sheet > button.attr.v3-attribute
   body.season-rulebook-v3:not(.is-mobile-season) #sheet > button.attr.v3-attributes::before,
   body.season-rulebook-v3:not(.is-mobile-season) #sheet > button.attr.v3-attributes .attr-number{transition:none!important}
 }
+
+/* Arte original de Vestígios: 1920 × 909, sem filtros, sem recompressão.
+   Os títulos e quadrados pertencem à imagem; só os números são sobrepostos.
+   A classe só é ativada quando o novo arquivo for carregado com sucesso. */
+body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original{
+  background-image:url('/temporada/assets/fundo-vestigios-original.webp')!important;
+  background-position:left top!important;
+  background-size:1920px 909px!important;
+  background-repeat:no-repeat!important;
+  image-rendering:auto;
+}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original > button.attr.v3-attributes{
+  width:44px!important;height:44px!important;min-width:44px!important;
+  min-height:44px!important;clip-path:none!important;border:0!important;
+  background:transparent!important;box-shadow:none!important;filter:none!important;
+}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original > button.attr.v3-attributes::before,
+body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original > button.attr.v3-attributes::after,
+body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original > button.attr.v3-attributes .attr-number::before{
+  content:none!important;display:none!important;
+}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original > button.attr.v3-attributes .attr-number{
+  display:grid!important;place-items:center;width:100%;height:100%;
+  background:transparent!important;clip-path:none!important;filter:none!important;
+  color:#fff1e7!important;font:700 25px/1 Georgia,serif!important;
+  text-shadow:0 1px 3px #000!important;
+}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original > button.attr.v3-attributes:is(:hover,:focus-visible){
+  background:#a83d2926!important;
+  box-shadow:inset 0 0 9px #f85c3870,0 0 7px #c93a2940!important;
+}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original > button.attr.v3-attributes:focus-visible{
+  outline:2px solid #ffc6a6!important;outline-offset:1px!important;
+}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original > button.attr.v3-attributes[data-attr="forca"]{left:581px!important;top:200px!important}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original > button.attr.v3-attributes[data-attr="forca"] + .v3-attribute-tools{left:628px!important;top:207px!important}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original > button.attr.v3-attributes[data-attr="agilidade"]{left:490px!important;top:292px!important}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original > button.attr.v3-attributes[data-attr="agilidade"] + .v3-attribute-tools{left:425px!important;top:299px!important}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original > button.attr.v3-attributes[data-attr="vigor"]{left:668px!important;top:292px!important}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original > button.attr.v3-attributes[data-attr="vigor"] + .v3-attribute-tools{left:715px!important;top:299px!important}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original > button.attr.v3-attributes[data-attr="presenca"]{left:524px!important;top:372px!important}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original > button.attr.v3-attributes[data-attr="presenca"] + .v3-attribute-tools{left:459px!important;top:379px!important}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original > button.attr.v3-attributes[data-attr="intelecto"]{left:638px!important;top:372px!important}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original > button.attr.v3-attributes[data-attr="intelecto"] + .v3-attribute-tools{left:685px!important;top:379px!important}
