@@ -12,7 +12,7 @@ const groups = [
             ],
             [
                 "Luz · 4d6",
-                "Role 4d6. Objetivo: obter três números consecutivos em ordem crescente, em três posições adjacentes da esquerda para a direita, em até três rolagens. Ex.: 2, 3, 4, 2 é válido; 4, 2, 3, 2 não é válido.\nPerícias: Tecnologia ou Ofício. Uma intervenção permite ajustar o valor de um d6 para cima ou para baixo, conforme o grau de treinamento."
+                "Role 4d6. Objetivo: obter três números distintos e consecutivos entre os quatro dados, em qualquer ordem. Ex.: 4, 2, 3, 2 é válido (2, 3, 4). Há até três tentativas; a luz é restabelecida assim que uma sequência válida for confirmada.\nPerícias: Tecnologia ou Ofício. Uma intervenção permite ajustar o valor de um d6 para cima ou para baixo, conforme o grau de treinamento."
             ],
             [
                 "Lareira · Calor e fumaça",
@@ -94,7 +94,7 @@ function normalize(text) {
 const freshCabin = () => ({round:0, dice:[], locked:[false,false,false,false], heat:0, smoke:0, hits:0, history:[], pending:null, lastRoll:null, status:'ready', helpers:[], message:'', sign:1, team:[], training:{}, teamBusy:false, teamError:'', helper:'', target:0, adjust:1});
 const cabin = {light:freshCabin(),fire:freshCabin(),water:freshCabin()};
 const cabinSpecs = {
-    light:{title:'Luz',icon:'ϟ',subtitle:'Circuito elétrico',goal:'3 dados adjacentes em ordem crescente · até 3 rolagens',limit:3,skills:'Tecnologia ou Ofício',domains:['Tecnologia','Ofício']},
+    light:{title:'Luz',icon:'ϟ',subtitle:'Circuito elétrico',goal:'3 números consecutivos em qualquer ordem · até 3 tentativas',limit:3,skills:'Tecnologia ou Ofício',domains:['Tecnologia','Ofício']},
     fire:{title:'Lareira',icon:'♨',subtitle:'Calor e ventilação',goal:'12 de calor antes de 8 de fumaça · até 4 rodadas',limit:4,skills:'Sobrevivência ou Ofício',domains:['Sobrevivência','Ofício']},
     water:{title:'Água',icon:'≈',subtitle:'Pressão da tubulação',goal:'Pressão 7–9 · 2 acertos em 3 rodadas',limit:3,skills:'Ofício ou Tecnologia',domains:['Ofício','Tecnologia']}
 };
@@ -191,7 +191,7 @@ function renderCabinTeam(key){
 }
 const die = sides=>1+Math.floor(Math.random()*sides);
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-const sequence=values=>Array.isArray(values)&&values.some((n,i)=>Number.isInteger(n)&&n>=1&&n<=4&&values[i+1]===n+1&&values[i+2]===n+2);
+const sequence=values=>Array.isArray(values)&&[1,2,3,4].some(n=>[n,n+1,n+2].every(v=>values.includes(v)));
 function cabinButton(label,fn,disabled=false,klass=''){
     const b=element('button',label,'cabin-button '+klass);b.type='button';b.disabled=disabled;b.onclick=fn;return b;
 }
@@ -213,7 +213,7 @@ async function rollCabin(key, action, repaint){
     s.lastRoll={id:crypto.randomUUID(),at:Date.now(),held:key==='light'?s.locked.map((v,i)=>Boolean(v&&s.dice[i])):[],kind:action};
     if(key==='light'){
         s.dice=Array.from({length:4},(_,i)=>s.locked[i]&&s.dice[i]?s.dice[i]:die(6));
-        s.pending={};s.message='Forme três números consecutivos em posições adjacentes, da esquerda para a direita. Selecione os dados que quer manter ou use uma perícia antes de confirmar.';
+        s.pending={};s.message='Forme três números consecutivos em qualquer ordem. Selecione os dados que quer manter ou use uma perícia antes de confirmar.';
     }else if(key==='fire'){
         s.pending=action==='vent'?{action,vent:die(6),heat:0,smoke:0}:{action,heat:die(8),smoke:die(4),vent:0};
         s.message='Confira o resultado e, se quiser, aplique o auxílio antes de confirmar.';
@@ -286,7 +286,7 @@ function renderCabinGame(){
         const heading=element('div','','cabin-board-head');
         const name=element('div');name.append(element('div',spec.subtitle,'cabin-kicker'),element('h4',spec.title+' · '+spec.goal));
         heading.append(name,cabinButton('Reiniciar',()=>{if(s.round&&!confirm('Reiniciar apenas este desafio?'))return;cabin[key]={...freshCabin(),team:[...s.team],training:{...s.training}};repaintCabin();},s.teamBusy,'secondary'));
-        board.append(heading,renderCabinTeam(key),cabinMeter(key==='light'?'Rolagens':'Rodadas',s.round,spec.limit,'round'));
+        board.append(heading,renderCabinTeam(key),cabinMeter(key==='light'?'Tentativas utilizadas':'Rodadas',s.round,spec.limit,'round'));
         const tray=element('div','','cabin-dice');
         function tile(label,value,kind,click,pressed){
             const t=click?cabinButton('',click,false,'cabin-die'):element('div','','cabin-die');
@@ -297,7 +297,7 @@ function renderCabinGame(){
         }
         if(key==='light'){
             for(let i=0;i<4;i++)tile('D6'+(s.locked[i]?' · Mantido':''),s.dice[i],'light',null,s.locked[i]);
-            if(s.dice.length)board.append(element('p',s.status==='success'?'Sequência válida confirmada.':sequence(s.dice)&&s.pending?'Sequência formada! Aguarde a confirmação do jogador.':'Busque três números consecutivos em posições adjacentes, da esquerda para a direita.','cabin-note'));
+            if(s.dice.length)board.append(element('p',s.status==='success'?'Sequência válida confirmada.':sequence(s.dice)&&s.pending?'Sequência formada! Aguarde a confirmação do jogador.':'Busque três números consecutivos em qualquer ordem.','cabin-note'));
         }else if(key==='fire'){
             const p=s.pending;
             board.append(cabinMeter('Calor',s.heat+(p?.heat||0),12,'heat'),cabinMeter('Fumaça',Math.max(0,s.smoke+(p?.smoke||0)-(p?.vent||0)),8,'smoke'));

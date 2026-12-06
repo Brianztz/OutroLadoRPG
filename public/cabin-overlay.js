@@ -34,14 +34,14 @@ function render(data){
     const team=Array.isArray(game.team)?game.team.filter(x=>typeof x==='string').slice(0,2):[];
     body.append(node('p',team.length?team.join('  ·  '):'Aguardando equipe','co-team'));
     const limit=game.key==='fire'?4:3,round=number(game.round,limit);
-    body.append(meter(game.key==='light'?'Rolagens':'Rodadas',round,limit,'round'));
+    body.append(meter(game.key==='light'?'Tentativas utilizadas':'Rodadas',round,limit,'round'));
     const p=game.pending;
     let tray=null;
     if(game.key==='light'){
         const values=Array.isArray(game.dice)?game.dice.slice(0,4).map(v=>number(v,6)):[];
-        // Longest ascending consecutive run in adjacent dice positions.
-        let run=0,current=0;
-        for(let i=0;i<values.length;i++){const n=values[i];current=n>=1&&n<=6?(i>0&&values[i-1]+1===n?current+1:1):0;run=Math.max(run,current);}
+        // Consecutive distinct values, regardless of their positions.
+        const unique=new Set(values.filter(n=>Number.isInteger(n)&&n>=1&&n<=6));let run=0;
+        for(let start=1;start<=6;start++){let n=start;while(unique.has(n))n++;run=Math.max(run,n-start);}
         tray=diceRow(Array.from({length:4},(_,i)=>['D6',values[i]]),game.locked||[]);
         body.append(meter('Sequência elétrica',Math.min(3,run),3,'light'),tray);
     }else if(game.key==='fire'){
