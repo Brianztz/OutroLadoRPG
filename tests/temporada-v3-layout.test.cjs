@@ -3,7 +3,7 @@ const root=path.join(__dirname,'..');
 const h=fs.readFileSync(path.join(root,'public/ficha-temporada.html'),'utf8');
 const j=fs.readFileSync(path.join(root,'public/temporada/sheet.js'),'utf8');
 const css=fs.readFileSync(path.join(root,'public/temporada/v3-atributos.css'),'utf8');
-test('nova ficha usa a arte enviada e mostra só seis controles de atributo',()=>{
+test('nova ficha usa a arte enviada e mostra só cinco controles de atributo',()=>{
   assert(h.includes('class="season-rulebook-v3"'));
   assert.match(h, /href="\/temporada\/v3-atributos\.css\?v=[^"\s]+"/);
   assert(css.includes("/temporada/assets/fundo-primeira-aba.webp"));
@@ -14,17 +14,17 @@ test('nova ficha usa a arte enviada e mostra só seis controles de atributo',()=
     assert.equal(art.toString('ascii',8,12),'WEBP','imagem WebP válida');
   }
   assert(css.includes("#sheet > :not(.v3-attributes)"));
-  const keys=['potencia','destreza','constituicao','raciocinio','consciencia','expressao'];
+  const keys=['forca','agilidade','vigor','intelecto','presenca'];
   for(const key of keys){
     assert(h.includes('class="attr v3-attributes" type="button" data-attr="'+key+'"'),key);
     assert(j.includes(key+':0'),key+' não inicializado');
   }
-  assert.equal((h.match(/class="attr v3-attributes"/g)||[]).length,6);
+  assert.equal((h.match(/class="attr v3-attributes"/g)||[]).length,5);
   assert(!h.includes('src="/temporada/mobile.js?v=responsive-1"'));
   assert.match(h, /src="\/temporada\/sheet\.js\?v=[^"\s]+"/);
 });
-test('coordenadas dos losangos na arte correspondem aos seis atributos',()=>{
- const values=[['potencia',802,201],['destreza',773,232],['constituicao',743,262],['raciocinio',711,293],['consciencia',681,323],['expressao',649,355]];
+test('coordenadas dos losangos na arte correspondem aos cinco atributos',()=>{
+ const values=[['forca',802,201],['agilidade',773,232],['vigor',743,262],['intelecto',711,293],['presenca',681,323]];
  for(const [key,x,y] of values){
   const pat=new RegExp('data-attr="'+key+'"[^>]+style="left:'+x+'px;top:'+y+'px;"');
   assert(pat.test(h),'posição incorreta: '+key);
@@ -39,7 +39,7 @@ test('outros dados e histórico permanecem no HTML e nas rotinas',()=>{
 
 
 test('atributos visíveis preservam aumentar, diminuir, rolar e salvar',()=>{
-  assert(j.includes("const newAttributeNames={potencia:'POTÊNCIA'"));
+  assert(j.includes('const newAttributeNames={"forca":"FORÇA"'));
   assert(j.includes("const next=Math.max(-1,Math.min(creation?3:5,current+delta))"));
   assert(j.includes("values.reduce((sum,v)=>sum+v,0)>6"));
   assert(j.includes("values.filter(v=>v===-1).length>1"));

@@ -69,19 +69,19 @@ test('PM do livro é opcional; dano em PM permanece separado de dano nos PV',()=
 });
 test('atributos, domínios e habilidades especiais são os do livro e não são escalados artificialmente',()=>{
   const rastejante=api.entries[0];
-  assert.equal(rastejante.attrs.destreza,2);
+  assert.equal(rastejante.attrs.agilidade,2);
   assert.equal(rastejante.domains.CONFRONTO,2);
   assert.equal(rastejante.domains.MOBILIDADE,2);
   const repetidor=api.entries.find(e=>e.name==='O Repetidor');
   assert.equal(repetidor.domains.CONFRONTO,1);
   const esfolado=api.entries.find(e=>e.name==='O Esfolado');
-  assert.equal(esfolado.attrs.consciencia,1);
+  assert.equal(esfolado.attrs.presenca,1);
   assert(esfolado.weakness.includes('RD em 1'));
   const primordial=api.entries.find(e=>e.name==='O Pavor Primordial');
   assert.equal(primordial.domains.CONFRONTO,5);
   const observador=api.entries.find(e=>e.name==='O Observador Vazio');
-  assert.equal(observador.attrs.potencia,2);
-  assert.equal(observador.attrs.consciencia,4);
+  assert.equal(observador.attrs.forca,2);
+  assert.equal(observador.attrs.presenca,4);
   assert.equal(observador.domains.CONFRONTO,4);
   assert.equal(observador.attackBonus,6);
   assert(observador.ability.includes('1d8 PM por 5PM'));
@@ -103,11 +103,11 @@ test('importar gera cópia única, com Matriz, NA, PV, RD, fraquezas, exposiçã
   assert.equal(a.actions[0].damage,'1d8+2');
   assert.equal(a.actions[1].description,'Margem de acerto ≥5 aplica Confuso.');
   assert.equal(a.vulnerabilities,'Espelho com seu verdadeiro reflexo a desorienta.');
-  a.attrs.destreza=8;
+  a.attrs.agilidade=8;
   a.actions[0].damage='20d10';
-  assert.equal(b.attrs.destreza,2);
+  assert.equal(b.attrs.agilidade,2);
   assert.equal(b.actions[0].damage,'1d8+2');
-  assert.equal(entry.attrs.destreza,2);
+  assert.equal(entry.attrs.agilidade,2);
   assert.equal(api.makeMonster('exilio-999'),null);
 });
 test('o Bestiário fica como aba interna no pop-up Novo Monstro, sem perder o catálogo de equipamentos',()=>{
