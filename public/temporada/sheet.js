@@ -1363,6 +1363,8 @@ function appendWeaponAmmo(card,a){const spec=weaponAmmoSpec(a);if(!spec)return;c
     $('exilio-pd-max').textContent=String(max);
     $('exilio-pd-guide').textContent='Descoberta inédita confirmada pelo mestre concede 1 Insight. Cada técnica paga consome um Insight para reduzir 2 PM. Não acumula descontos no mesmo uso.';
     $('exilio-pd-sheet-value').textContent=state.exilioInsights+' / '+max;
+    widget.dataset.current=String(state.exilioInsights);widget.dataset.max=String(max);
+    panel.dataset.current=String(state.exilioInsights);panel.dataset.max=String(max);
     for(const id of ['exilio-pd-minus','exilio-pd-sheet-minus'])$(id).disabled=state.exilioInsights===0;
     for(const id of ['exilio-pd-plus','exilio-pd-sheet-plus','exilio-pd-new-scene'])$(id).disabled=state.exilioInsights===max;
   }

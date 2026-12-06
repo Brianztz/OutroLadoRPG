@@ -2055,3 +2055,30 @@ body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original.vestigi
 body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original.vestigios-nucleo > button.attr.v3-attributes[data-attr="presenca"] + .v3-attribute-tools{left:334px!important;top:377px!important}
 body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original.vestigios-nucleo > button.attr.v3-attributes[data-attr="intelecto"]{left:641px!important;top:378px!important}
 body.season-rulebook-v3:not(.is-mobile-season) #sheet.vestigios-original.vestigios-nucleo > button.attr.v3-attributes[data-attr="intelecto"] + .v3-attribute-tools{left:731px!important;top:377px!important}
+
+/* Insights do Analista — leitura rápida, sem sobrepor o título de Habilidades. */
+body.season-rulebook-v3 #exilio-pd-widget:not([hidden]){grid-template-columns:minmax(0,1fr) auto!important;gap:10px!important;padding:9px 10px!important;justify-items:stretch!important;align-items:center!important;border:1px solid #96523c!important;border-left:3px solid #dc8052!important;border-radius:5px!important;background:linear-gradient(115deg,#291a15,#140d0b 75%)!important;box-shadow:0 3px 12px #0007!important}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet > #exilio-pd-widget:not([hidden]){left:1570px!important;top:453px!important;width:306px!important;height:73px!important}
+body.season-rulebook-v3:not(.is-mobile-season) #sheet:has(> #exilio-pd-widget:not([hidden])) > #exilio-abilities-panel{top:534px!important;height:305px!important}
+body.season-rulebook-v3 #exilio-pd-widget .insight-heading{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+body.season-rulebook-v3 #exilio-pd-widget .exilio-pd-label{font:900 15px/1.1 Georgia,serif!important;letter-spacing:1.4px;color:#ffe2c7!important;text-align:left!important}
+body.season-rulebook-v3 #exilio-pd-widget .insight-discount{font:600 11px/1.1 Arial,sans-serif;color:#e8b59b;white-space:nowrap}
+body.season-rulebook-v3 #exilio-pd-widget .insight-slots{display:flex;gap:5px;width:100%;max-width:100px}
+body.season-rulebook-v3 #exilio-pd-widget .insight-slots span{flex:1;height:6px;background:#110b09;border:1px solid #775140;border-radius:2px;box-sizing:border-box}
+body.season-rulebook-v3 #exilio-pd-widget[data-max="1"] .insight-slots span:nth-child(2){display:none}
+body.season-rulebook-v3 #exilio-pd-widget:is([data-current="1"],[data-current="2"]) .insight-slots span:first-child,body.season-rulebook-v3 #exilio-pd-widget[data-current="2"] .insight-slots span:nth-child(2){background:#f3ab69;border-color:#ffcf9d;box-shadow:0 0 7px #dc805278}
+body.season-rulebook-v3 #exilio-pd-widget .insight-counter{display:grid;grid-template-columns:30px 57px 30px;align-items:center;gap:5px}
+body.season-rulebook-v3 #exilio-pd-widget output{font:900 23px/1.1 Arial,sans-serif!important;color:#fff4df!important;letter-spacing:-.6px}
+body.season-rulebook-v3 #exilio-pd-widget[data-current="0"] output{color:#c2a99c!important}
+body.season-rulebook-v3 #exilio-pd-widget button{width:30px!important;min-width:30px!important;height:36px!important;border-radius:4px!important;font:800 21px/1 Arial,sans-serif!important;background:#44251b!important;border-color:#9f6047!important}
+body.season-rulebook-v3 #exilio-pd-widget button:disabled{opacity:.48!important}
+body.season-rulebook-v3 #exilio-pd-widget button:hover:not(:disabled){background:#82432a!important;border-color:#e4a37b!important}
+body.season-rulebook-v3 .mobile-sheet #exilio-pd-widget:not([hidden]){width:100%!important;max-width:400px!important;height:auto!important;min-height:82px!important;margin:8px auto!important;padding:12px!important}
+body.season-rulebook-v3 .mobile-sheet #exilio-pd-widget .insight-counter{grid-template-columns:44px 60px 44px}
+body.season-rulebook-v3 .mobile-sheet #exilio-pd-widget button{width:44px!important;height:44px!important;min-width:44px!important}
+body.season-rulebook-v3 #origin-dialog #exilio-analyst-pd:not([hidden]){padding:16px;border-radius:6px;border-left:3px solid #dc8052;background:linear-gradient(135deg,#291a15,#160f0d)}
+body.season-rulebook-v3 #origin-dialog #exilio-analyst-pd h3{font-size:21px;color:#ffe2c7}
+body.season-rulebook-v3 #origin-dialog #exilio-analyst-pd p{font-size:14px;line-height:1.5;color:#e0c5b6}
+body.season-rulebook-v3 #origin-dialog #exilio-analyst-pd strong{font:900 26px/1 Arial,sans-serif}
+body.season-rulebook-v3 #origin-dialog #exilio-analyst-pd button{min-height:42px;min-width:42px;border-radius:4px;font-size:15px}
+body.season-rulebook-v3 #origin-dialog #exilio-pd-new-scene{background:#713b26;border-color:#c1805b}
