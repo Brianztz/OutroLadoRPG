@@ -708,7 +708,7 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
       const n=rule.cost===0?0:Number(cost.value);
       button.disabled=(limited&&usedCount(entry,rule)>=rule.limit)||!Number.isInteger(n)||n<minimum||n>999||n>currentCostResource(rule.resource);
       reset.hidden=!limited||usedCount(entry,rule)===0;
-      $('exilio-use-status').textContent=limited&&usedCount(entry,rule)>=rule.limit?'Limite atingido. Libere o próximo uso quando o período terminar.':n>currentCostResource(rule.resource)?rule.resource+' insuficientes.':'Confirme as condições e eventuais descontos com o mestre. Efeitos narrativos são resolvidos na mesa.';
+      $('exilio-use-status').textContent=limited&&usedCount(entry,rule)>=rule.limit?'Limite atingido. Libere o próximo uso quando o período terminar.':n>currentCostResource(rule.resource)?rule.resource+' insuficientes.':'Clique para utilizar imediatamente. Respeite as condições da habilidade; os efeitos narrativos são resolvidos na mesa.';
     };
     cost.oninput=refresh;refresh();
     reset.onclick=()=>{
@@ -721,12 +721,11 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
       const n=rule.cost===0?0:Number(cost.value);
       if(!isOwned(entry)||(discounted&&insightCount()===0)||!Number.isInteger(n)||n<minimum||n>999||n>currentCostResource(rule.resource)||(limited&&usedCount(entry,rule)>=rule.limit)){refresh();return;}
       if(rule.cost===0&&n!==0)return;
-      if(!confirm('Registrar '+entry.name+(n?' e gastar '+n+' '+rule.resource:'')+'? Confirme que as condições da habilidade foram atendidas.'))return;
       state.resources.sanity.current-=n;
       if(discounted)state.exilioInsights=Math.max(0,insightCount()-1);
       management().uses[usageKey(entry)]={scope:rule.scope,count:usedCount(entry,rule)+1};
       logChange('Habilidade: '+entry.name+(n?' · −'+n+' '+rule.resource:''));
-      display();save();prepareAbilityUse(entry,true);toast(entry.name+' registrada.');
+      display();save();prepareAbilityUse(entry,true);toast(entry.name+' utilizada'+(n?' · −'+n+' PM':'')+'.');
     };
   }
   // Livro Básico, capítulos 05–07 (p. 17–19 e 23).
