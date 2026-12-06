@@ -27,14 +27,13 @@ function render(data){
     el.dataset.system=game.key;
     el.dataset.status=game.status;
     const head=node('header','','co-header'),brand=node('div');
-    brand.append(node('small','VESTÍGIOS  /  CONSERTO DA CABANA','co-kicker'),node('h2',spec[game.key].title));
+    brand.append(node('h2',spec[game.key].title));
     head.append(node('span',spec[game.key].icon,'co-icon'),brand,node('span','AO VIVO','co-live'));
     const body=node('div','','co-body');
-    body.append(node('p',spec[game.key].subtitle,'co-subtitle'));
     const team=Array.isArray(game.team)?game.team.filter(x=>typeof x==='string').slice(0,2):[];
     body.append(node('p',team.length?team.join('  ·  '):'Aguardando equipe','co-team'));
     const limit=game.key==='fire'?4:3,round=number(game.round,limit);
-    body.append(meter(game.key==='light'?'Tentativas utilizadas':'Rodadas',round,limit,'round'));
+    body.append(node('div',(game.key==='light'?'Tentativas ':'Rodada ')+round+'/'+limit,'co-attempts'));
     const p=game.pending;
     let tray=null;
     if(game.key==='light'){
@@ -55,11 +54,11 @@ function render(data){
         const scale=node('div','','co-scale');const max=Math.max(16,pressure||0);
         for(let i=0;i<=max;i++){const tick=node('span',String(i),i>=7&&i<=9?'ideal':'');if(i===pressure)tick.classList.add('current');scale.append(tick);}readout.append(scale);body.append(readout);
     }
-    body.append(node('div',game.status==='success'?'SISTEMA RESTABELECIDO':game.status==='failure'?'TENTATIVA ENCERRADA':game.busy?'SINCRONIZANDO':p?'RESULTADO PENDENTE DE CONFIRMAÇÃO':status(game).toUpperCase(),'co-status'));
+    body.append(node('div',game.status==='success'?'SISTEMA RESTABELECIDO':game.status==='failure'?'TENTATIVA ENCERRADA':game.busy?'SINCRONIZANDO':p?'AGUARDANDO CONFIRMAÇÃO':status(game).toUpperCase(),'co-status'));
     const foot=node('footer','','co-footer');
-    const summary=node('div','','co-summary-head');summary.append(node('span','CABANA'),node('strong',all.filter(s=>s.status==='success').length+' / 3 SISTEMAS'));foot.append(summary);
+    const summary=node('div','','co-summary-head');summary.append(node('span','CABANA'),node('strong',all.filter(s=>s.status==='success').length+'/3'));foot.append(summary);
     const overview=node('div','','co-overview');
-    for(const key of Object.keys(spec)){const s=all.find(x=>x.key===key),item=node('div','','co-system');item.dataset.status=s?.status||'ready';if(key===game.key)item.classList.add('active');item.append(node('span',spec[key].icon),node('strong',spec[key].title),node('small',s?status(s):'Aguardando'));overview.append(item);}
+    for(const key of Object.keys(spec)){const s=all.find(x=>x.key===key),item=node('div','','co-system');item.dataset.status=s?.status||'ready';if(key===game.key)item.classList.add('active');item.append(node('span',s?.status==='success'?'✓':spec[key].icon),node('strong',spec[key].title));item.title=s?status(s):'Aguardando';overview.append(item);}
     foot.append(overview);
     el.replaceChildren(head,body,foot);el.hidden=false;
     if(tray)window.MechanicDice?.cabin(body,tray,game.key,game);

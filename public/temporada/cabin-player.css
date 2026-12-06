@@ -49,3 +49,27 @@ body .cabin-p-reopen[hidden]{display:none!important}
 @media(max-width:480px){#cabin-player-dialog .cabin-p-body{padding:10px}#cabin-player-dialog .cabin-p-die strong{font-size:27px}}
 
 #cabin-player-dialog .mechanic-minimize{flex-shrink:0;font:700 12px Arial;padding:8px 12px;min-height:38px;background:#302018;border-color:#926347}body .cabin-p-reopen{max-width:calc(100vw - 36px);padding:10px 15px;border:1px solid #c58e68;background:linear-gradient(145deg,#583023,#241611);color:#ffe6cf;font:700 12px Arial}
+
+#cabin-player-dialog{width:min(570px,94vw);border-color:#896043;background:#16110e}
+#cabin-player-dialog .cabin-p-header{padding:12px 15px;background:#241914}
+#cabin-player-dialog .cabin-p-header h2{font-size:19px}
+#cabin-player-dialog .cabin-p-body{padding:14px;gap:10px}
+#cabin-player-dialog .cabin-p-game{gap:12px}
+#cabin-player-dialog .cabin-p-intro{display:grid;gap:4px}
+#cabin-player-dialog .cabin-p-intro h3{font:700 30px/1.1 Georgia,serif}
+#cabin-player-dialog .cabin-p-intro p{font-size:12px}
+#cabin-player-dialog .cabin-p-attempts{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid #483329;color:#e6c8ae}
+#cabin-player-dialog .cabin-p-team{display:block;min-width:0}
+#cabin-player-dialog .cabin-p-attempts strong{font:700 11px Arial;white-space:nowrap}
+#cabin-player-dialog .cabin-p-dice{display:flex;justify-content:center;gap:8px}
+#cabin-player-dialog .cabin-p-die{flex:0 1 116px;min-width:0;min-height:82px;padding:7px 4px}
+#cabin-player-dialog .cabin-p-die strong{font-size:36px}
+#cabin-player-dialog .cabin-p-button[aria-pressed=true]{border-color:#e9be83;box-shadow:inset 0 0 0 1px #b48450,0 0 14px #bc863322}
+#cabin-player-dialog .cabin-p-help{display:block;border-color:#553a2b;padding:10px 12px;background:#1b1410}
+#cabin-player-dialog .cabin-p-help:not([open])>*:not(summary){display:none}
+#cabin-player-dialog .cabin-p-help summary{font:600 12px Arial;color:#e1b995}
+#cabin-player-dialog .cabin-p-help[open] summary{margin-bottom:9px}
+#cabin-player-dialog .cabin-p-help .cabin-p-button{margin-top:8px;width:100%}
+#cabin-player-dialog .cabin-p-status{font-size:12px;border-radius:4px}
+#cabin-player-dialog .cabin-p-pressure{gap:4px;padding:8px}
+#cabin-player-dialog .cabin-p-actions .confirm{font-size:14px}

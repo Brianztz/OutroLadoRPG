@@ -41,3 +41,29 @@ body.clue-inspection-active #cabin-overlay{visibility:hidden;opacity:0}
 .co-system[data-status=success]{border-color:#7daa80}.co-system[data-status=success] small{color:#b3dfb6}.co-system[data-status=failure] small{color:#f0a28b}
 @media(max-width:850px){#cabin-overlay{right:12px;top:65px;width:min(360px,calc(100vw - 24px))}.co-header,.co-body,.co-footer{padding:12px}.co-header h2{font-size:26px}.co-die strong{font-size:24px}}
 @media(prefers-reduced-motion:reduce){.co-fill{transition:none}}
+
+#cabin-overlay{width:min(350px,calc(100vw - 32px));right:20px;top:70px;border-radius:7px;background:linear-gradient(150deg,#241911f5,#100d0bf7)}
+#cabin-overlay .co-header{padding:12px 14px;gap:10px;background:linear-gradient(100deg,var(--co-accent-dim),#211710)}
+#cabin-overlay .co-header h2{font-size:27px;margin:0}
+#cabin-overlay .co-icon{width:34px;height:34px;flex-basis:34px;font-size:24px}
+#cabin-overlay .co-live{font-size:9px}
+#cabin-overlay .co-body{padding:12px 14px;gap:9px}
+#cabin-overlay .co-team{font-size:12px}
+#cabin-overlay .co-attempts{font:600 10px Arial;color:#c7ae9a;text-align:right}
+#cabin-overlay .co-meter-head{font-size:12px}
+#cabin-overlay .co-track{height:8px}
+#cabin-overlay .co-die{padding:6px 3px;gap:4px}
+#cabin-overlay .co-die strong{font-size:24px}
+#cabin-overlay .co-die small{font-size:8px}
+#cabin-overlay .co-pressure{padding:6px;gap:4px}
+#cabin-overlay .co-pressure strong{font-size:34px}
+#cabin-overlay .co-scale span{font-size:9px}
+#cabin-overlay .co-status{padding:7px 8px;font-size:10px}
+#cabin-overlay .co-footer{padding:9px 12px}
+#cabin-overlay .co-summary-head{font-size:9px;margin-bottom:5px}
+#cabin-overlay .co-overview{gap:5px}
+#cabin-overlay .co-system{display:flex;justify-content:center;align-items:center;gap:5px;padding:5px 3px}
+#cabin-overlay .co-system span{font-size:14px}
+#cabin-overlay .co-system strong{font-size:10px}
+#cabin-overlay .co-body:has(.mechanic-3d-stage:not(.total-revealed)) .co-dice{display:none}
+#cabin-overlay .co-body:has(.mechanic-3d-stage.total-revealed) .co-dice{display:none}

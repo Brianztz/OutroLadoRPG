@@ -20,3 +20,11 @@
 #skill-dice-popup.mechanic-sheet-roll.damage-dice-only #skill-dice-number{font-size:clamp(29px,7.2vw,64px);white-space:nowrap}
 @keyframes md-total-reveal{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.mechanic-3d-stage canvas{transition:none}.mechanic-3d-total{animation:none}}
+
+#master-tab-minigames .cabin-board>.mechanic-3d-stage canvas{width:min(100%,320px)}
+#master-tab-minigames .cabin-board>.mechanic-3d-stage .mechanic-3d-total strong{font-size:clamp(26px,4vw,44px)}
+#master-tab-minigames .chase-row .mechanic-3d-stage canvas,#chase-dialog .chase-row .mechanic-3d-stage canvas{width:min(100%,230px)}
+#cabin-overlay .mechanic-3d-stage canvas{width:min(100%,270px)}
+#cabin-overlay .mechanic-3d-total strong{font-size:30px}
+#chase-overlay .mechanic-3d-stage canvas{width:min(100%,170px)}
+#chase-overlay .mechanic-3d-total strong{font-size:24px}

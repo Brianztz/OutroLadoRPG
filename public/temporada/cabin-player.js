@@ -12,6 +12,7 @@ window.CabinPlayer={attach(socket,table){
     document.body.append(dialog,reopen);
     let systems=[],revision='',active='',connected=Boolean(socket.connected),waiting=false,waitTimer=null,previous=new Set(),selectedTarget=0,selectedAmount=1;
     let minimized=false,initialSnapshot=true;
+    const helpExpanded=new Map();
     function syncDock(){reopen.hidden=!systems.length||dialog.open;const game=systems.find(x=>x.key===active);reopen.textContent='↗ CABANA'+(game?' · '+game.title:'');}
     function restore(){if(!systems.length)return;minimized=false;paint();if(!dialog.open)dialog.showModal();syncDock();}
     function minimize(){minimized=true;if(dialog.open)dialog.close();syncDock();}
@@ -26,17 +27,17 @@ window.CabinPlayer={attach(socket,table){
     function paint(){
         dialog.replaceChildren();
         const head=node('header','','cabin-p-header'),titles=node('div');
-        titles.append(node('small','OUTRO LADO · VESTÍGIOS','cabin-p-kicker'),node('h2','Conserto da cabana'));
+        titles.append(node('h2','Conserto da cabana'));
         const close=button('− Minimizar',minimize,false,'cabin-p-close mechanic-minimize');close.setAttribute('aria-label','Minimizar minigame');
         head.append(titles,close);dialog.append(head);
         const body=node('div','','cabin-p-body');dialog.append(body);
         const game=systems.find(x=>x.key===active);if(!game){body.append(node('p','Aguardando vínculo com o mestre.'));return;}
         if(systems.length>1){const tabs=node('div','','cabin-p-actions');for(const item of systems){const b=button(item.title,()=>{active=item.key;selectedTarget=0;selectedAmount=1;paint();syncDock();});b.setAttribute('aria-pressed',String(item.key===active));tabs.append(b);}body.append(tabs);}
         const theme=node('section','','cabin-p-game');theme.dataset.system=game.key;
-        theme.append(node('small','SUA FUNÇÃO','cabin-p-kicker'),node('h3',game.title),node('p',game.goal,'cabin-p-note'));
+        const intro=node('div','','cabin-p-intro');intro.append(node('h3',game.title),node('p',game.goal,'cabin-p-note'));theme.append(intro);
         const team=node('div','','cabin-p-team');
-        for(const member of game.team){const card=node('div','','cabin-p-member');card.append(node('strong',member.name+(member.self?' · Você':'')),node('small',member.training?member.training.skill+' +'+member.training.degree+(member.used?' · Auxílio usado':''):'Perícias sendo consultadas'));team.append(card);}
-        theme.append(team,meter(game.key==='light'?'Rolagens':'Rodadas',game.round,game.limit));
+        team.append(node('span','Equipe: '+game.team.map(member=>member.name+(member.self?' (você)':'')).join(' · '),'cabin-p-note'));
+        const attempt=node('div','','cabin-p-attempts');attempt.append(team,node('strong',(game.key==='light'?'Tentativas':'Rodada')+' '+game.round+'/'+game.limit));theme.append(attempt);
         const p=game.pending,animating=Boolean(window.MechanicDice?.remaining(game.lastRoll)),blocked=!connected||waiting||game.busy||game.status!=='ready'||animating,noRoll=blocked||Boolean(p);
         const tray=node('div','','cabin-p-dice');
         function tile(label,value,fn=null,locked=false){
@@ -59,14 +60,16 @@ window.CabinPlayer={attach(socket,table){
         theme.append(tray);
         window.MechanicDice?.cabin(theme,tray,game.key,game,animating?paint:null);
         const actions=node('div','','cabin-p-actions');
-        if(game.key==='light')actions.append(button('Rolar 4d6',()=>send('roll'),noRoll));
-        if(game.key==='fire')actions.append(button('Alimentar · d8 + d4',()=>send('feed'),noRoll),button('Ventilar · d6',()=>send('vent'),noRoll,'secondary'));
-        if(game.key==='water')actions.append(button('Aumentar · d12 + d4',()=>send('increase'),noRoll),button('Reduzir · d12 − d4',()=>send('decrease'),noRoll,'secondary'));
-        if(p)actions.append(button('Confirmar resultado',()=>send('confirm'),blocked,'confirm'));
+        if(game.status==='ready'){
+            if(p)actions.append(button('Confirmar resultado',()=>send('confirm'),blocked,'confirm'));
+            else if(game.key==='light')actions.append(button('Rolar 4d6',()=>send('roll'),noRoll));
+            else if(game.key==='fire')actions.append(button('Alimentar',()=>send('feed'),noRoll),button('Ventilar',()=>send('vent'),noRoll,'secondary'));
+            else if(game.key==='water')actions.append(button('Aumentar pressão',()=>send('increase'),noRoll),button('Reduzir pressão',()=>send('decrease'),noRoll,'secondary'));
+        }
         theme.append(actions);
         const training=game.own?.training,rank=Math.min(3,Math.max(0,Number(training?.rank)||0));
-        const help=node('section','','cabin-p-help');help.append(node('strong','Seu auxílio de perícia'),node('p',training?training.skill+' +'+training.degree+' · '+(game.own.used?'Já utilizado nesta tentativa':rank?'Ajuste de até '+rank+' ponto(s)':'Sem treinamento nesta função'):'Aguardando dados da ficha.','cabin-p-note'));
-        if(rank&&!game.own.used){
+        const help=node('details','','cabin-p-help');help.open=Boolean(helpExpanded.get(game.key));help.addEventListener('toggle',()=>{if(help.isConnected)helpExpanded.set(game.key,help.open);});help.append(node('summary',training?training.skill+' +'+training.degree+(game.own.used?' · usado':rank?' · auxílio ±'+rank:' · sem auxílio'):'Auxílio de perícia'));
+        if(rank&&!game.own.used&&p&&game.status==='ready'){
             const fields=node('div','','cabin-p-fields');
             if(game.key==='light'){const select=node('select');for(let i=0;i<4;i++){const op=node('option','Dado '+(i+1));op.value=String(i);select.append(op);}select.value=String(selectedTarget);select.onchange=()=>{selectedTarget=Number(select.value);};fields.append(field('Dado',select));}
             const adjust=node('select');for(let n=-rank;n<=rank;n++){if(!n||game.key==='fire'&&n>0)continue;const op=node('option',(n>0?'+':'')+n);op.value=String(n);adjust.append(op);}
@@ -74,9 +77,9 @@ window.CabinPlayer={attach(socket,table){
             adjust.value=String(selectedAmount);adjust.onchange=()=>{selectedAmount=Number(adjust.value);};
             fields.append(field(game.key==='fire'?'Reduzir fumaça':'Ajuste',adjust));help.append(fields,button('Aplicar meu auxílio',()=>send('help',{target:selectedTarget,amount:selectedAmount}),blocked||!p,'secondary'));
         }
-        theme.append(help);
-        const status=node('p',!connected?'Sem conexão com o mestre.':animating?'Rolando os dados…':waiting||game.busy?'Sincronizando…':game.status==='success'?'Sistema restabelecido!':game.status==='failure'?'Tentativa encerrada. Aguarde o mestre.':game.message||'Pronto para iniciar.','cabin-p-status');status.dataset.status=game.status;status.setAttribute('role','status');theme.append(status);
-        if(game.history?.length){const history=node('details','','cabin-p-help');history.append(node('summary','Histórico da equipe'));for(const line of game.history)history.append(node('p',line,'cabin-p-note'));theme.append(history);}
+        if(game.status==='ready')theme.append(help);
+        const status=node('p',!connected?'Sem conexão com o mestre.':animating?'Rolando os dados…':waiting||game.busy?'Sincronizando…':game.status==='success'?'Sistema restabelecido!':game.status==='failure'?'Tentativa encerrada. Aguarde o mestre.':p?'Ajuste os dados ou confirme o resultado.':'Pronto para rolar.','cabin-p-status');status.dataset.status=game.status;status.setAttribute('role','status');theme.append(status);
+
         body.append(theme);
     }
     socket.on('cabin_player_state',data=>{

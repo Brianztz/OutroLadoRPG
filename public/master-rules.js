@@ -158,15 +158,18 @@ async function refreshCabinTraining(key){
 }
 function cabinMemberName(s,id){return s.training[id]?.name||cabinRoster.find(p=>p.id===id)?.name||'Personagem';}
 function cabinAvailableHelpers(s){return s.team.filter(id=>s.training[id]?.rank>0&&!s.helpers.some(x=>x.id===id));}
+const cabinTeamExpanded=new Map();
 function renderCabinTeam(key){
     const s=cabin[key],section=element('section','','cabin-team');
     const header=element('div','','cabin-team-head');
-    header.append(element('strong','Equipe · '+s.team.length+'/2'),cabinButton('Atualizar personagens',refreshCabinRoster,cabinRosterBusy||s.teamBusy,'secondary'));
-    section.append(header,element('p','Escolha até dois personagens para '+cabinSpecs[key].title+'. As perícias são lidas das fichas antes de cada rolagem.','cabin-note'));
+    const expanded=!s.round&&(cabinTeamExpanded.get(key)??s.team.length<2);
+    header.append(element('strong','Equipe · '+s.team.length+'/2'));
+    if(!s.round)header.append(cabinButton(expanded?'− Recolher':'+ Selecionar equipe',()=>{cabinTeamExpanded.set(key,!expanded);cabinRepaint();},s.teamBusy,'secondary'));
+    section.append(header);
     const slots=element('div','','cabin-team-slots');
     for(let i=0;i<2;i++){
         const id=s.team[i],slot=element('div','','cabin-team-slot');
-        slot.append(element('small','PERSONAGEM '+(i+1)),element('strong',id?cabinMemberName(s,id):'Vaga disponível'));
+        slot.append(element('strong',id?cabinMemberName(s,id):'Vaga disponível'));
         if(id){const training=s.training[id];slot.append(element('small',training?training.skill+' +'+training.degree+' · '+(training.rank?'ajuste ±'+training.rank:'sem auxílio treinado'):'Perícias serão carregadas da ficha.'));}
         slots.append(slot);
     }
@@ -176,15 +179,14 @@ function renderCabinTeam(key){
     const cards=element('div','','cabin-team-cards');cards.setAttribute('role','group');cards.setAttribute('aria-label','Selecionar equipe de '+cabinSpecs[key].title);
     for(const player of cabinRoster){
         const selected=s.team.includes(player.id);
-        const card=cabinButton('',()=>{if(s.round||s.teamBusy)return;if(selected){s.team=s.team.filter(id=>id!==player.id);delete s.training[player.id];}else if(s.team.length<2)s.team.push(player.id);s.helper='';s.teamError='';repaintCabin();if(s.team.length)void refreshCabinTraining(key);},s.round>0||s.teamBusy||(!selected&&s.team.length>=2),'cabin-team-card');
+        const card=cabinButton('',()=>{if(s.round||s.teamBusy)return;if(selected){s.team=s.team.filter(id=>id!==player.id);delete s.training[player.id];}else if(s.team.length<2)s.team.push(player.id);if(s.team.length===2)cabinTeamExpanded.set(key,false);s.helper='';s.teamError='';repaintCabin();if(s.team.length)void refreshCabinTraining(key);},s.round>0||s.teamBusy||(!selected&&s.team.length>=2),'cabin-team-card');
         card.setAttribute('aria-pressed',String(selected));
         const avatar=element('span','','cabin-team-avatar');
         if(player.photo){const img=element('img');img.src=player.photo;img.alt='';avatar.append(img);}else avatar.textContent=player.name.charAt(0).toUpperCase();
         const label=element('span','','cabin-team-name');label.append(element('strong',player.name),element('small',player.online?'Online':'Offline'));
         card.append(avatar,label,element('span',selected?'✓':'+','cabin-team-mark'));cards.append(card);
     }
-    section.append(cards);
-    if(s.round)section.append(element('p','Equipe fixa durante a tentativa. Reinicie para trocar os personagens.','cabin-note'));
+    if(expanded){section.append(cards,cabinButton('Atualizar lista',refreshCabinRoster,cabinRosterBusy||s.teamBusy,'secondary'));}
     if(s.teamBusy)section.append(element('p','Consultando perícias nas fichas…','cabin-note'));
     if(s.teamError)section.append(element('p',s.teamError,'cabin-note'));
     return section;
@@ -269,7 +271,7 @@ function renderCabinGame(){
     function paint(){
         root.replaceChildren();
         const overview=element('div','','cabin-overview');
-        overview.append(element('div','OPERAÇÃO · RESTAURAR A CABANA','cabin-kicker'),element('h4','Faça a cabana voltar à vida'));
+        overview.append(element('h4','Restaurar a cabana'));
         const repaired=Object.values(cabin).filter(s=>s.status==='success').length;
         overview.append(cabinMeter('Sistemas restaurados',repaired,3,'complete'));
         const tabs=element('div','','cabin-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Sistemas da cabana');
@@ -284,9 +286,10 @@ function renderCabinGame(){
         const key=activeCabin,s=cabin[key],spec=cabinSpecs[key],finished=s.status!=='ready';
         const board=element('div','','cabin-board');board.dataset.system=key;
         const heading=element('div','','cabin-board-head');
-        const name=element('div');name.append(element('div',spec.subtitle,'cabin-kicker'),element('h4',spec.title+' · '+spec.goal));
+        const name=element('div');name.append(element('h4',spec.title),element('p',spec.goal,'cabin-note'));
         heading.append(name,cabinButton('Reiniciar',()=>{if(s.round&&!confirm('Reiniciar apenas este desafio?'))return;cabin[key]={...freshCabin(),team:[...s.team],training:{...s.training}};repaintCabin();},s.teamBusy,'secondary'));
-        board.append(heading,renderCabinTeam(key),cabinMeter(key==='light'?'Tentativas utilizadas':'Rodadas',s.round,spec.limit,'round'));
+        board.append(heading,renderCabinTeam(key));
+        const attempts=element('div','','cabin-attempts');attempts.append(element('span',key==='light'?'Tentativas':'Rodada'),element('strong',s.round+' / '+spec.limit));board.append(attempts);
         const tray=element('div','','cabin-dice');
         function tile(label,value,kind,click,pressed){
             const t=click?cabinButton('',click,false,'cabin-die'):element('div','','cabin-die');
@@ -297,7 +300,7 @@ function renderCabinGame(){
         }
         if(key==='light'){
             for(let i=0;i<4;i++)tile('D6'+(s.locked[i]?' · Mantido':''),s.dice[i],'light',null,s.locked[i]);
-            if(s.dice.length)board.append(element('p',s.status==='success'?'Sequência válida confirmada.':sequence(s.dice)&&s.pending?'Sequência formada! Aguarde a confirmação do jogador.':'Busque três números consecutivos em qualquer ordem.','cabin-note'));
+            if(s.pending&&sequence(s.dice))board.append(element('p','Sequência pronta para confirmar.','cabin-note'));
         }else if(key==='fire'){
             const p=s.pending;
             board.append(cabinMeter('Calor',s.heat+(p?.heat||0),12,'heat'),cabinMeter('Fumaça',Math.max(0,s.smoke+(p?.smoke||0)-(p?.vent||0)),8,'smoke'));
@@ -317,11 +320,8 @@ function renderCabinGame(){
         }
         board.append(tray);
         window.MechanicDice?.cabin(board,tray,key,s);
-        const spectator=element('div','','cabin-help');
-        spectator.append(element('strong','Acompanhamento ao vivo'),element('p',s.team.length?'Os jogadores vinculados controlam as rolagens e os auxílios na própria ficha.':'Vincule personagens para abrir o minigame nas fichas.','cabin-note'));
-        spectator.append(element('p','Auxílios utilizados: '+s.helpers.length+'/2'+(s.helpers.length?' · '+s.helpers.map(x=>x.name).join(', '):''),'cabin-note'));
-        board.append(spectator);
-        const status=element('div',s.message||'Pronto para iniciar o desafio.','cabin-status');status.dataset.status=s.status;status.setAttribute('role','status');board.append(status);
+        const spectator=element('div','','cabin-attempts');spectator.append(element('span',s.team.length?'Jogadores no controle':'Vincule uma equipe'),element('small','Auxílios '+s.helpers.length+'/2'));board.append(spectator);
+        const status=element('div',s.teamError|| (s.teamBusy?'Sincronizando…':s.status==='success'?'✓ Sistema restabelecido':s.status==='failure'?'Tentativa encerrada':s.pending?'Aguardando confirmação':s.team.length?'Pronto para rolar':'Aguardando equipe'),'cabin-status');status.dataset.status=s.status;status.setAttribute('role','status');board.append(status);
         if(s.history.length){const history=element('details','','cabin-history');history.append(element('summary','Histórico de resultados'));for(const line of s.history)history.append(element('p',line));board.append(history);}
         root.append(board);
     }
@@ -333,7 +333,7 @@ function renderMinigames(){
     if(!host)return;
     if(host.querySelector('.cabin-workbench')){cabinRepaint();return;}
     const section=element('section','','master-rules-section master-cabin-rules');
-    section.append(element('h3',cabinTitle),renderCabinGame());
+    section.append(renderCabinGame());
     const details=element('details','','cabin-reference');
     details.append(element('summary','Consultar regras da cabana'));
     const cards=element('div','','master-rules-entries');

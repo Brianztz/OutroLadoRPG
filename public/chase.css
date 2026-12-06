@@ -5,3 +5,23 @@
 .chase-native-stage{display:grid;grid-template-areas:"roll";place-items:center;background:#110b08;border:1px solid #77513a;border-radius:6px;min-width:0}.chase-native-stage canvas{grid-area:roll;width:min(100%,380px);height:auto}.chase-native-stage.revealed canvas{filter:brightness(.68)}.chase-native-total{grid-area:roll;display:grid;justify-items:center;z-index:1;padding:12px 20px;background:radial-gradient(ellipse,#0a0807c2,transparent 74%);text-shadow:0 3px 9px #000,0 0 18px #b17b50;color:#fff1d8}.chase-native-total[hidden]{display:none!important}.chase-native-total strong{font:900 52px Georgia}.chase-native-total small{font:700 10px Arial;letter-spacing:.1em}.chase-native-fallback{font:700 32px Georgia;color:#ffcf9d;padding:8px}
 
 #chase-dialog .mechanic-minimize{flex-shrink:0;font:700 12px Arial;padding:8px 12px;min-height:38px;background:#302018;border-color:#926347}body .chase-reopen{position:fixed;right:18px;bottom:72px;z-index:9998;width:auto;max-width:calc(100vw - 36px);padding:10px 15px;border:1px solid #c58e68;background:linear-gradient(145deg,#583023,#241611);color:#ffe6cf;box-shadow:0 4px 18px #0009;border-radius:6px;font:700 12px Arial;cursor:pointer}body .chase-reopen[hidden]{display:none!important}
+
+.chase-panel{gap:10px;padding:16px;background:linear-gradient(145deg,#221711,#15100d);border-color:#573a2c}
+.chase-panel h2,.chase-dialog h2{font-size:25px}
+.chase-rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:10px;align-items:start}
+.chase-row{padding:10px;gap:8px;background:#1c1510;border-color:#523a2c}
+.chase-track{gap:3px}.chase-track span{padding:6px 0;font-size:11px}
+.chase-track .current{outline:1px solid #ffebcf;box-shadow:0 0 8px #e7b17a55}
+.chase-panel .chase-event{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 12px;border-radius:4px}
+.chase-panel .chase-event small{font-size:11px}
+#chase-dialog{width:min(570px,94vw);padding:16px;background:#18120e}
+#chase-dialog[open]{gap:11px}
+#chase-dialog .chase-other-team{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#chase-dialog .chase-other-chip{display:flex;align-items:center;justify-content:space-between;gap:7px;min-width:0;padding:6px 8px;border:1px solid #50372a;border-radius:4px;color:#d7baa2;font:11px Arial}
+#chase-dialog .chase-other-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#chase-dialog .chase-other-chip strong{flex-shrink:0;color:#f1d7be}
+.chase-action-fields{display:flex;align-items:end;gap:9px}.chase-action-fields .chase-field{flex:1;min-width:0}
+.chase-skill-caption{padding:12px 8px;color:#c6a48b;font:600 12px Arial}
+#chase-overlay{width:min(350px,calc(100vw - 32px));right:20px;top:70px;padding:12px;gap:7px}
+#chase-overlay h2{font-size:25px}#chase-overlay .chase-event{padding:6px 8px;font-size:11px}
+#chase-overlay .chase-row{padding:7px;gap:5px}#chase-overlay .chase-row-head{font-size:11px}
+#chase-overlay .chase-track span{padding:4px 0;font-size:10px}
