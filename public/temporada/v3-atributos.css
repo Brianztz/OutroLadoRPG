@@ -1,6 +1,6 @@
 /* NOVO LIVRO DE REGRAS — Ficha da 2ª temporada, etapa 1.
    Fundo = nova arte enviada pelo Mestre (proporção 1920×909).
-   Usa como fundo a arte enviada pelo Mestre. Apenas os seis atributos
+   Usa como fundo a arte enviada pelo Mestre. Apenas os cinco atributos
    permanecem na tela: dados/controles antigos não são apagados. */
 body.season-rulebook-v3{background:#030303;min-height:100dvh}
 body.season-rulebook-v3 .sheet{
@@ -127,7 +127,7 @@ body.season-rulebook-v3 .head .actions button{
 }
 
 
-/* Controles restaurados dos seis atributos. A arte permanece limpa:
+/* Controles restaurados dos cinco atributos. A arte permanece limpa:
    os botões de diminuir e rolar aparecem ao passar/focar e no toque. */
 body.season-rulebook-v3 #sheet > .v3-attribute-tools{
   position:absolute!important;
@@ -860,7 +860,7 @@ body.season-rulebook-v3 #origin-dialog .exilio-origin-actions button:focus-visib
   outline:2px solid #ffddb2;outline-offset:2px;
 }
 
-/* Exílio 3.0 — Posturas e mobile com seis atributos e habilidades. */
+/* Exílio 3.0 — Posturas e mobile com cinco atributos e habilidades. */
 body.season-rulebook-v3 #origin-dialog #exilio-posture-picker:not([hidden]){
   display:block;padding:12px;margin:10px 0;border:1px solid #a74e35;
   background:#24140f;color:#f8ddce

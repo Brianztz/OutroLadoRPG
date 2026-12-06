@@ -4,15 +4,15 @@
 
 const groups = [
     ["Combate", [
-        ["Iniciativa","2d10 + DES + Mobilidade. Uma rodada: ação principal, 6m, interação livre e reação."],
-        ["Ataques","Corpo a corpo: POT ou DES + Confronto. Distância: DES + Pontaria. Empates favorecem o defensor."]
+        ["Iniciativa","2d10 + AGI + Mobilidade. Uma rodada: ação principal, 6m, interação livre e reação."],
+        ["Ataques","Corpo a corpo: FOR ou AGI + Confronto. Distância: AGI + Pontaria. Empates favorecem o defensor."]
     ]],
     ["Recuperação", [
-        ["Curta","1h segura; 1d6 + CON PV e 1d6 + CNS PM (mínimo 1). Até duas entre longas."],
-        ["Longa","8h segura; 2d6 + CON PV e 2d6 + CNS PM, limitados aos máximos."]
+        ["Curta","1h segura; 1d6 + VIG PV e 1d6 + PRE PM (mínimo 1). Até duas entre longas."],
+        ["Longa","8h segura; 2d6 + VIG PV e 2d6 + PRE PM, limitados aos máximos."]
     ]],
     ["Paranormal", [
-        ["Exposição","DT 11, 16 ou 21; perda de 1d4, 1d6 ou 2d6 PM na falha. CNS + Resistência."]
+        ["Exposição","DT 11, 16 ou 21; perda de 1d4, 1d6 ou 2d6 PM na falha. PRE + Resistência."]
     ]],
     ["Condições", [
         ["Acúmulo","Condições idênticas não acumulam. Na mesma natureza, aplica-se a maior penalidade. Sangramento e Queimando podem causar dano simultâneo."]
@@ -25,21 +25,21 @@ const groups = [
         ["Caído","Levantar custa 3m; ataques próprios −2; ataques corpo a corpo recebidos +2; rastejar custa 2m por metro."],
         ["Lento","Movimento 3m; correr concede mais 3m. Até o fim do próximo turno, salvo efeito específico."],
         ["Exausto","−2 em testes físicos; não pode correr. Recuperação Longa encerra."],
-        ["Envenenado","−2 em testes de POT, DES e CON e perícias associadas. No início do turno, CON + Resistência DT 11 pode encerrar; antídoto adequado também."],
+        ["Envenenado","−2 em testes de FOR, AGI e VIG e perícias associadas. No início do turno, VIG + Resistência DT 11 pode encerrar; antídoto adequado também."],
         ["Cego","−4 em ataques dependentes de visão; testes exclusivamente visuais de Observação falham; movimento 3m. Defesas exigem perceber o ataque."],
         ["Surdo","Falha em testes exclusivamente auditivos. Demais ações permanecem possíveis."]
     ]],
     ["Condições mentais", [
-        ["Amedrontado","−2 contra a fonte do medo; não se aproxima voluntariamente sem resistir. CNS + Discernimento DT 11; por padrão, até o fim do próximo turno."],
-        ["Apavorado","−4 contra a fonte do medo; deve afastar-se por rota segura e não se aproximar. CNS + Discernimento DT 16; por padrão, até o fim do próximo turno."],
+        ["Amedrontado","−2 contra a fonte do medo; não se aproxima voluntariamente sem resistir. PRE + Discernimento DT 11; por padrão, até o fim do próximo turno."],
+        ["Apavorado","−4 contra a fonte do medo; deve afastar-se por rota segura e não se aproximar. PRE + Discernimento DT 16; por padrão, até o fim do próximo turno."],
         ["Confuso","−2 em todos os testes; sem reações que exijam decisões complexas. Mantém defesas comuns contra ataques percebidos."],
         ["Desorientado","−2 em Observação, Investigação e Mobilidade. Não identifica automaticamente a origem de sons ou ataques."],
-        ["Dominado","Controlador determina ações válidas, respeitando a economia do turno. CNS + Discernimento resiste conforme DT e duração do efeito."],
-        ["Perturbado","−2 em testes de RAC e CNS e perícias associadas. Sem perda automática de PM; termina conforme o efeito ou Recuperação Curta. Enquanto PM ≤ 25%, permanece ativo."]
+        ["Dominado","Controlador determina ações válidas, respeitando a economia do turno. PRE + Discernimento resiste conforme DT e duração do efeito."],
+        ["Perturbado","−2 em testes de INT e PRE e perícias associadas. Sem perda automática de PM; termina conforme o efeito ou Recuperação Curta. Enquanto PM ≤ 25%, permanece ativo."]
     ]],
     ["Estados críticos", [
         ["Incapacitado","Sem ação principal, movimento, interação livre ou reação. RD continua aplicável."],
-        ["Morrendo","0 PV; a cada turno próprio, 2d10 + CON + Resistência. Três falhas acumuladas causam morte. Medicina DT 11 ou DT 16 para estabilizar."],
+        ["Morrendo","0 PV; a cada turno próprio, 2d10 + VIG + Resistência. Três falhas acumuladas causam morte. Medicina DT 11 ou DT 16 para estabilizar."],
         ["Estabilizado","Inconsciente com 1 PV. Desperta após Recuperação Longa e recuperação especial de +5 PV; outras regras de lesão continuam aplicáveis."],
         ["Inconsciente","Sem ações ou defesas ativas. Ataques recebidos usam DT fixa 11; RD da proteção funciona."],
         ["Lesão Grave","Golpe após RD causa pelo menos metade dos PV máximos e reduz a 0 PV. Estabilizar: DT 16. −2 físicos até outra Recuperação Longa posterior à do despertar."],

@@ -31,10 +31,7 @@
     matrixSelect.append(option(matrix,matrix));
   for(let na=1;na<=5;na++)
     naSelect.append(option(String(na),api.tierName(na)));
-  const attrLabels={
-    potencia:'POT',destreza:'DES',constituicao:'CON',
-    raciocinio:'RAC',consciencia:'CNS',expressao:'EXP'
-  };
+  const attrLabels={"forca":"FOR","agilidade":"AGI","vigor":"VIG","intelecto":"INT","presenca":"PRE"};
   const title=(label,body)=>{
     const line=element('p','bestiary-book-field');
     line.append(element('strong','',label),document.createTextNode(' '+body));

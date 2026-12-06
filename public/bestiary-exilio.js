@@ -52,9 +52,9 @@
   function attributes(name,na){
     const raw=[...baseAttrs[na]];
     if(name==='O Esfolado')raw[4]=1;
-    if(name==='O Observador Vazio')return {potencia:2,destreza:2,constituicao:3,raciocinio:1,consciencia:4,expressao:0};
-    const [potencia,destreza,constituicao,raciocinio,consciencia,expressao]=raw;
-    return {potencia,destreza,constituicao,raciocinio,consciencia,expressao};
+    if(name==='O Observador Vazio')return {forca:2,agilidade:2,vigor:3,intelecto:1,presenca:4};
+    const [forca,agilidade,vigor,intelecto,consciencia,expressao]=raw;
+    return {forca,agilidade,vigor,intelecto,presenca:Math.max(consciencia,expressao)};
   }
   function domains(name,na){
     const raw=[...baseDomains[na]];
