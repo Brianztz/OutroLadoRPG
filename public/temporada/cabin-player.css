@@ -47,3 +47,5 @@
 body .cabin-p-reopen{position:fixed;bottom:18px;right:18px;z-index:9998;box-shadow:0 4px 18px #0009}
 body .cabin-p-reopen[hidden]{display:none!important}
 @media(max-width:480px){#cabin-player-dialog .cabin-p-body{padding:10px}#cabin-player-dialog .cabin-p-die strong{font-size:27px}}
+
+#cabin-player-dialog .mechanic-minimize{flex-shrink:0;font:700 12px Arial;padding:8px 12px;min-height:38px;background:#302018;border-color:#926347}body .cabin-p-reopen{max-width:calc(100vw - 36px);padding:10px 15px;border:1px solid #c58e68;background:linear-gradient(145deg,#583023,#241611);color:#ffe6cf;font:700 12px Arial}

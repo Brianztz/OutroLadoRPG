@@ -8,9 +8,15 @@ function field(label,input){const el=node('label',label,'cabin-p-field');el.appe
 window.CabinPlayer={attach(socket,table){
     if(document.getElementById('cabin-player-dialog'))return;
     const dialog=node('dialog','','cabin-p-dialog');dialog.id='cabin-player-dialog';dialog.setAttribute('aria-label','Minigame da Cabana');
-    const reopen=button('CABANA · ABRIR MINIGAME',()=>{if(systems.length&&!dialog.open)dialog.showModal();},false,'cabin-p-reopen');reopen.hidden=true;
+    const reopen=button('↗ CABANA',restore,false,'cabin-p-reopen');reopen.setAttribute('aria-label','Restaurar janela da cabana');reopen.hidden=true;
     document.body.append(dialog,reopen);
     let systems=[],revision='',active='',connected=Boolean(socket.connected),waiting=false,waitTimer=null,previous=new Set(),selectedTarget=0,selectedAmount=1;
+    let minimized=false;
+    function syncDock(){reopen.hidden=!systems.length||dialog.open;const game=systems.find(x=>x.key===active);reopen.textContent='↗ CABANA'+(game?' · '+game.title:'');}
+    function restore(){if(!systems.length)return;minimized=false;paint();if(!dialog.open)dialog.showModal();syncDock();}
+    function minimize(){minimized=true;if(dialog.open)dialog.close();syncDock();}
+    dialog.addEventListener('cancel',event=>{event.preventDefault();minimize();});
+    dialog.addEventListener('close',syncDock);
     function requestState(){if(socket.connected)socket.emit('cabin_player_ready',{mesa:table});}
     function send(action,extra={}){
         if(!connected||waiting||!active||!revision)return;
@@ -21,11 +27,11 @@ window.CabinPlayer={attach(socket,table){
         dialog.replaceChildren();
         const head=node('header','','cabin-p-header'),titles=node('div');
         titles.append(node('small','OUTRO LADO · VESTÍGIOS','cabin-p-kicker'),node('h2','Conserto da cabana'));
-        const close=button('×',()=>dialog.close(),false,'cabin-p-close');close.setAttribute('aria-label','Fechar minigame');
+        const close=button('− Minimizar',minimize,false,'cabin-p-close mechanic-minimize');close.setAttribute('aria-label','Minimizar minigame');
         head.append(titles,close);dialog.append(head);
         const body=node('div','','cabin-p-body');dialog.append(body);
         const game=systems.find(x=>x.key===active);if(!game){body.append(node('p','Aguardando vínculo com o mestre.'));return;}
-        if(systems.length>1){const tabs=node('div','','cabin-p-actions');for(const item of systems){const b=button(item.title,()=>{active=item.key;selectedTarget=0;selectedAmount=1;paint();});b.setAttribute('aria-pressed',String(item.key===active));tabs.append(b);}body.append(tabs);}
+        if(systems.length>1){const tabs=node('div','','cabin-p-actions');for(const item of systems){const b=button(item.title,()=>{active=item.key;selectedTarget=0;selectedAmount=1;paint();syncDock();});b.setAttribute('aria-pressed',String(item.key===active));tabs.append(b);}body.append(tabs);}
         const theme=node('section','','cabin-p-game');theme.dataset.system=game.key;
         theme.append(node('small','SUA FUNÇÃO','cabin-p-kicker'),node('h3',game.title),node('p',game.goal,'cabin-p-note'));
         const team=node('div','','cabin-p-team');
@@ -78,9 +84,10 @@ window.CabinPlayer={attach(socket,table){
         const incoming=Array.isArray(data?.systems)?data.systems.filter(x=>['light','fire','water'].includes(x.key)):[],added=incoming.find(x=>!previous.has(x.key));
         systems=incoming;revision=String(data?.revision||'');previous=new Set(systems.map(x=>x.key));waiting=false;clearTimeout(waitTimer);
         if(added){active=added.key;selectedTarget=0;selectedAmount=1;}else if(!systems.some(x=>x.key===active)){active=systems[0]?.key||'';selectedTarget=0;selectedAmount=1;}
-        reopen.hidden=!systems.length;paint();
-        if(!systems.length){if(dialog.open)dialog.close();return;}
-        if(added&&!dialog.open)dialog.showModal();
+        paint();
+        if(!systems.length){minimized=false;if(dialog.open)dialog.close();syncDock();return;}
+        if(added&&!minimized&&!dialog.open)dialog.showModal();
+        syncDock();
         // Snapshot fallback: only a genuinely new roll in an already linked system.
         for(const game of systems)if(game.pending&&game.lastRoll?.id&&priorRolls.has(game.key)&&priorRolls.get(game.key)!==game.lastRoll.id)window.MechanicDice?.cabinPopup(game.key,game);
     });
