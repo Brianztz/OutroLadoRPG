@@ -296,7 +296,7 @@ test('gerenciamento registra habilidade adquirida, custo e limite e conserva reg
   el('exilio-use-cost').value='999';el('exilio-use-cost').dispatchEvent(new w.Event('input'));
   assert(el('exilio-use-ability').disabled);
   el('exilio-detail-dialog').close();
-  card('Pesquisa Metódica').click();el('exilio-use-ability').click();assert(el('exilio-use-ability').disabled);
+  card('Pesquisa Metódica').click();const beforeOccupation=api.getState().resources.sanity.current;assert.equal(el('exilio-use-cost').value,'2');el('exilio-use-ability').click();assert.equal(api.getState().resources.sanity.current,beforeOccupation-2);assert(!el('exilio-use-ability').disabled);assert(el('exilio-use-reset').hidden);
   el('exilio-detail-dialog').close();
   el('exilio-management-open').click();
   assert(el('exilio-recovery-section').hidden);
@@ -861,5 +861,27 @@ test('action doubles use distinct outlines without affecting damage doubles or v
   w.OLDice.playDamage(canvas,[{sides:10,value:1},{sides:10,value:1}],()=>{});
   assert(edges.every(x=>x==='#f5bc86'));assert.deepEqual(main,['1','1']);assert.deepEqual(halos,[]);assert(fills.every(x=>/^hsl\((12|27) /.test(x)));
   assert.equal(w.OLDice.actionStyle([1]),'normal');
+ }finally{app.dom.window.close();}
+});
+
+test('habilidades pagas não exigem nova cena e Analista usa PM e Insight',async()=>{
+ const app=await setup({solo:true});try{
+  const {w}=app,d=w.document,api=w.SeasonSheet,el=id=>d.getElementById(id);
+  const card=name=>[...el('exilio-abilities-cards').querySelectorAll('button')].find(b=>b.querySelector('strong')?.textContent===name);
+  api.applyState({...api.getState(),origin:'Vanguarda',paranormalInfluence:7,resources:{life:{current:30,max:70},sanity:{current:20,max:70}},exilioResourceLedger:{life:35,sanity:21,ip:7,klass:'Vanguarda'},exilioManagement:{uses:{'Vanguarda:Determinação Inabalável':{scope:'cena',count:1}},conditions:[],history:[],notes:''}});
+  card('Determinação Inabalável').click();assert.equal(el('exilio-use-cost').value,'3');
+  assert(!el('exilio-use-ability').disabled);
+  const before=api.getState().resources.sanity.current;
+  el('exilio-use-ability').click();el('exilio-use-ability').click();
+  assert.equal(api.getState().resources.sanity.current,before-6);assert(el('exilio-use-reset').hidden);
+  el('exilio-use-cost').value='0';el('exilio-use-cost').dispatchEvent(new w.Event('input'));assert(el('exilio-use-ability').disabled);
+  el('exilio-detail-dialog').close();
+  api.applyState({...api.getState(),origin:'Analista',paranormalInfluence:1,exilioInsights:0,exilioPD:{current:3},resources:{life:{current:20,max:40},sanity:{current:10,max:40}},exilioResourceLedger:{life:3,sanity:5,ip:1,klass:'Analista'}});
+  card('Leitura de Cena').click();assert.equal(el('exilio-use-cost').value,'2');const pm=api.getState().resources.sanity.current;
+  el('exilio-use-ability').click();assert.equal(api.getState().resources.sanity.current,pm-2);assert.equal(api.getState().exilioPD.current,3);
+  el('exilio-detail-dialog').close();el('exilio-pd-sheet-plus').click();assert.equal(api.getState().exilioInsights,1);
+  card('Leitura de Cena').click();assert.equal(el('exilio-use-cost').value,'0');el('exilio-use-ability').click();
+  assert.equal(api.getState().resources.sanity.current,pm-2);assert.equal(api.getState().exilioInsights,0);assert.equal(el('exilio-use-cost').value,'2');
+  assert.equal(app.errors.length,0);
  }finally{app.dom.window.close();}
 });
