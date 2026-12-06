@@ -1,0 +1,49 @@
+
+#cabin-player-dialog{box-sizing:border-box;width:min(720px,94vw);max-height:90dvh;padding:0;border:1px solid #a66348;border-radius:9px;background:#170e0b;color:#f7e3d4;box-shadow:0 20px 90px #000c;font:14px/1.45 Arial,sans-serif;overflow:auto;z-index:99999}
+#cabin-player-dialog::backdrop{background:#000b}
+#cabin-player-dialog .cabin-p-header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 20px;background:#2d1a14;border-bottom:1px solid #81513d}
+#cabin-player-dialog h2,#cabin-player-dialog h3{margin:0;color:#ffe1cc;font:700 24px/1.2 Georgia,serif}
+#cabin-player-dialog h3{font-size:32px}
+#cabin-player-dialog .cabin-p-kicker{color:#e0a484;font:700 10px/1.3 Arial,sans-serif;letter-spacing:1.4px}
+#cabin-player-dialog .cabin-p-body{padding:16px;display:grid;gap:12px}
+#cabin-player-dialog .cabin-p-game{display:grid;gap:12px}
+#cabin-player-dialog .cabin-p-note{margin:0;color:#d8b7a4;font:13px/1.5 Arial,sans-serif}
+#cabin-player-dialog .cabin-p-team{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:8px}
+#cabin-player-dialog .cabin-p-member{display:grid;gap:4px;padding:10px;border:1px solid #76513e;background:#261911;border-radius:5px;overflow-wrap:anywhere}
+#cabin-player-dialog .cabin-p-member small{color:#e2bfa7}
+#cabin-player-dialog .cabin-p-button,body .cabin-p-reopen{position:static;display:block;min-height:42px;width:auto;padding:10px 13px;border:1px solid #b67552;border-radius:5px;color:#fff1df;background:#7e3824;font:700 13px/1.3 Arial,sans-serif;cursor:pointer;transform:none}
+#cabin-player-dialog .cabin-p-button:disabled{opacity:.5;cursor:default}
+#cabin-player-dialog .cabin-p-button:hover:not(:disabled){background:#9b4a30}
+#cabin-player-dialog .secondary{background:#2b1b12}
+#cabin-player-dialog .confirm{background:#385642;border-color:#84b492}
+#cabin-player-dialog .cabin-p-close{font-size:22px;min-width:44px}
+#cabin-player-dialog .cabin-p-actions{display:flex;flex-wrap:wrap;gap:8px}
+#cabin-player-dialog .cabin-p-actions button{flex:1 1 120px}
+#cabin-player-dialog button[aria-pressed=true]{border-color:#ffd09b;background:#57321e;box-shadow:inset 0 0 0 1px #eab579}
+#cabin-player-dialog .cabin-p-dice{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(65px,100%),1fr));gap:9px}
+#cabin-player-dialog .cabin-p-die{display:grid;justify-items:center;align-content:center;gap:5px;min-height:90px;background:linear-gradient(145deg,#3a271b,#120b08);border:1px solid #976340;border-radius:7px;padding:8px 3px;text-align:center;color:#ffe2bb}
+#cabin-player-dialog .cabin-p-die strong{font:900 34px/1 Georgia,serif}
+#cabin-player-dialog .cabin-p-die small{font:11px Arial,sans-serif;color:#e4bf9c}
+#cabin-player-dialog .cabin-p-meter{display:grid;gap:5px}
+#cabin-player-dialog .cabin-p-meter-label{display:flex;justify-content:space-between;font:700 12px Arial,sans-serif}
+#cabin-player-dialog progress{width:100%;height:10px;accent-color:#d59a65}
+#cabin-player-dialog .heat progress{accent-color:#e37b49}
+#cabin-player-dialog .smoke progress{accent-color:#a99a91}
+#cabin-player-dialog .water progress{accent-color:#87bdc9}
+#cabin-player-dialog .cabin-p-help{display:grid;gap:8px;background:#21150e;border:1px solid #604333;border-radius:6px;padding:12px}
+#cabin-player-dialog .cabin-p-help summary{cursor:pointer}
+#cabin-player-dialog .cabin-p-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+#cabin-player-dialog .cabin-p-field{display:grid;gap:5px;font:12px Arial,sans-serif}
+#cabin-player-dialog select{width:100%;min-height:38px;border:1px solid #956043;border-radius:4px;color:#ffe2cb;background:#2b1c12;padding:7px}
+#cabin-player-dialog .cabin-p-pressure{text-align:center;background:#110e0b;border:1px solid #52605b;border-radius:6px;padding:10px;display:grid;gap:6px}
+#cabin-player-dialog .cabin-p-pressure strong{font:900 34px Georgia;color:#a8dce0}
+#cabin-player-dialog .cabin-p-scale{display:flex;gap:2px;overflow:auto}
+#cabin-player-dialog .cabin-p-scale span{flex:1 0 15px;background:#33241b;font:10px Arial;padding:4px 0}
+#cabin-player-dialog .cabin-p-scale .ideal{background:#365344;color:#d6f2d6}
+#cabin-player-dialog .cabin-p-scale .current{outline:2px solid #a8dce0}
+#cabin-player-dialog .cabin-p-status{margin:0;padding:10px;border-left:3px solid #d09b68;background:#2e1f16}
+#cabin-player-dialog .cabin-p-status[data-status=success]{background:#203b29;border-color:#96c599;color:#d6f0d5}
+#cabin-player-dialog .cabin-p-status[data-status=failure]{background:#3d1e18;border-color:#e18b6a;color:#ffd4c0}
+body .cabin-p-reopen{position:fixed;bottom:18px;right:18px;z-index:9998;box-shadow:0 4px 18px #0009}
+body .cabin-p-reopen[hidden]{display:none!important}
+@media(max-width:480px){#cabin-player-dialog .cabin-p-body{padding:10px}#cabin-player-dialog .cabin-p-die strong{font-size:27px}}

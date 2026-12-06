@@ -1634,6 +1634,7 @@
 
         // A cabana consulta apenas personagens da mesa atual, sem editar fichas.
         window.CabinCharacters = {
+            publish(state){if(socket.connected)socket.emit('cabin_master_state',{mesa:masterTableCode,...state});},
             async list(){
                 const table=masterTableCode;
                 const result=await OLNative.listPlayers(OLFirebase.seasonScopedTable(table),'temporada');
@@ -4221,9 +4222,11 @@
         localStorage.setItem(masterStorageKey('master_table_code'), masterTableCode);
         updateMasterTableUI();
 
+        socket.on('cabin_player_action',data=>window.MasterRules?.receiveCabinAction(data));
         socket.on('connect', () => {
             updateConnection(true);
             socket.emit('master_ready', { mesa: masterTableCode });
+            window.MasterRules?.publishCabin();
             publishInitiativeState();
             socket.emit('lumina_master_set',{ mesa: masterTableCode,enabled: luminaEnabled });
         });
@@ -4274,6 +4277,6 @@
         switchMasterTab(localStorage.getItem(masterStorageKey('mestre_active_tab')));
     </script>
     <script src="/bestiary-exilio-master.js?v=cinco-atributos-1"></script>
-    <script src="/master-rules.js?v=cabana-equipes-20261206"></script>
+    <script src="/master-rules.js?v=cabana-jogadores-20261206"></script>
 </body>
 </html>

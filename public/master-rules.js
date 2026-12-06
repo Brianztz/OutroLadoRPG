@@ -100,7 +100,34 @@ const cabinSpecs = {
 let activeCabin='light';
 let cabinRoster=[],cabinRosterBusy=false,cabinRosterLoaded=false,cabinRosterError='';
 let cabinRepaint=()=>{};
-function repaintCabin(){cabinRepaint();}
+let cabinRevision='';
+function publishCabin(){
+    cabinRevision=crypto.randomUUID();
+    const systems=Object.entries(cabin).map(([key,s])=>({
+        key,title:cabinSpecs[key].title,goal:cabinSpecs[key].goal,limit:cabinSpecs[key].limit,
+        team:s.team.map(id=>({id,name:cabinMemberName(s,id),training:s.training[id]||null,used:s.helpers.some(x=>x.id===id)})),
+        round:s.round,dice:s.dice.slice(),locked:s.locked.slice(),heat:s.heat,smoke:s.smoke,hits:s.hits,
+        pending:s.pending?{...s.pending}:null,status:s.status,busy:s.teamBusy,message:s.teamError||s.message,
+        history:s.history.slice(-12)
+    }));
+    window.CabinCharacters?.publish?.({revision:cabinRevision,systems});
+}
+function repaintCabin(){cabinRepaint();publishCabin();}
+function receiveCabinAction(data){
+    if(!data||data.revision!==cabinRevision||!Object.hasOwn(cabin,data.key))return;
+    const key=data.key,id=data.id,s=cabin[key];
+    if(!s.team.includes(id)||s.teamBusy||s.status!=='ready')return;
+    const action=data.action;
+    if(action==='roll'&&key==='light')void rollCabin(key,'roll',repaintCabin);
+    else if(key==='fire'&&['feed','vent'].includes(action))void rollCabin(key,action,repaintCabin);
+    else if(key==='water'&&['increase','decrease'].includes(action)&&!s.pending){s.sign=action==='increase'?1:-1;void rollCabin(key,'roll',repaintCabin);}
+    else if(action==='confirm'&&s.pending)resolveCabin(key,repaintCabin);
+    else if(action==='lock'&&key==='light'&&s.dice.length&&Number.isInteger(data.target)&&data.target>=0&&data.target<4){s.locked[data.target]=!s.locked[data.target];repaintCabin();}
+    else if(action==='help'&&s.pending&&cabinAvailableHelpers(s).includes(id)&&Number.isInteger(data.amount)&&data.amount!==0&&Math.abs(data.amount)<=s.training[id].rank&&(key!=='fire'||data.amount<0)){
+        s.helper=id;s.adjust=data.amount;s.target=Number.isInteger(data.target)?clamp(data.target,0,3):0;applyCabinHelp(key,repaintCabin);
+    }
+}
+
 async function refreshCabinRoster(){
     if(cabinRosterBusy)return;
     cabinRosterBusy=true;cabinRosterError='';repaintCabin();
@@ -254,7 +281,7 @@ function renderCabinGame(){
         const board=element('div','','cabin-board');board.dataset.system=key;
         const heading=element('div','','cabin-board-head');
         const name=element('div');name.append(element('div',spec.subtitle,'cabin-kicker'),element('h4',spec.title+' · '+spec.goal));
-        heading.append(name,cabinButton('Reiniciar',()=>{if(s.round&&!confirm('Reiniciar apenas este desafio?'))return;cabin[key]={...freshCabin(),team:[...s.team],training:{...s.training}};paint();},s.teamBusy,'secondary'));
+        heading.append(name,cabinButton('Reiniciar',()=>{if(s.round&&!confirm('Reiniciar apenas este desafio?'))return;cabin[key]={...freshCabin(),team:[...s.team],training:{...s.training}};repaintCabin();},s.teamBusy,'secondary'));
         board.append(heading,renderCabinTeam(key),cabinMeter(key==='light'?'Rolagens':'Rodadas',s.round,spec.limit,'round'));
         const tray=element('div','','cabin-dice');
         function tile(label,value,kind,click,pressed){
@@ -265,7 +292,7 @@ function renderCabinGame(){
             tray.append(t);
         }
         if(key==='light'){
-            for(let i=0;i<4;i++)tile('D6',s.dice[i],'light',s.dice.length&&!finished?()=>{s.locked[i]=!s.locked[i];paint();}:null,s.locked[i]);
+            for(let i=0;i<4;i++)tile('D6'+(s.locked[i]?' · Mantido':''),s.dice[i],'light',null,s.locked[i]);
             if(s.dice.length)board.append(element('p',sequence(s.dice)?'Sequência formada! Confirme a rolagem.':'Busque três números distintos e consecutivos. Clique nos dados para mantê-los.','cabin-note'));
         }else if(key==='fire'){
             const p=s.pending;
@@ -285,36 +312,10 @@ function renderCabinGame(){
             pressure.append(scale);board.append(pressure);
         }
         board.append(tray);
-        const actions=element('div','','cabin-actions');
-        const cannotRoll=finished||!!s.pending||s.teamBusy||!s.team.length;
-        if(key==='light')actions.append(cabinButton('Rolar 4d6',()=>rollCabin(key,'roll',paint),cannotRoll));
-        if(key==='fire')actions.append(cabinButton('Alimentar · d8 + d4',()=>rollCabin(key,'feed',paint),cannotRoll),cabinButton('Ventilar · d6',()=>rollCabin(key,'vent',paint),cannotRoll,'secondary'));
-        if(key==='water')actions.append(cabinButton('Aumentar · d12 + d4',()=>{s.sign=1;rollCabin(key,'roll',paint);},cannotRoll),cabinButton('Reduzir · d12 − d4',()=>{s.sign=-1;rollCabin(key,'roll',paint);},cannotRoll,'secondary'));
-        if(s.pending)actions.append(cabinButton('Confirmar '+(key==='light'?'rolagem':'rodada'),()=>resolveCabin(key,paint),false,'confirm'));
-        board.append(actions);
-        const help=element('details','','cabin-help');help.open=!!s.pending&&!finished;
-        help.append(element('summary','Auxílio de perícias · '+s.helpers.length+'/2 intervenções'),element('p',spec.skills+' · Praticante ±1, Experiente ±2, Referência ±3. Uma intervenção por personagem.','cabin-note'));
-        if(s.helpers.length)help.append(element('p','Já ajudaram: '+s.helpers.map(x=>x.name).join(', '),'cabin-note'));
-        const fields=element('div','','cabin-help-fields');
-        const available=cabinAvailableHelpers(s);
-        if(!available.includes(s.helper))s.helper=available[0]||'';
-        const member=element('select');
-        if(!available.length){const opt=element('option','Nenhum auxílio disponível');opt.value='';member.append(opt);}
-        for(const id of available){const t=s.training[id],opt=element('option',t.name+' · '+t.skill+' +'+t.degree);opt.value=id;member.append(opt);}
-        member.value=s.helper;member.disabled=!available.length;
-        member.onchange=()=>{s.helper=member.value;s.adjust=1;paint();};
-        const rank=s.training[s.helper]?.rank||0;
-        fields.append(cabinField('Personagem vinculado',member));
-        if(key==='light'){const select=element('select');for(let i=0;i<4;i++){const opt=element('option','Dado '+(i+1));opt.value=String(i);select.append(opt);}select.value=String(s.target);select.onchange=()=>{s.target=Number(select.value);};fields.append(cabinField('Dado',select));}
-        const adjust=element('select');
-        for(let n=-rank;n<=rank;n++){if(!n||key==='fire'&&n>0)continue;const opt=element('option',(n>0?'+':'')+n);opt.value=String(n);adjust.append(opt);}
-        if(key==='fire'&&s.adjust>0)s.adjust=-1;
-        if(Math.abs(s.adjust)>rank)s.adjust=key==='fire'?-rank:rank;
-        if(!rank){const opt=element('option','Sem ajuste');opt.value='0';adjust.append(opt);adjust.disabled=true;}
-        adjust.value=String(s.adjust);adjust.onchange=()=>{s.adjust=Number(adjust.value);};
-        fields.append(cabinField(key==='fire'?'Reduzir fumaça':'Ajuste',adjust));
-        help.append(fields,cabinButton('Aplicar auxílio',()=>applyCabinHelp(key,paint),!s.pending||s.helpers.length>=2||finished||!available.length,'secondary'));
-        board.append(help);
+        const spectator=element('div','','cabin-help');
+        spectator.append(element('strong','Acompanhamento ao vivo'),element('p',s.team.length?'Os jogadores vinculados controlam as rolagens e os auxílios na própria ficha.':'Vincule personagens para abrir o minigame nas fichas.','cabin-note'));
+        spectator.append(element('p','Auxílios utilizados: '+s.helpers.length+'/2'+(s.helpers.length?' · '+s.helpers.map(x=>x.name).join(', '):''),'cabin-note'));
+        board.append(spectator);
         const status=element('div',s.message||'Pronto para iniciar o desafio.','cabin-status');status.dataset.status=s.status;status.setAttribute('role','status');board.append(status);
         if(s.history.length){const history=element('details','','cabin-history');history.append(element('summary','Histórico de resultados'));for(const line of s.history)history.append(element('p',line));board.append(history);}
         root.append(board);
@@ -372,6 +373,7 @@ for (const name of ['', ...groups.map(([group]) => group)]) {
 search.oninput = renderRules;
 window.MasterRules = {
     render: renderRules,
+    publishCabin, receiveCabinAction,
     conditions: groups.filter(([name]) => ['Condições físicas', 'Condições mentais', 'Estados críticos'].includes(name))
 };
 if (document.getElementById('master-tab-rules').classList.contains('active')) renderRules();

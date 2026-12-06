@@ -104,6 +104,7 @@ window.startSeasonSync=async function startSeasonSync(){
   try{preferences={...preferences,...JSON.parse(localStorage.getItem(metadataKey)||'{}')};}catch(_){}
   let code=view||user.code||new URLSearchParams(location.search).get('personagem')||localStorage.getItem('player_sync_code');
   if(!code){code=crypto.randomUUID().replace(/-/g,'').slice(0,8).toUpperCase();localStorage.setItem('player_sync_code',code);}
+  if(!view)window.CabinPlayer?.attach(socket,table);
   const alwaysEditableAttributes=!view && document.body.classList.contains('season-rulebook-v3');
   const lock=locked=>{
     for(const id of ['page-principal','page-inventario','page-rituais','tools-toggle','sheet-tabs']){
