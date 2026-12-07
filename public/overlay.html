@@ -35,9 +35,17 @@
             background: transparent;
         }
 
+        /* Scroll the entire portrait list while the live HUD remains fixed. */
+        html {
+            overflow-y: auto;
+            overflow-x: hidden;
+            scrollbar-width: none;
+            overscroll-behavior-y: contain;
+        }
+        html::-webkit-scrollbar { display: none; }
         body {
             padding: 24px;
-            overflow: hidden;
+            overflow: visible;
             color: #fff;
             font-family: "ITC Krist", sans-serif;
         }
@@ -478,6 +486,7 @@
             overflow: visible;
             color: #f6fbff;
             font-family: "ITC Krist", sans-serif;
+            width: 100%;
             max-width: 260px;
             padding: 3px 5px 0.22em 0;
             font-size: 2.3rem;
@@ -485,8 +494,9 @@
             line-height: 1.04;
             letter-spacing: 1.25px;
             text-transform: uppercase;
-            white-space: normal;
-            overflow-wrap: anywhere;
+            white-space: nowrap;
+            overflow-wrap: normal;
+            word-break: normal;
             text-shadow:
                 0 2px 3px #000,
                 0 0 4px var(--player-color),
@@ -494,7 +504,7 @@
             transform: translateX(0) rotate(-2deg);
         }
 
-        .name-line { display: block; overflow: visible; padding-bottom: 0.08em; }
+        .name-line { display: block; flex: 0 0 auto; width: max-content; max-width: none; white-space: nowrap; overflow-wrap: normal; word-break: normal; letter-spacing: 0.034em; overflow: visible; padding-bottom: 0.08em; }
         .name-line + .name-line { margin-top: 2px; padding-bottom: 0.14em; font-size: 0.72em; line-height: 1.05; }
 
         .combat-stats {
@@ -1152,6 +1162,7 @@
             players.clear();
             previousVitals.clear();
             grid.replaceChildren();
+            window.scrollTo(0, 0);
             initiativeState = { entries: [], activeId: null, round: 0, started: false };
             setConnectionMessage(`Buscando jogadores da mesa ${tableCode}...`);
             if (socket.connected) socket.emit('overlay_ready', { mesa: tableCode });
@@ -1159,15 +1170,45 @@
 
         overlayTableCode.textContent = tableCode;
 
-        function renderPlayerName(element, name) {
-            const parts = String(name || 'Personagem').trim().split(/\s+/).filter(Boolean);
-            element.replaceChildren(...parts.map(part => {
-                const line = document.createElement('span');
-                line.className = 'name-line';
-                line.textContent = part;
-                return line;
-            }));
+        function fitPlayerName(element) {
+            if (!element) return;
+            const available = element.clientWidth - 9; // Leave room for the slanted lettering and glow.
+            if (available <= 0) return;
+            for (const line of element.querySelectorAll('.name-line')) {
+                line.style.fontSize = '';
+                const natural = line.offsetWidth;
+                if (natural > available) {
+                    const size = parseFloat(getComputedStyle(line).fontSize);
+                    line.style.fontSize = (Math.floor(size * available / natural * 10) / 10) + 'px';
+                }
+            }
         }
+
+        function renderPlayerName(element, name) {
+            const value = String(name || 'Personagem').trim() || 'Personagem';
+            if (element.dataset.fullName !== value) {
+                element.dataset.fullName = value;
+                element.replaceChildren(...value.split(/\s+/).filter(Boolean).map(part => {
+                    const line = document.createElement('span');
+                    line.className = 'name-line';
+                    line.textContent = part;
+                    return line;
+                }));
+            }
+            fitPlayerName(element);
+        }
+
+        function fitOverlayNames() {
+            grid.querySelectorAll('.name').forEach(fitPlayerName);
+        }
+        let fitNamesFrame = 0;
+        function scheduleNameFit() {
+            cancelAnimationFrame(fitNamesFrame);
+            fitNamesFrame = requestAnimationFrame(fitOverlayNames);
+        }
+        window.addEventListener('resize', scheduleNameFit);
+        if (document.fonts?.ready) document.fonts.ready.then(scheduleNameFit);
+        if (document.fonts?.addEventListener) document.fonts.addEventListener('loadingdone', scheduleNameFit);
 
         function createPlayerWidget(code) {
             const article = document.createElement('article');
