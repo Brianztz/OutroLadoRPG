@@ -1280,8 +1280,8 @@
                 visible++;left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
             }
             if(right<left || visible>=width*height*.96){
-                const side=Math.min(width,height)*.8;
-                return {x:(width-side)/2,y:0,side};
+                const side=Math.min(width,height) * 1.04;
+                return {x:(width-side)/2,y:-side*.02,side};
             }
             const h=bottom-top+1,w=right-left+1;
             let hl=right,hr=left;
@@ -1290,10 +1290,18 @@
                 hl=Math.min(hl,x);hr=Math.max(hr,x);
             }
             const head=hr>=hl?hr-hl+1:w;
-            const fullBody=h>w*1.4||head<h*.38;
-            const side=Math.max(1,fullBody?Math.max(h*.44,head*1.65):Math.max(h*.82,head*1.65));
-            const center=hr>=hl?(hl+hr+1)/2:(left+right+1)/2;
-            return {x:center-side/2,y:top-side*.12,side};
+            // Existing sheet avatars are usually already bust crops. Only crop a
+            // distinctly tall silhouette with a narrow lower section (legs).
+            let lowerLeft=right,lowerRight=left;
+            for(let y=bottom-Math.floor(h*.18);y<=bottom;y++) for(let x=left;x<=right;x++){
+                if(pixels[(y*width+x)*4+3]<96) continue;
+                lowerLeft=Math.min(lowerLeft,x);lowerRight=Math.max(lowerRight,x);
+            }
+            const lowerWidth=Math.max(0,lowerRight-lowerLeft+1);
+            const fullBody=h>w*1.55 && head<h*.38 && lowerWidth<w*.60;
+            const side=Math.max(1,fullBody?Math.max(h*.54,head*2.05):Math.max(h,w)*1.12);
+            const center=fullBody&&hr>=hl?(hl+hr+1)/2:(left+right+1)/2;
+            return {x:center-side/2,y:top-side*.07,side};
         }
 
         function applyPortraitFrame(image,source){
