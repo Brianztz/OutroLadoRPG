@@ -19,6 +19,8 @@
   }
   function isSeasonPage() {
     const path = String(global.location?.pathname || '');
+    // The shared overlay always uses the live Vestigios room, even without a season marker.
+    if (/\/overlay(?:\.html)?\/?$/i.test(path)) return true;
     if (/\/(?:ficha-temporada|mestre-temporada)(?:\.html)?\/?$/i.test(path)) return true;
     if (!/\/(?:mestre|overlay)(?:\.html)?\/?$/i.test(path) &&
         !/\/lumina\/index(?:\.html)?\/?$/i.test(path)) return false;
