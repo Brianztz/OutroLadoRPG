@@ -263,12 +263,11 @@
         .portrait .portrait-image {
             display: block;
             position: absolute;
-            top: 0;
-            left: calc((100% - var(--portrait-width, 100%)) / 2);
+            top: var(--portrait-top, 0%);
+            left: var(--portrait-left, 0%);
             width: var(--portrait-width, 100%);
-            height: 100%;
-            object-fit: cover;
-            object-position: center top;
+            height: var(--portrait-height, 100%);
+            object-fit: fill;
             opacity: 0;
             backface-visibility: hidden;
             transform: translateZ(0);
@@ -811,7 +810,7 @@
     <aside id="chase-overlay" class="chase-overlay" aria-label="Perseguição" hidden></aside>
     <div id="connection-state" class="connection-state visible" role="status">Conectando ao servidor...</div>
 
-    <script src="/season-space.js?v=3"></script>
+    <script src="/season-space.js?v=4"></script>
     <script src="/socket.io/socket.io.js?v=season2-2"></script>
     <script src="/season-socket-adapter.js?v=3"></script>
     <script>
@@ -829,7 +828,12 @@
         let initiativeState = { entries: [], activeId: null, round: 0, started: false };
         const overlayUrlParams = new URLSearchParams(window.location.search);
         const overlayTableFromUrl = overlayUrlParams.get('mesa');
-        const seasonOverlay = true; // Vestígios is now the only playable edition.
+        // Legacy season links open this same overlay; preserve the selected table.
+        if (overlayUrlParams.has('temporada')) {
+            const canonical = new URL(window.location.href);
+            canonical.searchParams.delete('temporada');
+            window.history.replaceState(null, '', canonical);
+        }
         const overlayStorageKey = key => 't2_' + key;
         let overlayTablePinned = Boolean(overlayTableFromUrl);
         let tableCode = normalizeTableCode(overlayTableFromUrl || localStorage.getItem('master_permanent_table_code') || localStorage.getItem(overlayStorageKey('overlay_table_code')) || localStorage.getItem(overlayStorageKey('master_table_code')) || 'PADRAO');
@@ -1219,6 +1223,46 @@
         if (document.fonts?.ready) document.fonts.ready.then(scheduleNameFit);
         if (document.fonts?.addEventListener) document.fonts.addEventListener('loadingdone', scheduleNameFit);
 
+        // The sheet sends square avatars: frame the visible silhouette instead of the canvas ratio.
+        function portraitFrame(width,height,pixels) {
+            let left=width,right=-1,top=height,bottom=-1,visible=0;
+            if(pixels) for(let y=0;y<height;y++) for(let x=0;x<width;x++){
+                if(pixels[(y*width+x)*4+3]<96) continue;
+                visible++;left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+            }
+            if(right<left || visible>=width*height*.96){
+                const side=Math.min(width,height)*.8;
+                return {x:(width-side)/2,y:0,side};
+            }
+            const h=bottom-top+1,w=right-left+1;
+            let hl=right,hr=left;
+            for(let y=top;y<=Math.min(bottom,top+Math.floor(h*.20));y++) for(let x=left;x<=right;x++){
+                if(pixels[(y*width+x)*4+3]<96) continue;
+                hl=Math.min(hl,x);hr=Math.max(hr,x);
+            }
+            const head=hr>=hl?hr-hl+1:w;
+            const fullBody=h>w*1.4||head<h*.38;
+            const side=Math.max(1,fullBody?Math.max(h*.44,head*1.65):Math.max(h*.82,head*1.65));
+            const center=hr>=hl?(hl+hr+1)/2:(left+right+1)/2;
+            return {x:center-side/2,y:top-side*.12,side};
+        }
+
+        function applyPortraitFrame(image,source){
+            const ratio=Math.min(1,192/Math.max(source.naturalWidth,source.naturalHeight));
+            const width=Math.max(1,Math.round(source.naturalWidth*ratio)),height=Math.max(1,Math.round(source.naturalHeight*ratio));
+            let pixels=null;
+            try{
+                const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+                const ctx=canvas.getContext('2d',{willReadFrequently:true});
+                if(ctx){ctx.drawImage(source,0,0,width,height);pixels=ctx.getImageData(0,0,width,height).data;}
+            }catch(_){/* Cross-origin images still receive the standard zoom. */}
+            const crop=portraitFrame(width,height,pixels);
+            image.style.setProperty('--portrait-width',`${100*width/crop.side}%`);
+            image.style.setProperty('--portrait-height',`${100*height/crop.side}%`);
+            image.style.setProperty('--portrait-left',`${-100*crop.x/crop.side}%`);
+            image.style.setProperty('--portrait-top',`${-100*crop.y/crop.side}%`);
+        }
+
         function createPlayerWidget(code) {
             const article = document.createElement('article');
             article.className = 'player-widget';
@@ -1434,13 +1478,7 @@
                     const nextImage = portraitImages.find(item => item !== currentImage) || portraitImages[0];
 
                     nextImage.classList.remove('active');
-                    // Tall, full-body artwork should show the head and upper torso.
-                    // Square/landscape portraits keep their original top-aligned framing.
-                    const aspect = preload.naturalWidth / preload.naturalHeight;
-                    const zoom = aspect > 0 && aspect <= 0.8
-                        ? Math.min(1.5, Math.max(1, aspect / 0.43))
-                        : 1;
-                    nextImage.style.setProperty('--portrait-width', `${zoom * 100}%`);
+                    applyPortraitFrame(nextImage, preload);
                     nextImage.src = photo;
                     nextImage.hidden = false;
                     void nextImage.offsetWidth;
