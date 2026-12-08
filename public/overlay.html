@@ -252,11 +252,20 @@
             mix-blend-mode: screen;
         }
 
+        /* Crop only the portrait layers: the glow, dice and remove button stay outside. */
+        .portrait-crop {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
         .portrait .portrait-image {
             display: block;
             position: absolute;
-            inset: 0;
-            width: 100%;
+            top: 0;
+            left: calc((100% - var(--portrait-width, 100%)) / 2);
+            width: var(--portrait-width, 100%);
             height: 100%;
             object-fit: cover;
             object-position: center top;
@@ -1217,8 +1226,10 @@
             article.innerHTML = `
                 <div class="portrait">
                     <div class="portrait-fallback">?</div>
-                    <img class="portrait-image" data-layer="a" alt="" hidden>
-                    <img class="portrait-image" data-layer="b" alt="" hidden>
+                    <div class="portrait-crop">
+                        <img class="portrait-image" data-layer="a" alt="" hidden>
+                        <img class="portrait-image" data-layer="b" alt="" hidden>
+                    </div>
                     <div class="portrait-roll-result" aria-hidden="true">
                         <canvas class="portrait-roll-die" width="840" height="340" aria-hidden="true"></canvas>
                         <span class="portrait-roll-number">0</span>
@@ -1423,6 +1434,13 @@
                     const nextImage = portraitImages.find(item => item !== currentImage) || portraitImages[0];
 
                     nextImage.classList.remove('active');
+                    // Tall, full-body artwork should show the head and upper torso.
+                    // Square/landscape portraits keep their original top-aligned framing.
+                    const aspect = preload.naturalWidth / preload.naturalHeight;
+                    const zoom = aspect > 0 && aspect <= 0.8
+                        ? Math.min(1.5, Math.max(1, aspect / 0.43))
+                        : 1;
+                    nextImage.style.setProperty('--portrait-width', `${zoom * 100}%`);
                     nextImage.src = photo;
                     nextImage.hidden = false;
                     void nextImage.offsetWidth;
