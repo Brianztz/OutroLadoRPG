@@ -1313,7 +1313,10 @@
                 const ctx=canvas.getContext('2d',{willReadFrequently:true});
                 if(ctx){ctx.drawImage(source,0,0,width,height);pixels=ctx.getImageData(0,0,width,height).data;}
             }catch(_){/* Cross-origin images still receive the standard zoom. */}
-            const crop=portraitFrame(width,height,pixels);
+            const frame=portraitFrame(width,height,pixels);
+            // A subtle 10% zoom, centered horizontally and anchored above the hair.
+            const side=frame.side/1.10;
+            const crop={x:frame.x+(frame.side-side)/2,y:frame.y,side};
             image.style.setProperty('--portrait-width',`${100*width/crop.side}%`);
             image.style.setProperty('--portrait-height',`${100*height/crop.side}%`);
             image.style.setProperty('--portrait-left',`${-100*crop.x/crop.side}%`);
