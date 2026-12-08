@@ -22,6 +22,9 @@ test('Vestigios maps each logical room to an isolated season-two namespace',()=>
   assert.equal(season.window.OLSeasonSpace.tableId('AURORA'),'T2_AURORA');
   assert.equal(page('/ficha-temporada.html?mesa=AURORA').window.OLSeasonSpace.tableId('AURORA'),'T2_AURORA');
   assert.equal(page('/overlay.html?mesa=AURORA&temporada=2').window.OLSeasonSpace.tableId('AURORA'),'T2_AURORA');
+  assert.equal(page('/overlay.html?mesa=AURORA').window.OLSeasonSpace.tableId('AURORA'),'T2_AURORA');
+  assert.equal(page('/overlay.html?mesa=OUTRA').window.OLSeasonSpace.tableId('OUTRA'),'T2_OUTRA');
+  assert.equal(page('/overlay/?mesa=AURORA&temporada=1').window.OLSeasonSpace.tableId('AURORA'),'T2_AURORA');
   assert.equal(page('/lumina/index.html?mesa=AURORA&temporada=2').window.OLSeasonSpace.tableId('AURORA'),'T2_AURORA');
   const key1=season.window.OLSeasonSpace.tableId('A'.repeat(39)+'X');
   const key2=season.window.OLSeasonSpace.tableId('A'.repeat(39)+'Y');
@@ -85,7 +88,9 @@ test('portal and master route only Vestigios invites and embedded player sheets'
   assert(portal.includes('OLNative.signInPlayer(physical,edition,normalizedCode,key)'));
   assert(portal.includes("const edition = 'temporada'"));
   assert(portal.includes("next.searchParams.set('temporada','2')"));
-  assert(master.includes("if (isSeasonMaster) url.searchParams.set('temporada', '2')"));
+  const overlayLink=master.slice(master.indexOf('function openMasterOverlay()'),master.indexOf('function escapeHtml',master.indexOf('function openMasterOverlay()')));
+  assert(overlayLink.includes("url.searchParams.set('mesa', masterTableCode)"));
+  assert(!overlayLink.includes('temporada'));
   assert(master.includes("const page = 'ficha-temporada.html'"));
   assert(master.includes("if (isSeasonMaster !== fromSeason) return;"));
   assert(master.includes("masterStorageKey('mestre_monsters_state')"));
@@ -105,7 +110,7 @@ test('Durable storage separates characters by season and room',()=>{
 test('all season realtime entry points load the namespace first',()=>{
   for(const file of ['public/mestre-temporada.html','public/overlay.html','public/lumina/index.html','public/ficha-temporada.html']){
     const html=load(file);
-    const space=html.indexOf('/season-space.js?v=3');
+    const space=html.search(/\/season-space\.js\?v=[34]/);
     const socket=html.indexOf('/socket.io/socket.io.js?v=season2-2');
     const adapter=html.indexOf('/season-socket-adapter.js?v=3');
     assert(space>=0&&socket>space&&adapter>socket, file+' missing season-aware transport');
@@ -123,4 +128,21 @@ test('season master route is guarded, authenticated and season-aware even withou
  const html=load('public/mestre-temporada.html');
  assert(html.includes('const isSeasonMaster = true;'));
  assert(html.includes('OLFirebase.guardPage(\'master\')'));
+});
+
+
+test('square transparent avatars are reframed from their silhouette, not file ratio',()=>{
+  const overlay=load('public/overlay.html');
+  const start=overlay.indexOf('function portraitFrame('),end=overlay.indexOf('function applyPortraitFrame(',start);
+  assert(start>=0&&end>start);
+  const context=vm.createContext({});
+  vm.runInContext(overlay.slice(start,end),context);
+  const size=192,pixels=new Uint8ClampedArray(size*size*4);
+  for(const [left,top,w,h] of [[100,10,32,40],[80,50,72,65],[105,115,26,65]])
+    for(let y=top;y<top+h;y++)for(let x=left;x<left+w;x++)pixels[(y*size+x)*4+3]=255;
+  const frame=context.portraitFrame(size,size,pixels);
+  assert(frame.side<100);
+  assert(Math.abs(frame.x+frame.side/2-116)<1);
+  assert(frame.y<10 && frame.y+frame.side<115);
+  assert(overlay.includes('applyPortraitFrame(nextImage, preload)'));
 });
