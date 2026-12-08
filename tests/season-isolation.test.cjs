@@ -146,3 +146,18 @@ test('square transparent avatars are reframed from their silhouette, not file ra
   assert(frame.y<10 && frame.y+frame.side<115);
   assert(overlay.includes('applyPortraitFrame(nextImage, preload)'));
 });
+
+
+test('already cropped busts retain their whole silhouette and headroom',()=>{
+  const overlay=load('public/overlay.html');
+  const start=overlay.indexOf('function portraitFrame('),end=overlay.indexOf('function applyPortraitFrame(',start);
+  const context=vm.createContext({});vm.runInContext(overlay.slice(start,end),context);
+  const size=192,pixels=new Uint8ClampedArray(size*size*4);
+  for(const [left,top,w,h] of [[55,8,84,104],[28,112,136,80]])
+    for(let y=top;y<top+h;y++)for(let x=left;x<left+w;x++)pixels[(y*size+x)*4+3]=255;
+  const frame=context.portraitFrame(size,size,pixels);
+  assert(frame.x<=28 && frame.x+frame.side>=164);
+  assert(frame.y<8 && frame.y+frame.side>=192);
+  const opaque=context.portraitFrame(size,size,new Uint8ClampedArray(size*size*4).fill(255));
+  assert(opaque.side>=size);
+});
