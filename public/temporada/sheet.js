@@ -2160,14 +2160,16 @@ renderRituals();
       // Reference framing: full hair, face, neck and upper shoulders, with headroom.
       // Already square portraits keep their original framing.
       const fullBody=height>width*1.4;
-      const side=fullBody?height*.42:Math.max(width,height);
-      const cropTop=fullBody?top-side*.09:top;
+      // Allow room for shoulders and upper chest; do not crop an existing bust again.
       let headLeft=right,headRight=left;
       if(fullBody){
         for(let y=top;y<=Math.min(bottom,top+Math.floor(height*.24));y++)for(let x=left;x<=right;x++){
           if(pixels[(y*canvas.width+x)*4+3]>128){headLeft=Math.min(headLeft,x);headRight=Math.max(headRight,x);}
         }
       }
+      const headWidth=headRight>=headLeft?headRight-headLeft+1:0;
+      const side=fullBody?Math.max(height*.54,headWidth*1.8):Math.max(width,height)*1.10;
+      const cropTop=top-side*.07;
       const center=fullBody&&headRight>=headLeft?(headLeft+headRight+1)/2:(left+right+1)/2;
       const out=document.createElement('canvas');out.width=512;out.height=512;
       out.getContext('2d').drawImage(canvas,center-side/2,cropTop,side,side,0,0,512,512);
