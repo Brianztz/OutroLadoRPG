@@ -1454,7 +1454,6 @@
         function openMasterOverlay() {
             const url = new URL('./overlay.html', window.location.href);
             url.searchParams.set('mesa', masterTableCode);
-            if (isSeasonMaster) url.searchParams.set('temporada', '2');
             window.open(url.href, '_blank', 'noopener');
         }
 
