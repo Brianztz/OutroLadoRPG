@@ -311,7 +311,7 @@
     if (!code) throw Error('Código do personagem não encontrado.');
     try {
       const response = await global.OLNative.readCharacter(seasonScopedTable(requestedTable), variant, code);
-      return response.data?.sheetJson ? response.data : null;
+      return response.data?.sheetJson ? {...response.data,storageUpdatedAt:response.updatedAt} : null;
     } catch (error) {
       if (error.status === 404) return null;
       throw error;
@@ -337,7 +337,7 @@
     global.dispatchEvent(new CustomEvent('ol:character-sync', {
       detail: { state: 'saved', tableId: seasonScopedTable(requestedTable), sheetHash }
     }));
-    return { sheetHash, serverSheetHash: saved.sheetHash || sheetHash, playerCode: code, skipped: false };
+    return { sheetHash, serverSheetHash: saved.sheetHash || sheetHash, storageUpdatedAt:saved.updatedAt, playerCode: code, skipped: false };
   }
   async function loadMasterClues(table) {
     try {
