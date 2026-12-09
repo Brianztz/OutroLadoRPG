@@ -240,10 +240,10 @@ window.startSeasonSync=async function startSeasonSync(){
     // a gravação persistente aguarda alguns segundos, reduzindo tráfego.
     if(!view){
       clearTimeout(realtimeTimer);
-      realtimeTimer=setTimeout(broadcast,180);
+      realtimeTimer=setTimeout(broadcast,60);
     }
     clearTimeout(timer);
-    timer=setTimeout(flush,view?220:3500);
+    timer=setTimeout(flush,view?120:1200);
   }
   window.addEventListener('season:change',changed);
   $('season-color').onchange=()=>{preferences.color=$('season-color').value;storePreferences();changed();};
