@@ -102,7 +102,7 @@ window.startSeasonSync=async function startSeasonSync(){
   const revisionKey=prefix+'masterRevision';
   const revisionOf=value=>Number.isSafeInteger(value?.masterRevision)&&value.masterRevision>0?value.masterRevision:0;
   let masterRevision=view?0:revisionOf({masterRevision:Number(localStorage.getItem(revisionKey)||0)});
-  let lastStorageAt=0;
+  let lastStorageAt=0,masterPublishPending=false;
   function adoptRevision(value){
     masterRevision=Math.max(masterRevision,revisionOf(value));
     if(masterRevision)localStorage.setItem(revisionKey,String(masterRevision));
@@ -134,7 +134,7 @@ window.startSeasonSync=async function startSeasonSync(){
   // A master edit is published only after its snapshot is durably saved.
   // Read-only requests, rolls and incoming updates never emit a master edit.
   function broadcast(){if(!view&&ready&&!applying&&socket.connected)socket.emit('status_change',packet());}
-  function publishMaster(){if(view&&ready&&socket.connected)socket.emit('master_update_player',packet());}
+  function publishMaster(){if(view&&ready&&socket.connected&&masterPublishPending&&!dirty){socket.emit('master_update_player',packet());masterPublishPending=false;}}
   // Opening a saved sheet in the master's iframe adds it to the shield's
   // character cards. Unlike an edit, this event never marks the player online
   // or sends the old cloud snapshot to a connected player's own sheet.
@@ -199,7 +199,7 @@ window.startSeasonSync=async function startSeasonSync(){
           const result=await OLFirebase.saveCharacter(table,json,{sheetVariant:'temporada',playerCode:code,characterName:value.state.name||'Personagem',overlayColor:preferences.color});
           if(writingRevision===masterRevision){
             lastHash=result.sheetHash;localStorage.setItem(markerKey,lastHash);noteStorage(result);
-            if(view&&!dirty)publishMaster();
+            if(view&&!dirty){masterPublishPending=true;publishMaster();}
           }
         }
         if(!dirty)localStorage.removeItem(dirtyKey);
@@ -246,7 +246,7 @@ window.startSeasonSync=async function startSeasonSync(){
   window.addEventListener('season:change',changed);
   $('season-color').onchange=()=>{preferences.color=$('season-color').value;storePreferences();changed();};
   window.addEventListener('season:roll',event=>{if(!ready)return;const {pool,label,name}=event.detail;broadcast();socket.emit('rolagem_feita',{codigo:code,mesa:table,jogador:api.getState().name||'Personagem',acao:name+' — '+label,d10:event.detail.d10,damageDice:pool.damageDice,resultado:pool.value,cor:label==='FALHA'?'#f16a5b':'#e8b67a'});});
-  socket.on('connect',()=>{if(view){socket.emit('request_player',{codigo:code,mesa:table});announceMasterOpenedSheet();}else if(ready){broadcast();if(!cloudReady)void initialize();else if(dirty)void flush();}status(ready?'Conectado à mesa':'Carregando ficha…');});
+  socket.on('connect',()=>{if(view){publishMaster();socket.emit('request_player',{codigo:code,mesa:table});announceMasterOpenedSheet();}else if(ready){broadcast();if(!cloudReady)void initialize();else if(dirty)void flush();}status(ready?'Conectado à mesa':'Carregando ficha…');});
   window.addEventListener('online',()=>{if(view||closed)return;if(!cloudReady)void initialize();else if(dirty)void flush();});
   socket.on('disconnect',()=>status('Sem conexão · alterações locais preservadas'));
   socket.on('sync_requested',data=>{
@@ -392,7 +392,7 @@ window.startSeasonSync=async function startSeasonSync(){
         ready=true;cloudReady=false;lock(false);
         status('Alterações locais e da nuvem diferem. Exporte o backup antes de sincronizar; seus atributos continuam editáveis.');
         return;
-      }if(!locallyDirty||revisionOf(remote)>masterRevision){await applySnapshot(remote);dirty=false;localStorage.removeItem(dirtyKey);}noteStorage(cloud);lastHash=cloud.sheetHash;localStorage.setItem(markerKey,lastHash);}ready=true;cloudReady=true;lock(false);broadcast();if(!unsubscribe)unsubscribe=await OLFirebase.watchCharacter(table,(next,error)=>{if(error){status('Falha ao acompanhar a nuvem: '+error.message);return;}if(!next||next.sheetHash===lastHash||busy||dirty||applying)return;inbound=inbound.then(async()=>{if(busy||dirty||applying||next.sheetHash===lastHash)return;const value=JSON.parse(next.sheetJson);if(revisionOf(value)<masterRevision||(next.storageUpdatedAt&&(Date.parse(next.storageUpdatedAt)||0)<lastStorageAt))return;const masterAdvanced=revisionOf(value)>masterRevision;await applySnapshot(value);noteStorage(next);lastHash=next.sheetHash;localStorage.setItem(markerKey,lastHash);if(!masterAdvanced)broadcast();}).catch(error=>status('Ficha remota inválida: '+error.message));},'temporada');await flush();}catch(error){cloudReady=false;ready=true;lock(false);broadcast();status('MODO LOCAL · servidor indisponível. Atributos liberados e preservados neste dispositivo. Abra os ajustes e clique em Tentar novamente quando a nuvem voltar.');}
+      }if(!locallyDirty||revisionOf(remote)>masterRevision){await applySnapshot(remote);dirty=false;localStorage.removeItem(dirtyKey);}noteStorage(cloud);lastHash=cloud.sheetHash;localStorage.setItem(markerKey,lastHash);}ready=true;cloudReady=true;lock(false);broadcast();if(!unsubscribe)unsubscribe=await OLFirebase.watchCharacter(table,(next,error)=>{if(error){status('Falha ao acompanhar a nuvem: '+error.message);return;}if(!next||next.sheetHash===lastHash||busy||dirty||applying)return;inbound=inbound.then(async()=>{if(busy||dirty||applying||next.sheetHash===lastHash)return;const value=JSON.parse(next.sheetJson);if(revisionOf(value)<masterRevision||(next.storageUpdatedAt&&(Date.parse(next.storageUpdatedAt)||0)<lastStorageAt))return;await applySnapshot(value);noteStorage(next);lastHash=next.sheetHash;localStorage.setItem(markerKey,lastHash);broadcast();}).catch(error=>status('Ficha remota inválida: '+error.message));},'temporada');await flush();}catch(error){cloudReady=false;ready=true;lock(false);broadcast();status('MODO LOCAL · servidor indisponível. Atributos liberados e preservados neste dispositivo. Abra os ajustes e clique em Tentar novamente quando a nuvem voltar.');}
     }finally{initializing=false;}
   }
   $('season-retry').onclick=()=>cloudReady?flush():initialize();
