@@ -28,8 +28,8 @@ test('Durable Object sheets and clues are partitioned by edition and character',
 });
 test('Vestigios sheet retains change batching and offline protection',()=>{
  const sync=read('public/temporada/sync.js');
- assert(sync.includes('realtimeTimer=setTimeout(broadcast,180)'));
- assert(sync.includes('timer=setTimeout(flush,view?220:3500)'));
+ assert(sync.includes('realtimeTimer=setTimeout(broadcast,60)'));
+ assert(sync.includes('timer=setTimeout(flush,view?120:1200)'));
  assert(sync.includes('localStorage.setItem(dirtyKey'));
  assert(sync.includes('clearTimeout(realtimeTimer)'));
 });
