@@ -583,9 +583,15 @@ export class TableRoom extends DurableObject {
             // reingresso pelo convite, sem tratar cada edição da ficha como login.
             const freshConnection = registeredCode !== code
                 && !this.playerSockets(code).some(target => target !== ws);
-            const previous = this.players.get(code) || {};
+            let previous = this.players.get(code) || {};
+            const incomingRevision = playerMasterRevision(data);
+            if (incomingRevision > playerMasterRevision(previous)) {
+                const manifest = await this.ctx.storage.get('sheet:temporada:' + code + ':manifest');
+                if (incomingRevision !== (manifest?.masterRevision || 0)) return;
+                previous = this.players.get(code) || {};
+            }
             const currentRevision = playerMasterRevision(previous);
-            if (playerMasterRevision(data) < currentRevision) {
+            if (incomingRevision < currentRevision) {
                 // Send at most one correction per revision to this socket; old
                 // cached clients must not create an endless request/reply loop.
                 if (meta.lastRejectedRevision !== currentRevision) {
@@ -646,8 +652,13 @@ export class TableRoom extends DurableObject {
             if (!meta.isMaster || !data || typeof data !== 'object' || !data.fullData) return;
             const code = normalizePlayerCode(data.codigo || data.id);
             if (!code) return;
+            const incomingRevision = playerMasterRevision(data);
+            if (incomingRevision) {
+                const manifest = await this.ctx.storage.get('sheet:temporada:' + code + ':manifest');
+                if (incomingRevision !== (manifest?.masterRevision || 0)) return;
+            }
             const previous = this.players.get(code) || {};
-            if (playerMasterRevision(data) < playerMasterRevision(previous)) return;
+            if (incomingRevision < playerMasterRevision(previous)) return;
             const player = { ...previous, ...data, codigo: code, id: code, mesa: this.table,
                 masterRevision: playerMasterRevision(data),
                 online: this.playerSockets(code).some(target => target.readyState === 1),
