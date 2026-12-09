@@ -101,7 +101,7 @@ window.startSeasonSync=async function startSeasonSync(){
   let preferences={color:'#b83b25',combat:false,status:{}};
   const revisionKey=prefix+'masterRevision';
   const revisionOf=value=>Number.isSafeInteger(value?.masterRevision)&&value.masterRevision>0?value.masterRevision:0;
-  let masterRevision=revisionOf({masterRevision:Number(localStorage.getItem(revisionKey)||0)});
+  let masterRevision=view?0:revisionOf({masterRevision:Number(localStorage.getItem(revisionKey)||0)});
   let lastStorageAt=0;
   function adoptRevision(value){
     masterRevision=Math.max(masterRevision,revisionOf(value));
@@ -249,7 +249,22 @@ window.startSeasonSync=async function startSeasonSync(){
   socket.on('connect',()=>{if(view){socket.emit('request_player',{codigo:code,mesa:table});announceMasterOpenedSheet();}else if(ready){broadcast();if(!cloudReady)void initialize();else if(dirty)void flush();}status(ready?'Conectado à mesa':'Carregando ficha…');});
   window.addEventListener('online',()=>{if(view||closed)return;if(!cloudReady)void initialize();else if(dirty)void flush();});
   socket.on('disconnect',()=>status('Sem conexão · alterações locais preservadas'));
-  socket.on('sync_requested',data=>{if(data?.codigo===code&&data.mesa===table)broadcast();});
+  socket.on('sync_requested',data=>{
+    if(data?.codigo!==code||data.mesa!==table)return;
+    if(!view&&data.reload){
+      inbound=inbound.then(async()=>{
+        const latest=await OLFirebase.loadCharacter(table,'temporada');
+        if(!latest?.sheetJson)return;
+        const value=JSON.parse(latest.sheetJson);
+        if(revisionOf(value)>masterRevision){
+          clearTimeout(timer);clearTimeout(realtimeTimer);dirty=false;
+          await applySnapshot(value);lastHash=latest.sheetHash;noteStorage(latest);
+          localStorage.setItem(markerKey,lastHash);localStorage.removeItem(dirtyKey);
+        }
+        broadcast();
+      }).catch(error=>status('Não foi possível atualizar: '+error.message));
+    }else broadcast();
+  });
   let inbound=Promise.resolve();
   const receive=(data,legacyGrant=false)=>{
     if(!data||String(data.codigo)!==code||OLFirebase.normalizeTableCode(data.mesa)!==table||data.fullData?.sheetType!=='temporada')return;
@@ -377,7 +392,7 @@ window.startSeasonSync=async function startSeasonSync(){
         ready=true;cloudReady=false;lock(false);
         status('Alterações locais e da nuvem diferem. Exporte o backup antes de sincronizar; seus atributos continuam editáveis.');
         return;
-      }if(!locallyDirty||revisionOf(remote)>masterRevision){await applySnapshot(remote);dirty=false;localStorage.removeItem(dirtyKey);}noteStorage(cloud);lastHash=cloud.sheetHash;localStorage.setItem(markerKey,lastHash);}ready=true;cloudReady=true;lock(false);broadcast();if(!unsubscribe)unsubscribe=await OLFirebase.watchCharacter(table,(next,error)=>{if(error){status('Falha ao acompanhar a nuvem: '+error.message);return;}if(!next||next.sheetHash===lastHash||busy||dirty||applying)return;inbound=inbound.then(async()=>{if(busy||dirty||applying||next.sheetHash===lastHash)return;const value=JSON.parse(next.sheetJson);if(revisionOf(value)<masterRevision||(Date.parse(next.storageUpdatedAt||'')||0)<lastStorageAt)return;const masterAdvanced=revisionOf(value)>masterRevision;await applySnapshot(value);noteStorage(next);lastHash=next.sheetHash;localStorage.setItem(markerKey,lastHash);if(!masterAdvanced)broadcast();}).catch(error=>status('Ficha remota inválida: '+error.message));},'temporada');await flush();}catch(error){cloudReady=false;ready=true;lock(false);broadcast();status('MODO LOCAL · servidor indisponível. Atributos liberados e preservados neste dispositivo. Abra os ajustes e clique em Tentar novamente quando a nuvem voltar.');}
+      }if(!locallyDirty||revisionOf(remote)>masterRevision){await applySnapshot(remote);dirty=false;localStorage.removeItem(dirtyKey);}noteStorage(cloud);lastHash=cloud.sheetHash;localStorage.setItem(markerKey,lastHash);}ready=true;cloudReady=true;lock(false);broadcast();if(!unsubscribe)unsubscribe=await OLFirebase.watchCharacter(table,(next,error)=>{if(error){status('Falha ao acompanhar a nuvem: '+error.message);return;}if(!next||next.sheetHash===lastHash||busy||dirty||applying)return;inbound=inbound.then(async()=>{if(busy||dirty||applying||next.sheetHash===lastHash)return;const value=JSON.parse(next.sheetJson);if(revisionOf(value)<masterRevision||(next.storageUpdatedAt&&(Date.parse(next.storageUpdatedAt)||0)<lastStorageAt))return;const masterAdvanced=revisionOf(value)>masterRevision;await applySnapshot(value);noteStorage(next);lastHash=next.sheetHash;localStorage.setItem(markerKey,lastHash);if(!masterAdvanced)broadcast();}).catch(error=>status('Ficha remota inválida: '+error.message));},'temporada');await flush();}catch(error){cloudReady=false;ready=true;lock(false);broadcast();status('MODO LOCAL · servidor indisponível. Atributos liberados e preservados neste dispositivo. Abra os ajustes e clique em Tentar novamente quando a nuvem voltar.');}
     }finally{initializing=false;}
   }
   $('season-retry').onclick=()=>cloudReady?flush():initialize();
