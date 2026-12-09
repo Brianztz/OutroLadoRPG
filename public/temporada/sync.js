@@ -99,6 +99,15 @@ window.startSeasonSync=async function startSeasonSync(){
   }
   let ready=false,cloudReady=false,applying=false,dirty=false,busy=false,timer=null,realtimeTimer=null,lastHash='',closed=false;
   let preferences={color:'#b83b25',combat:false,status:{}};
+  const revisionKey=prefix+'masterRevision';
+  const revisionOf=value=>Number.isSafeInteger(value?.masterRevision)&&value.masterRevision>0?value.masterRevision:0;
+  let masterRevision=revisionOf({masterRevision:Number(localStorage.getItem(revisionKey)||0)});
+  let lastStorageAt=0;
+  function adoptRevision(value){
+    masterRevision=Math.max(masterRevision,revisionOf(value));
+    if(masterRevision)localStorage.setItem(revisionKey,String(masterRevision));
+  }
+  function noteStorage(value){lastStorageAt=Math.max(lastStorageAt,Date.parse(value?.storageUpdatedAt||'')||0);}
   const metadataKey=prefix+'presentation',markerKey=prefix+'cloudHash',dirtyKey=prefix+'dirty';
   dirty=localStorage.getItem(dirtyKey)==='1';
   try{preferences={...preferences,...JSON.parse(localStorage.getItem(metadataKey)||'{}')};}catch(_){}
@@ -120,17 +129,20 @@ window.startSeasonSync=async function startSeasonSync(){
   const status=text=>$('season-status').textContent=text;
   $('season-identity').textContent=(view?'Editando ':'Temporada · ')+code+' · '+table;
   $('season-color').value=preferences.color;
-  function snapshot(){return {version:1,state:api.getState(),portrait:portrait.snapshot(),presentation:{...preferences}};}
+  function snapshot(){return {version:1,state:api.getState(),portrait:portrait.snapshot(),presentation:{...preferences},...(masterRevision?{masterRevision}:{})};}
   function packet(){const snap=snapshot(),d=api.project();d.temporada=snap;d.info.char_img=snap.portrait.image;d.info.char_cor_overlay=preferences.color;d.modoCombate=preferences.combat;d.charStatus=preferences.status;return {codigo:code,id:code,mesa:table,sheetType:'temporada',nome:d.info.char_nome||'Personagem',foto:portrait.avatar(),corOverlay:preferences.color,nex:d.info.char_nex,defesa:d.defense,vida_atual:d.info.vida_atual,vida_max:d.info.vida_max,sani_atual:d.info.sani_atual,sani_max:d.info.sani_max,modoCombate:preferences.combat,armaDisparoAtiva:d.armaDisparoAtiva,status:preferences.status,fullData:d};}
-  function broadcast(){if(ready&&socket.connected)socket.emit(view?'master_update_player':'status_change',packet());}
+  // A master edit is published only after its snapshot is durably saved.
+  // Read-only requests, rolls and incoming updates never emit a master edit.
+  function broadcast(){if(!view&&ready&&!applying&&socket.connected)socket.emit('status_change',packet());}
+  function publishMaster(){if(view&&ready&&socket.connected)socket.emit('master_update_player',packet());}
   // Opening a saved sheet in the master's iframe adds it to the shield's
   // character cards. Unlike an edit, this event never marks the player online
   // or sends the old cloud snapshot to a connected player's own sheet.
   function announceMasterOpenedSheet(){
-    if(view&&ready&&socket.connected)socket.emit('master_open_sheet',packet());
+    if(view&&ready&&!dirty&&!busy&&!applying&&socket.connected)socket.emit('master_open_sheet',packet());
   }
   function storePreferences(){localStorage.setItem(metadataKey,JSON.stringify(preferences));$('season-color').value=preferences.color;}
-  async function applySnapshot(value){if(value?.version!==1||!value.state)throw Error('Formato de ficha incompatível.');applying=true;try{api.applyState(value.state);await portrait.apply(value.portrait);preferences={...preferences,...value.presentation};storePreferences();}finally{applying=false;}}
+  async function applySnapshot(value){if(value?.version!==1||!value.state)throw Error('Formato de ficha incompatível.');applying=true;try{api.applyState(value.state);await portrait.apply(value.portrait);preferences={...preferences,...value.presentation};storePreferences();adoptRevision(value);}finally{applying=false;}}
   // Se houver edições locais offline, acrescentar somente as entregas inéditas
   // do mestre, sem substituir atributos, PV, inventário ou outras edições locais.
   async function mergeOfflineMasterDeliveries(remote){
@@ -172,13 +184,53 @@ window.startSeasonSync=async function startSeasonSync(){
     }
     if(changed){to.masterGrantIds=[...seen];await applySnapshot(local);}
   }
-  async function flush(){clearTimeout(timer);if(!ready||applying||busy||closed)return;if(!cloudReady){broadcast();status('MODO LOCAL · atributos salvos neste dispositivo; tente sincronizar depois.');return;}busy=true;try{do{dirty=false;const value=snapshot();broadcast();const json=JSON.stringify(value),hash=OLFirebase.hashCharacterSheet(json);if(hash!==lastHash){status('Salvando…');const result=await OLFirebase.saveCharacter(table,json,{sheetVariant:'temporada',playerCode:code,characterName:value.state.name||'Personagem',overlayColor:preferences.color});lastHash=result.sheetHash;localStorage.setItem(markerKey,lastHash);}if(!dirty)localStorage.removeItem(dirtyKey);status(socket.connected?'Salvo · conectado':'Salvo · reconectando');}while(dirty&&!closed);}catch(error){
-    dirty=true;
-    const quota=/resource.exhausted|quota limit exceeded|cota diária/i.test(String(error?.code||'')+' '+String(error?.message||''));
-    status(quota?'SINCRONIZAÇÃO TEMPORARIAMENTE INDISPONÍVEL — alterações locais preservadas.':'Não salvo na nuvem: '+error.message);
-  }finally{busy=false;}}
+  async function flush(){
+    clearTimeout(timer);
+    if(!ready||applying||busy||closed)return;
+    if(!cloudReady){broadcast();status('MODO LOCAL · alterações preservadas; tente sincronizar depois.');return;}
+    busy=true;let writingRevision=masterRevision;
+    try{
+      do{
+        dirty=false;const value=snapshot();writingRevision=revisionOf(value);
+        if(!view)broadcast();
+        const json=JSON.stringify(value),hash=OLFirebase.hashCharacterSheet(json);
+        if(hash!==lastHash){
+          status('Salvando…');
+          const result=await OLFirebase.saveCharacter(table,json,{sheetVariant:'temporada',playerCode:code,characterName:value.state.name||'Personagem',overlayColor:preferences.color});
+          if(writingRevision===masterRevision){
+            lastHash=result.sheetHash;localStorage.setItem(markerKey,lastHash);noteStorage(result);
+            if(view&&!dirty)publishMaster();
+          }
+        }
+        if(!dirty)localStorage.removeItem(dirtyKey);
+        status(socket.connected?'Salvo · conectado':'Salvo · reconectando');
+      }while(dirty&&!closed&&!applying);
+    }catch(error){
+      if(writingRevision!==masterRevision){
+        // A master update arrived while an older write was in flight.
+        // Its new revision must never be replaced by the failed old write.
+        if(dirty){clearTimeout(timer);timer=setTimeout(flush,220);}
+      }else if(!view&&error.status===409){
+        dirty=false;clearTimeout(realtimeTimer);
+        try{
+          const latest=await OLFirebase.loadCharacter(table,'temporada');
+          const value=latest?.sheetJson&&JSON.parse(latest.sheetJson);
+          if(value&&revisionOf(value)>masterRevision){
+            await applySnapshot(value);lastHash=latest.sheetHash;noteStorage(latest);
+            localStorage.setItem(markerKey,lastHash);localStorage.removeItem(dirtyKey);
+            status('Atualizado pelo mestre');
+          }else if(writingRevision===masterRevision){dirty=true;status('Conflito de sincronização · tente novamente.');}
+        }catch(_){dirty=true;status('Não foi possível recuperar a atualização do mestre.');}
+      }else{
+        dirty=true;
+        const quota=/resource.exhausted|quota limit exceeded|cota diária/i.test(String(error?.code||'')+' '+String(error?.message||''));
+        status(quota?'SINCRONIZAÇÃO TEMPORARIAMENTE INDISPONÍVEL — alterações locais preservadas.':'Não salvo na nuvem: '+error.message);
+      }
+    }finally{busy=false;}
+  }
   function changed(){
     if(applying)return;
+    if(view){masterRevision=Math.max(Date.now(),masterRevision+1);adoptRevision({masterRevision});}
     dirty=true;
     localStorage.setItem(dirtyKey,'1');
     if(!ready)return;
@@ -199,9 +251,42 @@ window.startSeasonSync=async function startSeasonSync(){
   socket.on('disconnect',()=>status('Sem conexão · alterações locais preservadas'));
   socket.on('sync_requested',data=>{if(data?.codigo===code&&data.mesa===table)broadcast();});
   let inbound=Promise.resolve();
-  const receive=data=>{if(!data||String(data.codigo)!==code||OLFirebase.normalizeTableCode(data.mesa)!==table||data.fullData?.sheetType!=='temporada')return;inbound=inbound.then(async()=>{if(view&&ready&&JSON.stringify(data.fullData.temporada)===JSON.stringify(snapshot()))return;applying=true;try{api.applyMaster(data.fullData);await portrait.apply(data.fullData.temporada.portrait);preferences={...preferences,...data.fullData.temporada.presentation,color:data.corOverlay||preferences.color,combat:Boolean(data.modoCombate),status:data.status||{}};storePreferences();ready=true;lock(false);status('Atualizado pelo mestre');}finally{applying=false;}if(view)announceMasterOpenedSheet();else changed();}).catch(error=>{applying=false;status('Não foi possível receber a ficha: '+error.message);});};
-  socket.on(view?'update_mestre':'player_data_updated',receive);
-  if(!view)socket.on('catalog_item_granted',data=>{if(!data?.item)return;const p=packet();p.fullData.inv.push(data.item);receive(p);});
+  const receive=(data,legacyGrant=false)=>{
+    if(!data||String(data.codigo)!==code||OLFirebase.normalizeTableCode(data.mesa)!==table||data.fullData?.sheetType!=='temporada')return;
+    inbound=inbound.then(async()=>{
+      const remote=data.fullData.temporada,remoteRevision=revisionOf(remote);
+      if(!remote?.state||remoteRevision<masterRevision)return;
+      if(view&&(dirty||busy||applying))return; // local edit is newer than queued echoes
+      if(!view&&!legacyGrant&&remoteRevision>0&&remoteRevision===masterRevision)return;
+      if(!legacyGrant&&ready&&JSON.stringify(remote)===JSON.stringify(snapshot()))return;
+      const wasReady=ready;
+      if(!view&&!legacyGrant){
+        clearTimeout(timer);clearTimeout(realtimeTimer);dirty=false;
+        localStorage.removeItem(dirtyKey);
+      }
+      applying=true;
+      try{
+        if(remoteRevision>0&&!legacyGrant){
+          // The canonical snapshot is already saved by the master. Do not
+          // rebuild it from lossy legacy inventory/status projection fields.
+          api.applyState(remote.state);
+        }else api.applyMaster(data.fullData);
+        await portrait.apply(remote.portrait);
+        preferences={...preferences,...remote.presentation,color:data.corOverlay||preferences.color,combat:Boolean(data.modoCombate),status:data.status||{}};
+        storePreferences();adoptRevision(remote);ready=true;cloudReady=true;lock(false);
+        if(!legacyGrant&&remoteRevision>0){
+          lastHash=OLFirebase.hashCharacterSheet(JSON.stringify(remote));
+          localStorage.setItem(markerKey,lastHash);
+        }
+        status('Atualizado pelo mestre');
+      }finally{applying=false;}
+      if(view){if(!wasReady)announceMasterOpenedSheet();}
+      else if(legacyGrant||remoteRevision===0)changed();
+      // A versioned master update is not a player edit: no echo or redundant save.
+    }).catch(error=>{applying=false;status('Não foi possível receber a ficha: '+error.message);});
+  };
+  socket.on(view?'update_mestre':'player_data_updated',data=>receive(data));
+  if(!view)socket.on('catalog_item_granted',data=>{if(!data?.item)return;const p=packet();p.fullData.inv.push(data.item);receive(p,true);});
   $('download-preview').addEventListener('click',e=>{e.stopImmediatePropagation();$('season-export').click();},true);
   $('season-export').onclick=()=>{const blob=new Blob([JSON.stringify(snapshot(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='ficha-temporada-'+code+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
   // O seletor fica fora do painel oculto. Abri-lo diretamente pelo clique
@@ -267,7 +352,8 @@ window.startSeasonSync=async function startSeasonSync(){
         if(cloud?.sheetJson){
           // A live player may have sent a newer snapshot while the request was
           // pending. Do not replace that live state with a delayed cloud read.
-          if(!ready)await applySnapshot(JSON.parse(cloud.sheetJson));
+          if(!ready){await applySnapshot(JSON.parse(cloud.sheetJson));dirty=false;localStorage.removeItem(dirtyKey);}
+          noteStorage(cloud);
           lastHash=cloud.sheetHash||OLFirebase.hashCharacterSheet(cloud.sheetJson);
           localStorage.setItem(markerKey,lastHash);
           ready=true;cloudReady=true;lock(false);
@@ -284,14 +370,14 @@ window.startSeasonSync=async function startSeasonSync(){
       return;
     }
     status('Carregando a ficha da temporada…');
-    try{const cloud=await OLFirebase.loadCharacter(table,'temporada');const marker=localStorage.getItem(markerKey);if(cloud){const locallyDirty=localStorage.getItem(dirtyKey)==='1';if(locallyDirty&&(!marker||marker!==cloud.sheetHash)){
+    try{const cloud=await OLFirebase.loadCharacter(table,'temporada');const marker=localStorage.getItem(markerKey);if(cloud){const locallyDirty=localStorage.getItem(dirtyKey)==='1';const remote=JSON.parse(cloud.sheetJson);if(locallyDirty&&revisionOf(remote)<=masterRevision&&(!marker||marker!==cloud.sheetHash)){
         // A cópia local continua prevalecendo para mudanças do jogador;
         // presentes do mestre entram mesmo enquanto houver conflito de edição.
         await mergeOfflineMasterDeliveries(JSON.parse(cloud.sheetJson));
         ready=true;cloudReady=false;lock(false);
         status('Alterações locais e da nuvem diferem. Exporte o backup antes de sincronizar; seus atributos continuam editáveis.');
         return;
-      }if(!locallyDirty)await applySnapshot(JSON.parse(cloud.sheetJson));lastHash=cloud.sheetHash;localStorage.setItem(markerKey,lastHash);}ready=true;cloudReady=true;lock(false);broadcast();if(!unsubscribe)unsubscribe=await OLFirebase.watchCharacter(table,(next,error)=>{if(error){status('Falha ao acompanhar a nuvem: '+error.message);return;}if(!next||next.sheetHash===lastHash||busy||dirty||applying)return;inbound=inbound.then(async()=>{if(busy||dirty)return;await applySnapshot(JSON.parse(next.sheetJson));lastHash=next.sheetHash;localStorage.setItem(markerKey,lastHash);broadcast();}).catch(error=>status('Ficha remota inválida: '+error.message));},'temporada');await flush();}catch(error){cloudReady=false;ready=true;lock(false);broadcast();status('MODO LOCAL · servidor indisponível. Atributos liberados e preservados neste dispositivo. Abra os ajustes e clique em Tentar novamente quando a nuvem voltar.');}
+      }if(!locallyDirty||revisionOf(remote)>masterRevision){await applySnapshot(remote);dirty=false;localStorage.removeItem(dirtyKey);}noteStorage(cloud);lastHash=cloud.sheetHash;localStorage.setItem(markerKey,lastHash);}ready=true;cloudReady=true;lock(false);broadcast();if(!unsubscribe)unsubscribe=await OLFirebase.watchCharacter(table,(next,error)=>{if(error){status('Falha ao acompanhar a nuvem: '+error.message);return;}if(!next||next.sheetHash===lastHash||busy||dirty||applying)return;inbound=inbound.then(async()=>{if(busy||dirty||applying||next.sheetHash===lastHash)return;const value=JSON.parse(next.sheetJson);if(revisionOf(value)<masterRevision||(Date.parse(next.storageUpdatedAt||'')||0)<lastStorageAt)return;const masterAdvanced=revisionOf(value)>masterRevision;await applySnapshot(value);noteStorage(next);lastHash=next.sheetHash;localStorage.setItem(markerKey,lastHash);if(!masterAdvanced)broadcast();}).catch(error=>status('Ficha remota inválida: '+error.message));},'temporada');await flush();}catch(error){cloudReady=false;ready=true;lock(false);broadcast();status('MODO LOCAL · servidor indisponível. Atributos liberados e preservados neste dispositivo. Abra os ajustes e clique em Tentar novamente quando a nuvem voltar.');}
     }finally{initializing=false;}
   }
   $('season-retry').onclick=()=>cloudReady?flush():initialize();
