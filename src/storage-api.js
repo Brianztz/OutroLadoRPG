@@ -45,10 +45,9 @@ async function getStored(storage, root) {
   return { data: JSON.parse(source), updatedAt: manifest.updatedAt };
 }
 
-async function putStored(storage, root, payload) {
+async function putStored(storage, root, payload, revision = null, master = false) {
   const source = JSON.stringify(payload);
   if (!source || source.length > MAX_JSON_LENGTH) return { error: 'payload_too_large' };
-  const old = await storage.get(root + ':manifest');
   const version = crypto.randomUUID();
   const parts = Array.from({ length: Math.ceil(source.length / CHUNK_SIZE) }, (_, i) =>
     source.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE));
@@ -60,7 +59,24 @@ async function putStored(storage, root, payload) {
     version, parts: parts.length, hash: await sha256(source),
     updatedAt: new Date().toISOString()
   };
-  await storage.put(root + ':manifest', manifest);
+  if (revision !== null) manifest.masterRevision = revision;
+  // Compare and publish atomically. An older player write that began before
+  // the master's update must not make its manifest current afterwards.
+  const publish = async store => {
+    const old = await store.get(root + ':manifest');
+    const current = old?.masterRevision || 0;
+    if (revision !== null && (revision < current || (!master && revision !== current)))
+      return { stale: true };
+    await store.put(root + ':manifest', manifest);
+    return { old };
+  };
+  const published = typeof storage.transaction === 'function'
+    ? await storage.transaction(publish) : await publish(storage);
+  if (published.stale) {
+    for (let i = 0; i < parts.length; i++) await storage.delete(root + ':chunk:' + version + ':' + i);
+    return { error: 'stale_character_revision' };
+  }
+  const old = published.old;
   if (old && old.version !== version) {
     for (let i = 0; i < old.parts; i++) {
       await storage.delete(root + ':chunk:' + old.version + ':' + i);
@@ -463,7 +479,14 @@ export async function handleStorageRequest(request, ctx, env, disconnectPlayer) 
     if (kind === 'character') {
       payload = await mergeMasterGrants(ctx.storage, root, payload);
     }
-    const result = await putStored(ctx.storage, root, payload);
+    // Revision is part of the actual sheet JSON, not a client timestamp header.
+    // Legacy sheets start at zero; only an authenticated master can advance it.
+    let revision = null;
+    if (kind === 'character') {
+      const sheet = typeof payload?.sheetJson === 'string' ? JSON.parse(payload.sheetJson) : null;
+      revision = Number.isSafeInteger(sheet?.masterRevision) && sheet.masterRevision > 0 ? sheet.masterRevision : 0;
+    }
+    const result = await putStored(ctx.storage, root, payload, revision, master);
     if (!result.error && kind === 'character') {
       // Atualizar a geração ativa somente após o salvamento completo da ficha.
       // Preservar a geração vazia permite abrir fichas legadas sem migração destrutiva.
@@ -471,7 +494,7 @@ export async function handleStorageRequest(request, ctx, env, disconnectPlayer) 
       const scope = masterGrantScope(sheet?.state?.masterGrantScope);
       await ctx.storage.put(root + ':active-master-grant-scope', scope);
     }
-    return result.error ? json(result, 413) : json({ ok: true, ...result, ...(kind === 'character' && payload?.sheetHash ? { sheetHash: payload.sheetHash } : {}) });
+    return result.error ? json(result, result.error === 'stale_character_revision' ? 409 : 413) : json({ ok: true, ...result, ...(kind === 'character' && payload?.sheetHash ? { sheetHash: payload.sheetHash } : {}) });
   } catch (error) {
     console.error('Storage write failed', error);
     return json({ error: 'storage_write_failed' }, 500);
