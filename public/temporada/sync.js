@@ -274,7 +274,7 @@ window.startSeasonSync=async function startSeasonSync(){
       const remote=data.fullData.temporada,remoteRevision=revisionOf(remote);
       if(!remote?.state||remoteRevision<masterRevision)return;
       if(view&&(dirty||busy||applying))return; // local edit is newer than queued echoes
-      if(!view&&!legacyGrant&&remoteRevision>0&&remoteRevision===masterRevision)return;
+      if(!view&&!legacyGrant&&remoteRevision>0&&remoteRevision===masterRevision){if(data.syncCorrection)broadcast();return;}
       if(!legacyGrant&&ready&&JSON.stringify(remote)===JSON.stringify(snapshot()))return;
       const wasReady=ready;
       if(!view&&!legacyGrant){
@@ -299,6 +299,7 @@ window.startSeasonSync=async function startSeasonSync(){
       }finally{applying=false;}
       if(view){if(!wasReady)announceMasterOpenedSheet();}
       else if(legacyGrant||remoteRevision===0)changed();
+      else if(data.syncCorrection)broadcast();
       // A versioned master update is not a player edit: no echo or redundant save.
     }).catch(error=>{applying=false;status('Não foi possível receber a ficha: '+error.message);});
   };
