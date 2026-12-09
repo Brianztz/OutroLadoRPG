@@ -583,14 +583,19 @@ export class TableRoom extends DurableObject {
             // reingresso pelo convite, sem tratar cada edição da ficha como login.
             const freshConnection = registeredCode !== code
                 && !this.playerSockets(code).some(target => target !== ws);
-            meta = this.updateMeta(ws, { playerCode: code });
             const previous = this.players.get(code) || {};
-            if (playerMasterRevision(data) < playerMasterRevision(previous)) {
-                // A delayed player echo is older than the master's accepted edit.
-                if (previous.fullData) this.send(ws, 'player_data_updated', previous);
-                else this.send(ws, 'sync_requested', { mesa: this.table, codigo: code, reload: true });
+            const currentRevision = playerMasterRevision(previous);
+            if (playerMasterRevision(data) < currentRevision) {
+                // Send at most one correction per revision to this socket; old
+                // cached clients must not create an endless request/reply loop.
+                if (meta.lastRejectedRevision !== currentRevision) {
+                    this.updateMeta(ws, { lastRejectedRevision: currentRevision });
+                    if (previous.fullData) this.send(ws, 'player_data_updated', { ...previous, syncCorrection: true });
+                    else this.send(ws, 'sync_requested', { mesa: this.table, codigo: code, reload: true });
+                }
                 return;
             }
+            meta = this.updateMeta(ws, { playerCode: code, lastRejectedRevision: 0 });
             const player = { ...previous, ...data, codigo: code, id: code, mesa: this.table,
                 masterRevision: playerMasterRevision(data),
                 online: true, openedByMaster: previous.openedByMaster === true };
