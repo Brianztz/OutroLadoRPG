@@ -148,7 +148,7 @@ test('square transparent avatars are reframed from their silhouette, not file ra
 });
 
 
-test('already cropped busts retain their whole silhouette and headroom',()=>{
+test('already cropped busts retain the whole head and shoulder width',()=>{
   const overlay=load('public/overlay.html');
   const start=overlay.indexOf('function portraitFrame('),end=overlay.indexOf('function applyPortraitFrame(',start);
   const context=vm.createContext({});vm.runInContext(overlay.slice(start,end),context);
@@ -157,7 +157,8 @@ test('already cropped busts retain their whole silhouette and headroom',()=>{
     for(let y=top;y<top+h;y++)for(let x=left;x<left+w;x++)pixels[(y*size+x)*4+3]=255;
   const frame=context.portraitFrame(size,size,pixels);
   assert(frame.x<=28 && frame.x+frame.side>=164);
-  assert(frame.y<8 && frame.y+frame.side>=192);
+  assert(frame.y<8 && frame.y+frame.side>=150);
+  assert(frame.y+frame.side<192); // lower torso is cropped, not the head
   const opaque=context.portraitFrame(size,size,new Uint8ClampedArray(size*size*4).fill(255));
   assert(opaque.side>=size);
 });
