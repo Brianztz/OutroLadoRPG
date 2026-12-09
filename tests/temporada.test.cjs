@@ -442,7 +442,7 @@ test('kits iniciais limitados aos equipamentos ilustrados do livro; kit antigo s
  const code=fs.readFileSync(path.join(root,'public/temporada/sheet.js'),'utf8');
  const kits=JSON.parse(code.match(/const occupationStarterKits=(\{.*\});/)[1]);
  const catalog=JSON.parse(code.match(/const starterCatalog=(\[.*\]);/)[1]);
- const allowed=new Set(['Lanterna','Proteção Leve','Faca','Soqueira','Martelo','Machete','Pistola Semiautomática','Munição Curta']);
+ const allowed=new Set(['Lanterna','Proteção Leve','Faca','Soqueira','Martelo','Machete','Pistola Semiautomática','Munição Curta','Ferramentas','Kit Médico','Componentes Ritualísticos']);
  assert(Object.values(kits).flat().every(n=>allowed.has(n)));
  for(const item of catalog){assert(allowed.has(item.name));assert(item.image);assert(fs.existsSync(path.join(root,'public',item.image)));}
  const app=await setup({solo:true});try{
@@ -937,5 +937,21 @@ test('fundo oficial Núcleo não é sobrescrito por fundo legado importado',asyn
   assert.equal(api.getState().exilioBackground,old);
   assert.equal(api.getState().exilioBackgroundVersion,'20261110');
   assert.equal(app.errors.length,0);
+ }finally{app.dom.window.close();}
+});
+
+
+test('kits incluem utilitários pertinentes e revisão explícita não duplica itens',async()=>{
+ const app=await setup({solo:true});try{
+  const {w}=app,api=w.SeasonSheet,d=w.document;
+  const pick=name=>{d.getElementById('char-occupation').click();[...d.querySelectorAll('#occupation-list .occupation-card')].find(b=>b.querySelector('strong').textContent===name).click();};
+  pick('Médico');let state=api.getState();assert(state.inventory.items.some(i=>i.image==='catalog:util-kit-medico'));
+  state.inventory.items=state.inventory.items.filter(i=>i.name!=='Kit Médico');
+  state.occupationStarterKit.items=state.occupationStarterKit.items.filter(i=>i.name!=='Kit Médico');
+  api.applyState(state);assert(!api.getState().inventory.items.some(i=>i.name==='Kit Médico'));
+  pick('Médico');assert.equal(api.getState().inventory.items.filter(i=>i.name==='Kit Médico').length,1);
+  pick('Médico');assert.equal(api.getState().inventory.items.filter(i=>i.name==='Kit Médico').length,1);
+  pick('Mecânico');assert(api.getState().inventory.items.some(i=>i.image==='catalog:util-ferramentas'));
+  pick('Religioso');assert(api.getState().inventory.items.some(i=>i.image==='catalog:util-componentes-ritualisticos'));
  }finally{app.dom.window.close();}
 });
