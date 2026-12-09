@@ -134,6 +134,11 @@ function compactTrainedSkillDomains(source) {
     return trained;
 }
 
+function playerMasterRevision(data) {
+    const value = data?.fullData?.temporada?.masterRevision ?? data?.masterRevision;
+    return Number.isSafeInteger(value) && value > 0 ? value : 0;
+}
+
 function compactPlayer(data) {
     return {
         codigo: normalizePlayerCode(data && (data.codigo || data.id)),
@@ -154,6 +159,7 @@ function compactPlayer(data) {
         status: data && data.status || {},
         online: data && data.online !== false,
         openedByMaster: data && data.openedByMaster === true,
+        masterRevision: playerMasterRevision(data),
         // Small gameplay summary: cards survive restarts without storing the
         // entire sheet's images, clues and inventory in Durable Object memory.
         exilioState: data && data.fullData && data.fullData.temporada && data.fullData.temporada.state
@@ -579,14 +585,21 @@ export class TableRoom extends DurableObject {
                 && !this.playerSockets(code).some(target => target !== ws);
             meta = this.updateMeta(ws, { playerCode: code });
             const previous = this.players.get(code) || {};
+            if (playerMasterRevision(data) < playerMasterRevision(previous)) {
+                // A delayed player echo is older than the master's accepted edit.
+                if (previous.fullData) this.send(ws, 'player_data_updated', previous);
+                else this.send(ws, 'sync_requested', { mesa: this.table, codigo: code, reload: true });
+                return;
+            }
             const player = { ...previous, ...data, codigo: code, id: code, mesa: this.table,
+                masterRevision: playerMasterRevision(data),
                 online: true, openedByMaster: previous.openedByMaster === true };
             this.players.set(code, player);
             await this.persistPlayer(player);
             if (freshConnection) {
                 this.broadcast('player_connected', { codigo: code, mesa: this.table });
             }
-            this.broadcast('update_mestre', player);
+            if (this.players.get(code) === player) this.broadcast('update_mestre', player);
             return;
         }
 
@@ -599,11 +612,12 @@ export class TableRoom extends DurableObject {
             const online = this.playerSockets(code).some(target => target.readyState === 1);
             // A master's read-only opening is not a player connection and must
             // never overwrite a live player's packet or push old data to them.
-            const player = { ...previous, ...(online ? {} : data), codigo: code,
+            const usePrevious = online || playerMasterRevision(data) < playerMasterRevision(previous);
+            const player = { ...previous, ...(usePrevious ? {} : data), codigo: code,
                 id: code, mesa: this.table, online, openedByMaster: true };
             this.players.set(code, player);
             await this.persistPlayer(player);
-            this.broadcast('update_mestre', player);
+            if (this.players.get(code) === player) this.broadcast('update_mestre', player);
             return;
         }
 
@@ -628,11 +642,14 @@ export class TableRoom extends DurableObject {
             const code = normalizePlayerCode(data.codigo || data.id);
             if (!code) return;
             const previous = this.players.get(code) || {};
+            if (playerMasterRevision(data) < playerMasterRevision(previous)) return;
             const player = { ...previous, ...data, codigo: code, id: code, mesa: this.table,
+                masterRevision: playerMasterRevision(data),
                 online: this.playerSockets(code).some(target => target.readyState === 1),
                 openedByMaster: previous.openedByMaster === true };
             this.players.set(code, player);
             await this.persistPlayer(player);
+            if (this.players.get(code) !== player) return;
             for (const target of this.playerSockets(code)) this.send(target, 'player_data_updated', player);
             this.broadcast('update_mestre', player);
             return;
