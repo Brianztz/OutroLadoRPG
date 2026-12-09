@@ -124,3 +124,34 @@ test('session login is HttpOnly, player session cannot access another sheet', as
   }), ctx, env);
   assert.equal(res.status, 403);
 });
+
+test('a delayed player save cannot undo a newer master edit of portrait or vitals', async () => {
+  globalThis.crypto = globalThis.crypto || webcrypto;
+  const { handleStorageRequest } = await load();
+  const ctx = fakeContext(), env = { MASTER_DATA_TOKEN: 'M'.repeat(48) };
+  const master = env.MASTER_DATA_TOKEN;
+  const provision = await handleStorageRequest(call('POST', 'player-access', master), ctx, env);
+  const { playerKey } = await provision.json();
+  const save = (key, revision, life, sanity, image) => {
+    const snap = {version:1,state:{resources:{life:{current:life},sanity:{current:sanity}}},portrait:{image},...(revision?{masterRevision:revision}:{})};
+    return handleStorageRequest(call('PUT','character',key,{sheetJson:JSON.stringify(snap),sheetHash:'test'}),ctx,env);
+  };
+  assert.equal((await save(playerKey,0,20,10,'old')).status,200);
+  assert.equal((await save(master,100,17,7,'new')).status,200);
+  assert.equal((await save(playerKey,0,20,10,'old')).status,409);
+  assert.equal((await save(playerKey,101,20,10,'old')).status,409);
+  let read = await handleStorageRequest(call('GET','character',playerKey),ctx,env);
+  let snap = JSON.parse((await read.json()).data.sheetJson);
+  assert.equal(snap.masterRevision,100);
+  assert.equal(snap.state.resources.life.current,17);
+  assert.equal(snap.state.resources.sanity.current,7);
+  assert.equal(snap.portrait.image,'new');
+  assert.equal((await save(playerKey,100,16,7,'new')).status,200);
+  assert.equal((await save(master,99,20,10,'old')).status,409);
+  assert.equal((await save(master,102,18,8,'next')).status,200);
+  assert.equal((await save(playerKey,100,16,7,'new')).status,409);
+  read = await handleStorageRequest(call('GET','character',playerKey),ctx,env);
+  snap = JSON.parse((await read.json()).data.sheetJson);
+  assert.equal(snap.masterRevision,102);
+  assert.equal(snap.portrait.image,'next');
+});
