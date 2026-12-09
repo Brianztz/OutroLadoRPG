@@ -215,11 +215,13 @@ window.startSeasonSync=async function startSeasonSync(){
         try{
           const latest=await OLFirebase.loadCharacter(table,'temporada');
           const value=latest?.sheetJson&&JSON.parse(latest.sheetJson);
-          if(value&&revisionOf(value)>masterRevision){
-            await applySnapshot(value);lastHash=latest.sheetHash;noteStorage(latest);
-            localStorage.setItem(markerKey,lastHash);localStorage.removeItem(dirtyKey);
-            status('Atualizado pelo mestre');
-          }else if(writingRevision===masterRevision){dirty=true;status('Conflito de sincronização · tente novamente.');}
+          await (inbound=inbound.then(async()=>{
+            if(value&&revisionOf(value)>masterRevision){
+              await applySnapshot(value);lastHash=latest.sheetHash;noteStorage(latest);
+              localStorage.setItem(markerKey,lastHash);localStorage.removeItem(dirtyKey);
+              status('Atualizado pelo mestre');broadcast();
+            }else if(writingRevision===masterRevision){dirty=true;status('Conflito de sincronização · tente novamente.');}
+          }));
         }catch(_){dirty=true;status('Não foi possível recuperar a atualização do mestre.');}
       }else{
         dirty=true;
@@ -367,11 +369,17 @@ window.startSeasonSync=async function startSeasonSync(){
         if(cloud?.sheetJson){
           // A live player may have sent a newer snapshot while the request was
           // pending. Do not replace that live state with a delayed cloud read.
-          if(!ready){await applySnapshot(JSON.parse(cloud.sheetJson));dirty=false;localStorage.removeItem(dirtyKey);}
-          noteStorage(cloud);
-          lastHash=cloud.sheetHash||OLFirebase.hashCharacterSheet(cloud.sheetJson);
-          localStorage.setItem(markerKey,lastHash);
-          ready=true;cloudReady=true;lock(false);
+          await (inbound=inbound.then(async()=>{
+            const value=JSON.parse(cloud.sheetJson);
+            if(!ready||(!dirty&&!busy&&revisionOf(value)>masterRevision)){
+              await applySnapshot(value);dirty=false;localStorage.removeItem(dirtyKey);
+            }
+            if(revisionOf(value)>=masterRevision&&!dirty&&!busy){
+              noteStorage(cloud);lastHash=cloud.sheetHash||OLFirebase.hashCharacterSheet(cloud.sheetJson);
+              localStorage.setItem(markerKey,lastHash);
+            }
+            ready=true;cloudReady=true;lock(false);
+          }));
           status('Ficha salva carregada · o mestre pode visualizar e editar');
           announceMasterOpenedSheet();
         }else{
@@ -385,14 +393,19 @@ window.startSeasonSync=async function startSeasonSync(){
       return;
     }
     status('Carregando a ficha da temporada…');
-    try{const cloud=await OLFirebase.loadCharacter(table,'temporada');const marker=localStorage.getItem(markerKey);if(cloud){const locallyDirty=localStorage.getItem(dirtyKey)==='1';const remote=JSON.parse(cloud.sheetJson);if(locallyDirty&&revisionOf(remote)<=masterRevision&&(!marker||marker!==cloud.sheetHash)){
+    try{const cloud=await OLFirebase.loadCharacter(table,'temporada');let conflict=false;await (inbound=inbound.then(async()=>{
+      const marker=localStorage.getItem(markerKey);
+      if(cloud){const locallyDirty=localStorage.getItem(dirtyKey)==='1';const remote=JSON.parse(cloud.sheetJson);
+      if(revisionOf(remote)<masterRevision)return;
+      if(locallyDirty&&revisionOf(remote)<=masterRevision&&(!marker||marker!==cloud.sheetHash)){
         // A cópia local continua prevalecendo para mudanças do jogador;
         // presentes do mestre entram mesmo enquanto houver conflito de edição.
         await mergeOfflineMasterDeliveries(JSON.parse(cloud.sheetJson));
         ready=true;cloudReady=false;lock(false);
         status('Alterações locais e da nuvem diferem. Exporte o backup antes de sincronizar; seus atributos continuam editáveis.');
-        return;
-      }if(!locallyDirty||revisionOf(remote)>masterRevision){await applySnapshot(remote);dirty=false;localStorage.removeItem(dirtyKey);}noteStorage(cloud);lastHash=cloud.sheetHash;localStorage.setItem(markerKey,lastHash);}ready=true;cloudReady=true;lock(false);broadcast();if(!unsubscribe)unsubscribe=await OLFirebase.watchCharacter(table,(next,error)=>{if(error){status('Falha ao acompanhar a nuvem: '+error.message);return;}if(!next||next.sheetHash===lastHash||busy||dirty||applying)return;inbound=inbound.then(async()=>{if(busy||dirty||applying||next.sheetHash===lastHash)return;const value=JSON.parse(next.sheetJson);if(revisionOf(value)<masterRevision||(next.storageUpdatedAt&&(Date.parse(next.storageUpdatedAt)||0)<lastStorageAt))return;await applySnapshot(value);noteStorage(next);lastHash=next.sheetHash;localStorage.setItem(markerKey,lastHash);broadcast();}).catch(error=>status('Ficha remota inválida: '+error.message));},'temporada');await flush();}catch(error){cloudReady=false;ready=true;lock(false);broadcast();status('MODO LOCAL · servidor indisponível. Atributos liberados e preservados neste dispositivo. Abra os ajustes e clique em Tentar novamente quando a nuvem voltar.');}
+        conflict=true;return;
+      }if(!locallyDirty||revisionOf(remote)>masterRevision){await applySnapshot(remote);dirty=false;localStorage.removeItem(dirtyKey);}noteStorage(cloud);lastHash=cloud.sheetHash;localStorage.setItem(markerKey,lastHash);}
+      }));if(conflict)return;ready=true;cloudReady=true;lock(false);broadcast();if(!unsubscribe)unsubscribe=await OLFirebase.watchCharacter(table,(next,error)=>{if(error){status('Falha ao acompanhar a nuvem: '+error.message);return;}if(!next||next.sheetHash===lastHash||busy||dirty||applying)return;inbound=inbound.then(async()=>{if(busy||dirty||applying||next.sheetHash===lastHash)return;const value=JSON.parse(next.sheetJson);if(revisionOf(value)<masterRevision||(next.storageUpdatedAt&&(Date.parse(next.storageUpdatedAt)||0)<lastStorageAt))return;await applySnapshot(value);noteStorage(next);lastHash=next.sheetHash;localStorage.setItem(markerKey,lastHash);broadcast();}).catch(error=>status('Ficha remota inválida: '+error.message));},'temporada');await flush();}catch(error){cloudReady=false;ready=true;lock(false);broadcast();status('MODO LOCAL · servidor indisponível. Atributos liberados e preservados neste dispositivo. Abra os ajustes e clique em Tentar novamente quando a nuvem voltar.');}
     }finally{initializing=false;}
   }
   $('season-retry').onclick=()=>cloudReady?flush():initialize();
