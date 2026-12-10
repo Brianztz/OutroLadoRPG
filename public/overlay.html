@@ -1300,10 +1300,10 @@
             }
             const lowerWidth=Math.max(0,lowerRight-lowerLeft+1);
             const fullBody=h>w*1.55 && head<h*.38 && lowerWidth<w*.60;
-            // Upper torso only: keep enough width for shoulders and preserve the whole head.
-            const side=Math.max(1,fullBody?Math.max(h*.46,head*1.95):Math.max(h*.88,w*1.02,head*1.7));
+            // Closed bust framing: whole head, shoulders and upper chest, with a little headroom.
+            const side=Math.max(1,fullBody?Math.max(h*.50,head*1.85):Math.max(h*.84,w*.98,head*1.65));
             const center=fullBody&&hr>=hl?(hl+hr+1)/2:(left+right+1)/2;
-            return {x:center-side/2,y:top-side*.05,side};
+            return {x:center-side/2,y:top-side*.08,side};
         }
 
         function applyPortraitFrame(image,source){
