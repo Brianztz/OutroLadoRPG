@@ -1692,11 +1692,11 @@ function appendWeaponAmmo(card,a){const spec=weaponAmmoSpec(a);if(!spec)return;c
     displayCombat();
     if(ritualReady)renderRituals();
   }
-  function openInventoryItem(item=null,edit=false){if(item&&!edit){showInventoryDetails(item);return;}inventoryEditId=item?.id||null;inventoryDraftImage=item?.image||'';$('inventory-editor-title').textContent=item?'Detalhes do item':'Novo item';$('inventory-weight').value=item?inventoryItemWeight(item):1;$('inventory-name').value=item?.name||'';$('inventory-type').value=item?.type||'gear';$('inventory-quantity').value=item?.quantity||1;$('inventory-location').value=item?.location||inventoryLocation;$('inventory-description').value=item?.description||'';$('inventory-image').value='';$('inventory-error').textContent='';$('inventory-delete').hidden=!item;$('inventory-item-status').textContent=item&&Object.values(inventoryState().equipped).includes(item.id)?'Equipado — continua guardado no inventário.':'';$('inventory-editor').showModal();}
+  function openInventoryItem(item=null,edit=false){if(item&&!edit){showInventoryDetails(item);return;}inventoryEditId=item?.id||null;inventoryDraftImage=item?.image||'';$('inventory-editor-title').textContent=item?'Detalhes do item':'Novo item';$('inventory-weight').value=item?inventoryItemWeight(item):1;$('inventory-name').value=item?.name||'';$('inventory-type').value=item?.type||'gear';$('inventory-quantity').value=item?.quantity||1;$('inventory-location').value=item?.location||inventoryLocation;fillInventoryDescription(item?.description||'',item?.type||'gear');$('inventory-image').value='';$('inventory-error').textContent='';$('inventory-delete').hidden=!item;$('inventory-item-status').textContent=item&&Object.values(inventoryState().equipped).includes(item.id)?'Equipado — continua guardado no inventário.':'';$('inventory-editor').showModal();}
   function readInventoryForm(){
     if(inventoryReading)throw Error('Aguarde o carregamento da imagem.');if(!$('inventory-form').reportValidity())return null;
     const name=$('inventory-name').value.trim();if(!name)throw Error('Digite o nome do item.');
-    return {id:inventoryEditId||'item-'+Date.now()+'-'+Math.random().toString(36).slice(2),name,weight:Math.max(0,Math.min(999,Math.trunc(Number($('inventory-weight').value)||0))),type:$('inventory-type').value,quantity:Math.max(1,Math.min(999,Math.trunc(Number($('inventory-quantity').value)||1))),location:$('inventory-location').value,description:$('inventory-description').value.trim(),image:inventoryDraftImage};
+    return {id:inventoryEditId||'item-'+Date.now()+'-'+Math.random().toString(36).slice(2),name,weight:Math.max(0,Math.min(999,Math.trunc(Number($('inventory-weight').value)||0))),type:$('inventory-type').value,quantity:Math.max(1,Math.min(999,Math.trunc(Number($('inventory-quantity').value)||1))),location:$('inventory-location').value,description:serializeInventoryDescription(),image:inventoryDraftImage};
   }
   function saveInventoryItem(slot=null){try{const item=readInventoryForm();if(!item)return;validateBackpackItem(item);const inv=inventoryState();const old=JSON.stringify(inv);const index=inv.items.findIndex(i=>i.id===item.id);if(index<0)inv.items.push(item);else inv.items[index]=item;
     for(const key of ['weapon','armor','backpack'])if(inv.equipped[key]===item.id&&item.type!==key)inv.equipped[key]=null;
@@ -1741,11 +1741,79 @@ function appendWeaponAmmo(card,a){const spec=weaponAmmoSpec(a);if(!spec)return;c
     lines.push('Espaços: '+item.weight);
     return lines.filter(Boolean).join('\n');
   }
+  // The serialized description remains backward compatible with combat and old sheets.
+  // Only the presentation separates the technical fields from narrative text.
+  const inventoryStatLabels=['Dano','Crítico','Ataques','Alcance','Perícia','Munição','Capacidade','Espaços'];
+  function splitInventoryDescription(value){
+    const fields=new Map(),narrative=[];
+    for(const line of String(value||'').split('\n')){
+      const match=line.match(/^\s*(Dano|Crítico|Ataques|Alcance|Perícia|Munição|Capacidade|Espaços)\s*:\s*(.*?)\s*$/i);
+      const label=match&&inventoryStatLabels.find(key=>key.toLowerCase()===match[1].toLowerCase());
+      if(label&&match[2]&&!fields.has(label)){fields.set(label,match[2]);continue;}
+      narrative.push(line);
+    }
+    return {fields,narrative:narrative.join('\n').trim()};
+  }
+  function inventoryItemPresentation(item,catalog=inventoryCatalogEntry(item)){
+    const raw=splitInventoryDescription(item.description);
+    const defaults=catalog?splitInventoryDescription(catalogDescription(catalog)):{fields:new Map(),narrative:''};
+    const fields=new Map([...defaults.fields,...raw.fields]);
+    // Actual inventory weight is authoritative, even after manual edits.
+    fields.set('Espaços',String(item.weight??catalog?.weight??0));
+    let narrative=raw.narrative||defaults.narrative;
+    if(item.type==='armor'){
+      const bonus=officialArmorBonus(item);
+      fields.set('Defesa',bonus?'+'+bonus:'0');
+      narrative=narrative.replace(/(?:^|\s)Fornece \+\d+ de Defesa quando equipada\./gi,'').replace(/(?:^|\s)Defesa: \+\d+ quando equipada\./gi,'').trim();
+      if(!bonus)narrative=raw.narrative||'Proteção fora do catálogo atual; não concede bônus de Defesa.';
+    }
+    if(item.type==='backpack'){
+      fields.set('Capacidade','+15 espaços');
+      narrative=narrative.replace(/(?:Ela não usa nenhum espaço e )?aumenta sua capacidade de carga em 2 espaços\.?/gi,'').replace(/(?:Ela não usa nenhum espaço e )?permite guardar 15 espaços adicionais no Exílio\.?/gi,'').replace(/Aumenta a capacidade em 15 espaços, de 5 para 20 no total\./gi,'').trim();
+    }
+    if(fields.has('Perícia'))fields.set('Perícia',displaySkillTerms(fields.get('Perícia')));
+    return {narrative,stats:[...inventoryStatLabels,'Defesa'].filter(label=>fields.has(label)).map(label=>[label,fields.get(label)])};
+  }
+  function renderInventoryStatGrid(container,stats){
+    container.replaceChildren();
+    for(const [label,value] of stats){
+      const tile=document.createElement('div');tile.className='item-stat'+(label==='Dano'?' item-stat-primary':'');
+      const dt=document.createElement('dt'),dd=document.createElement('dd');
+      dt.textContent=label;dd.textContent=value;tile.append(dt,dd);container.append(tile);
+    }
+    container.hidden=!stats.length;
+  }
+  let inventoryDraftTechnicalHasSpaces=false;
+  function fillInventoryDescription(value,type){
+    const {fields,narrative}=splitInventoryDescription(value);
+    inventoryDraftTechnicalHasSpaces=fields.has('Espaços');
+    $('inventory-description').value=narrative;
+    const panel=$('inventory-editor-technical'),grid=$('inventory-editor-stat-fields');
+    grid.replaceChildren();
+    for(const label of inventoryStatLabels){
+      if(label==='Espaços'||(!fields.has(label)&&type!=='weapon'))continue;
+      const wrap=document.createElement('label'),input=document.createElement('input');
+      wrap.textContent=label;input.type='text';input.maxLength=120;input.dataset.itemStat=label;input.value=fields.get(label)||'';
+      wrap.append(input);grid.append(wrap);
+    }
+    panel.hidden=!grid.children.length;
+  }
+  function serializeInventoryDescription(){
+    const narrative=$('inventory-description').value.trim(),lines=[];
+    for(const input of $('inventory-editor-stat-fields').querySelectorAll('[data-item-stat]')){
+      const value=input.value.trim();if(value)lines.push(input.dataset.itemStat+': '+value);
+    }
+    if(inventoryDraftTechnicalHasSpaces)lines.push('Espaços: '+Math.max(0,Math.min(999,Math.trunc(Number($('inventory-weight').value)||0))));
+    return [narrative,...lines].filter(Boolean).join('\n');
+  }
+  $('inventory-type').addEventListener('change',()=>{
+    if($('inventory-type').value==='weapon'&&$('inventory-editor-technical').hidden)fillInventoryDescription(serializeInventoryDescription(),'weapon');
+  });
   function chooseCatalogItem(item){
     $('item-catalog-dialog').close();if($('inventory-editor').open)$('inventory-editor').close();openInventoryItem();
     $('inventory-weight').value=item.weight;$('inventory-name').value=item.name;$('inventory-type').value=item.type;$('inventory-quantity').value=1;
     $('inventory-location').value=item.type==='backpack'?'equipment':inventoryLocation;
-    $('inventory-description').value=catalogDescription(item);inventoryDraftImage=item.image?'catalog:'+item.id:'';
+    fillInventoryDescription(catalogDescription(item),item.type);inventoryDraftImage=item.image?'catalog:'+item.id:'';
     $('inventory-item-status').textContent='Item do catálogo. Confira e clique em Salvar ou Equipar.';
   }
   function renderItemCatalog(){
@@ -1765,7 +1833,7 @@ function appendWeaponAmmo(card,a){const spec=weaponAmmoSpec(a);if(!spec)return;c
         image.addEventListener('error',()=>image.remove(),{once:true});
         card.append(image);
       }
-      const name=document.createElement('h3');name.textContent=item.name;const cat=document.createElement('small');cat.textContent=item.category;const desc=document.createElement('p');desc.textContent=catalogDescription(item);const add=document.createElement('button');add.type='button';add.textContent='Adicionar ao inventário';add.addEventListener('click',()=>chooseCatalogItem(item));card.append(name,cat,desc,add);list.append(card);}
+      const name=document.createElement('h3');name.textContent=item.name;const cat=document.createElement('small');cat.textContent=item.category;const detail=inventoryItemPresentation({...item,description:catalogDescription(item)},item);const stats=document.createElement('dl');stats.className='item-stat-grid item-stat-grid-compact';renderInventoryStatGrid(stats,detail.stats);const desc=document.createElement('p');desc.className='item-catalog-narrative';desc.textContent=detail.narrative;desc.hidden=!detail.narrative;const add=document.createElement('button');add.type='button';add.textContent='Adicionar ao inventário';add.addEventListener('click',()=>chooseCatalogItem(item));card.append(name,cat,stats,desc,add);list.append(card);}
     if(!items.length){const empty=document.createElement('p');empty.textContent='Nenhum item encontrado.';list.append(empty);}
   }
   function openItemCatalog(){renderItemCatalog();$('item-catalog-dialog').showModal();}
@@ -1781,10 +1849,17 @@ function appendWeaponAmmo(card,a){const spec=weaponAmmoSpec(a);if(!spec)return;c
     const image=$('inventory-details-image');const src=inventoryArtworkSource(item);
     image.hidden=!src;if(src){image.src=src;image.alt=item.name;}else image.removeAttribute('src');
     const meta=$('inventory-details-meta');meta.replaceChildren();
-    for(const [label,value] of [['Tipo',{weapon:'Arma',armor:'Proteção',gear:'Equipamento',important:'Item importante',backpack:'Mochila'}[item.type]||item.type],['Quantidade',item.quantity],['Guardado em',item.location==='backpack'?'Mochila':'Equipamento']]){const row=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;row.append(dt,dd);meta.append(row);}
-    $('inventory-details-description').textContent=inventoryDescription(item)||'Sem descrição.';
+    for(const [label,value] of [['Quantidade',item.quantity??1],['Guardado em',item.location==='backpack'?'Mochila':'Equipamento']]){const row=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;row.append(dt,dd);meta.append(row);}
+    const detail=inventoryItemPresentation(item);
+    renderInventoryStatGrid($('inventory-details-stats'),detail.stats);
+    $('inventory-details-description').textContent=detail.narrative;
+    $('inventory-details-description-block').hidden=!detail.narrative;
+    const category=inventoryCatalogEntry(item)?.category||({weapon:'Arma',armor:'Proteção',gear:'Equipamento',important:'Item importante',backpack:'Mochila'}[item.type]||'Item');
+    $('inventory-details-category').textContent=category;
     const labels={weapon:'Arma equipada',armor:'Proteção equipada',important:'Item importante',backpack:'Mochila equipada'};
-    $('inventory-details-status').textContent=Object.entries(inventoryState().equipped).filter(([key,id])=>id===item.id).map(([key])=>labels[key]).join(' · ');
+    const equippedStatus=Object.entries(inventoryState().equipped).filter(([key,id])=>id===item.id).map(([key])=>labels[key]).join(' · ');
+    $('inventory-details-status').textContent=equippedStatus;
+    $('inventory-details-status').hidden=!equippedStatus;
     document.querySelector('#inventory-details .inventory-management').open=false;
     $('inventory-details').showModal();
   }
