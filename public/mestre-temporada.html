@@ -119,6 +119,7 @@
 
         .initiative-drawer { position: fixed; z-index: 9500; top: 18px; right: 18px; width: min(390px,calc(100vw - 36px)); height: calc(100vh - 36px); display: flex; flex-direction: column; overflow: hidden; border: 1px solid rgba(139,204,246,0.34); border-radius: 14px; background: rgba(3,9,17,0.985); box-shadow: -18px 0 52px rgba(0,0,0,0.72),0 0 24px rgba(74,153,218,0.08); backdrop-filter: blur(18px); transform: translateX(calc(100% + 40px)); opacity: 0; pointer-events: none; transition: transform 0.26s ease,opacity 0.2s ease; }
         .initiative-drawer.open { transform: translateX(0); opacity: 1; pointer-events: auto; }
+        #initiative-button.active { border-color: var(--accent-yellow); color: var(--accent-yellow); background: rgba(210,232,248,0.12); }
         .initiative-drawer-header { min-height: 58px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid rgba(139,204,246,0.2); background: linear-gradient(90deg,rgba(74,153,218,0.12),rgba(229,57,53,0.08)); }
         .initiative-drawer-heading { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
         .initiative-drawer-heading strong { color: var(--accent-yellow); font-size: 0.82em; letter-spacing: 0.04em; text-transform: uppercase; }
@@ -127,8 +128,8 @@
         .initiative-drawer-close:hover { background: rgba(229,57,53,0.28); color: #fff; }
         .initiative-drawer .initiative-container { width: 100%; min-width: 0; min-height: 0; flex: 1 1 auto; border: 0; border-radius: 0; background: transparent; backdrop-filter: none; }
         .initiative-drawer .initiative-list { min-height: 0; }
-        body.combat-mode-active { padding-right: 428px; transition: padding-right 0.26s ease; }
-        body:not(.combat-mode-active) { transition: padding-right 0.26s ease; }
+        body.initiative-drawer-open { padding-right: 428px; transition: padding-right 0.26s ease; }
+        body:not(.initiative-drawer-open) { transition: padding-right 0.26s ease; }
         .master-tabs { margin: -8px 0 16px; padding: 5px; display: flex; gap: 6px; align-self: flex-start; border: 1px solid var(--border-color); border-radius: 9px; background: rgba(2,7,14,0.9); }
         .master-tab-button { padding: 9px 18px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--text-secondary); font-size: 0.73em; font-weight: 900; cursor: pointer; transition: 0.2s; }
         .master-tab-button:hover { color: var(--text-primary); background: rgba(255,255,255,0.05); }
@@ -549,7 +550,7 @@
         @keyframes card-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes roll-entry-in { from { opacity: 0; transform: translateX(12px) scale(0.98); } to { opacity: 1; transform: translateX(0) scale(1); } }
         @keyframes pulse-red { 50% { box-shadow: 0 0 11px var(--accent-red); } }
-        @media (max-width: 850px) { body, body.combat-mode-active { padding: 10px; } .content-wrapper { flex-direction: column; overflow: visible; } .players-container, .monsters-grid, .catalog-grid, .master-clues-grid { overflow: visible; } .combat-sidebar { min-width: 0; width: 100%; } .initiative-container { min-width: 0; min-height: 0; } .initiative-drawer { top: 10px; right: 10px; width: calc(100vw - 20px); height: calc(100vh - 20px); } .player-rolls-container { max-height: 340px; } .monsters-grid, .catalog-grid, .master-clues-grid { grid-template-columns: 1fr; } .monster-form-grid.five { grid-template-columns: repeat(2,minmax(0,1fr)); } .catalog-search { min-width: 100%; } .catalog-count { width: 100%; text-align: left; } .catalog-creator-grid { grid-template-columns: 1fr; } .catalog-creator-grid .full { grid-column: auto; } .clue-image-fields, .clue-audio-fields { grid-template-columns: 1fr; } .clue-type-switch { grid-template-columns: 1fr; } .master-clue-3d-stage { height: 340px; } .master-clue-book-stage { height: 390px; } .master-clue-book-controls { gap: 5px; } .master-clue-book-controls button { min-width: 0; flex: 1; padding: 8px 4px; font-size: 0.62em; } }
+        @media (max-width: 850px) { body, body.initiative-drawer-open { padding: 10px; } .content-wrapper { flex-direction: column; overflow: visible; } .players-container, .monsters-grid, .catalog-grid, .master-clues-grid { overflow: visible; } .combat-sidebar { min-width: 0; width: 100%; } .initiative-container { min-width: 0; min-height: 0; } .initiative-drawer { top: 10px; right: 10px; width: calc(100vw - 20px); height: calc(100vh - 20px); } .player-rolls-container { max-height: 340px; } .monsters-grid, .catalog-grid, .master-clues-grid { grid-template-columns: 1fr; } .monster-form-grid.five { grid-template-columns: repeat(2,minmax(0,1fr)); } .catalog-search { min-width: 100%; } .catalog-count { width: 100%; text-align: left; } .catalog-creator-grid { grid-template-columns: 1fr; } .catalog-creator-grid .full { grid-column: auto; } .clue-image-fields, .clue-audio-fields { grid-template-columns: 1fr; } .clue-type-switch { grid-template-columns: 1fr; } .master-clue-3d-stage { height: 340px; } .master-clue-book-stage { height: 390px; } .master-clue-book-controls { gap: 5px; } .master-clue-book-controls button { min-width: 0; flex: 1; padding: 8px 4px; font-size: 0.62em; } }
     
         /* Visualizador de pistas com os controles da ficha do jogador. */
         #master-player-clue-modal { z-index: 10020; }
@@ -681,10 +682,10 @@
         <button class="master-tab-button" type="button" data-master-tab="lumina" onclick="switchMasterTab('lumina')">🌐 LUMINA</button>
     </nav>
 
-    <aside id="initiative-drawer" class="initiative-drawer" aria-hidden="true">
+    <aside id="initiative-drawer" class="initiative-drawer" aria-label="Controle de iniciativa" aria-hidden="true" inert>
         <div class="initiative-drawer-header">
-            <div class="initiative-drawer-heading"><strong>⚔️ Controle de Iniciativa</strong><span>Modo de combate ativo</span></div>
-            <button class="initiative-drawer-close" type="button" title="Fechar modo de combate" onclick="setCombatMode(false)">×</button>
+            <div class="initiative-drawer-heading"><strong>⚔️ Controle de Iniciativa</strong><span id="initiative-combat-status">Modo de combate inativo</span></div>
+            <button class="initiative-drawer-close" type="button" title="Fechar iniciativa" aria-label="Fechar iniciativa" onclick="setInitiativeDrawer(false)">×</button>
         </div>
         <div class="initiative-container">
             <div class="initiative-title"><span>ORDEM DE COMBATE</span><span id="initiative-round" class="initiative-round">AGUARDANDO</span></div>
@@ -715,6 +716,10 @@
                 <button id="condition-button" type="button" aria-haspopup="dialog" aria-controls="condition-catalog">
                     <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5" stroke-linejoin="round" stroke-linecap="round"/></svg>
                     Condição
+                </button>
+                <button id="initiative-button" type="button" aria-controls="initiative-drawer" aria-expanded="false" onclick="toggleInitiativeDrawer()">
+                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h12M8 12h12M8 19h12M3 4l1-1v4M3 11h2l-2 3h2M3 18h2v4H3M3 20h2"/></svg>
+                    Iniciativa
                 </button>
             </div>
             
@@ -1541,17 +1546,34 @@
 
         let combatModeEnabled = localStorage.getItem(masterStorageKey('mestre_combat_mode')) === '1';
 
+        let initiativeDrawerOpen = false;
+
+        function setInitiativeDrawer(open) {
+            initiativeDrawerOpen = Boolean(open);
+            const drawer = document.getElementById('initiative-drawer');
+            const button = document.getElementById('initiative-button');
+            if (!initiativeDrawerOpen && drawer.contains(document.activeElement)) button.focus();
+            drawer.classList.toggle('open', initiativeDrawerOpen);
+            drawer.setAttribute('aria-hidden', String(!initiativeDrawerOpen));
+            drawer.toggleAttribute('inert', !initiativeDrawerOpen);
+            button.setAttribute('aria-expanded', String(initiativeDrawerOpen));
+            button.classList.toggle('active', initiativeDrawerOpen);
+            document.body.classList.toggle('initiative-drawer-open', initiativeDrawerOpen);
+            if (initiativeDrawerOpen) renderInitiative();
+        }
+
+        function toggleInitiativeDrawer() {
+            setInitiativeDrawer(!initiativeDrawerOpen);
+        }
+
         function setCombatMode(enabled) {
             const changed = combatModeEnabled !== Boolean(enabled);
             combatModeEnabled = Boolean(enabled);
             localStorage.setItem(masterStorageKey('mestre_combat_mode'), combatModeEnabled ? '1' : '0');
-            const drawer = document.getElementById('initiative-drawer');
             const button = document.getElementById('combat-mode-button');
+            const status = document.getElementById('initiative-combat-status');
             document.body.classList.toggle('combat-mode-active', combatModeEnabled);
-            if (drawer) {
-                drawer.classList.toggle('open', combatModeEnabled);
-                drawer.setAttribute('aria-hidden', String(!combatModeEnabled));
-            }
+            if (status) status.textContent = combatModeEnabled ? 'Modo de combate ativo' : 'Modo de combate inativo';
             if (button) {
                 button.classList.toggle('active', combatModeEnabled);
                 button.setAttribute('aria-pressed', String(combatModeEnabled));
@@ -1559,7 +1581,6 @@
                 button.setAttribute('aria-label', actionLabel);
                 button.title = actionLabel;
             }
-            if (combatModeEnabled) renderInitiative();
             if (changed) publishInitiativeState();
         }
 
@@ -4277,7 +4298,7 @@
             else if (document.getElementById('master-clue-form-modal').classList.contains('open')) closeMasterClueForm();
             else if (document.getElementById('master-clue-info-modal').classList.contains('open')) closeMasterClueInfo();
             else if (document.getElementById('monster-modal').classList.contains('open')) closeMonsterPopup();
-            else if (combatModeEnabled) setCombatMode(false);
+            else if (initiativeDrawerOpen) setInitiativeDrawer(false);
         });
         updatePlayersCount();
         renderInitiative();
@@ -4286,6 +4307,7 @@
         initializeMasterCluesCloudSync();
         renderLuminaControl();
         setCombatMode(combatModeEnabled);
+        setInitiativeDrawer(false);
         switchMasterTab(localStorage.getItem(masterStorageKey('mestre_active_tab')));
     </script>
     <script src="/bestiary-exilio-master.js?v=cinco-atributos-1"></script>
