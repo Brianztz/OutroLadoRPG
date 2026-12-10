@@ -1759,7 +1759,7 @@ function appendWeaponAmmo(card,a){const spec=weaponAmmoSpec(a);if(!spec)return;c
     const defaults=catalog?splitInventoryDescription(catalogDescription(catalog)):{fields:new Map(),narrative:''};
     const fields=new Map([...defaults.fields,...raw.fields]);
     // Actual inventory weight is authoritative, even after manual edits.
-    fields.set('Espaços',String(item.weight??catalog?.weight??0));
+    fields.set('Espaços',String(inventoryItemWeight(item)));
     let narrative=raw.narrative||defaults.narrative;
     if(item.type==='armor'){
       const bonus=officialArmorBonus(item);
