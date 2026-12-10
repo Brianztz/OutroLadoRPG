@@ -224,8 +224,6 @@
             box-shadow: none;
             filter: drop-shadow(0 0 3px var(--player-color)) drop-shadow(0 0 8px var(--player-color));
             transform-origin: 50% 76%;
-            will-change: transform;
-            animation: portrait-breathe 4.2s ease-in-out infinite;
             transition: filter 0.75s ease, opacity 0.75s ease;
         }
 
@@ -276,35 +274,78 @@
         .portrait-aura-back { z-index: 0; }
         .portrait-crop { z-index: 2; }
         .portrait-fallback { z-index: 2; }
+        /* Breathing belongs only to the artwork, never to the aura or buttons. */
+        .portrait-crop,
+        .portrait-fallback {
+            transform-origin: 50% 76%;
+            animation: portrait-breathe 4.2s ease-in-out infinite;
+        }
+        .player-widget.unconscious .portrait-crop,
+        .player-widget.dying .portrait-crop,
+        .player-widget.unconscious .portrait-fallback,
+        .player-widget.dying .portrait-fallback,
+        .player-widget.damage-hit .portrait-crop,
+        .player-widget.damage-hit .portrait-fallback { animation: none; }
         .portrait-aura-front { z-index: 3; }
         .portrait:has(.portrait-image.active) .portrait-aura-back { opacity: .88; }
         .portrait:has(.portrait-image.active) .portrait-aura-front { opacity: .92; }
         .portrait-aura-back .fracture-field {
             filter: drop-shadow(0 0 3px currentColor);
-            transform-origin: 50% 76%;
-            animation: aura-drift 5.8s ease-in-out infinite;
         }
+        /* Every shard rises independently, thins out and dissolves before respawning. */
+        .portrait-aura-back .fracture-shard {
+            transform-box: fill-box;
+            transform-origin: center;
+            --rise: -30px;
+            --drift: -4px;
+            --spin: -9deg;
+            animation: fracture-rise 5.4s linear infinite;
+        }
+        .portrait-aura-back .fracture-shard:nth-of-type(odd) {
+            --drift: 5px;
+            --spin: 7deg;
+        }
+        .portrait-aura-back .fracture-glow {
+            animation: fracture-glow-pulse 4s ease-in-out infinite;
+        }
+        .portrait-aura-back .fracture-veins { opacity: .48; }
         .portrait-aura-front .aura-ribbon {
-            transform-origin: 50% 88%;
-            animation: aura-ribbon-drift 5.8s ease-in-out infinite;
+            animation: aura-ribbon-shimmer 3.6s ease-in-out infinite;
         }
-        .portrait-aura .aura-flecks { animation: aura-flicker 4.8s ease-in-out infinite; }
+        .portrait-aura .aura-flecks > * {
+            transform-box: fill-box;
+            transform-origin: center;
+            --rise: -39px;
+            --drift: 3px;
+            --spin: 4deg;
+            animation: fracture-rise 3.8s linear infinite;
+        }
         .player-widget.unconscious .portrait .portrait-aura,
         .player-widget.dying .portrait .portrait-aura { opacity: 0; }
-        @keyframes aura-drift {
-            0%, 100% { transform: translateY(0) rotate(-.35deg); opacity: .84; }
-            50% { transform: translateY(-1px) rotate(.35deg); opacity: 1; }
+        .player-widget.unconscious .portrait-aura *,
+        .player-widget.dying .portrait-aura *,
+        .portrait:not(:has(.portrait-image.active)) .portrait-aura * {
+            animation-play-state: paused;
         }
-        @keyframes aura-ribbon-drift {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-1.5px); }
+        @keyframes fracture-rise {
+            0% { transform: translate(0, 4px) scale(.96) rotate(0deg); opacity: 0; }
+            15% { opacity: .96; }
+            42% { opacity: .88; }
+            72% { opacity: .45; }
+            100% { transform: translate(var(--drift), var(--rise)) scale(.36) rotate(var(--spin)); opacity: 0; }
         }
-        @keyframes aura-flicker {
+        @keyframes fracture-glow-pulse {
+            0%, 100% { opacity: .45; }
+            50% { opacity: .85; }
+        }
+        @keyframes aura-ribbon-shimmer {
             0%, 100% { opacity: .72; }
-            50% { opacity: .35; }
+            50% { opacity: 1; }
         }
         @media (prefers-reduced-motion: reduce) {
-            .portrait-aura * { animation: none !important; }
+            .portrait-aura *,
+            .portrait-crop,
+            .portrait-fallback { animation: none !important; }
         }
 
         .portrait .portrait-image {
@@ -1332,26 +1373,32 @@
                     <svg class="portrait-aura portrait-aura-back" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
                         <g class="aura-ink fracture-field" stroke-linecap="round" stroke-linejoin="round">
                             <!-- Rachadura Paranormal: translucent irregular glass-like shards. -->
-                            <polygon class="fracture-shard" points="6 29 35 52 14 80" fill="currentColor" fill-opacity="0.19" stroke="currentColor" stroke-width="0.85" stroke-opacity="0.9"/>
-                            <polygon class="fracture-shard" points="37 43 63 67 55 95 18 82" fill="currentColor" fill-opacity="0.13" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.6"/>
-                            <polygon class="fracture-shard" points="9 91 49 105 34 132 4 119" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.9"/>
-                            <polygon class="fracture-shard" points="35 137 54 109 72 146 48 169" fill="currentColor" fill-opacity="0.19" stroke="currentColor" stroke-width="0.85" stroke-opacity="0.6"/>
-                            <polygon class="fracture-shard" points="12 139 35 145 22 164 5 153" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.9"/>
-                            <polygon class="fracture-shard" points="53 14 66 35 61 48 46 33" fill="currentColor" fill-opacity="0.1" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.6"/>
-                            <polygon class="fracture-shard" points="166 17 158 49 143 63 149 32" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="0.85" stroke-opacity="0.9"/>
-                            <polygon class="fracture-shard" points="174 48 194 36 182 79 158 98 150 68" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.6"/>
-                            <polygon class="fracture-shard" points="194 83 184 118 154 138 164 103" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.9"/>
-                            <polygon class="fracture-shard" points="153 120 143 151 166 171 190 142" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="0.85" stroke-opacity="0.6"/>
-                            <polygon class="fracture-shard" points="194 128 199 150 182 157" fill="currentColor" fill-opacity="0.13" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.9"/>
-                            <polygon class="fracture-shard" points="130 31 135 15 144 22 138 37" fill="currentColor" fill-opacity="0.1" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.6"/>
-                            <polygon class="fracture-shard" points="75 158 98 177 61 186 48 170" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="0.85" stroke-opacity="0.9"/>
-                            <polygon class="fracture-shard" points="123 157 151 172 139 186 108 178" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.6"/>
+                            <polygon class="fracture-shard" style="animation-duration:5.8s;animation-delay:-0.80s;--rise:-24px" points="6 29 35 52 14 80" fill="currentColor" fill-opacity="0.19" stroke="currentColor" stroke-width="0.85" stroke-opacity="0.9"/>
+                            <polygon class="fracture-shard" style="animation-duration:4.7s;animation-delay:-2.53s;--rise:-31px" points="37 43 63 67 55 95 18 82" fill="currentColor" fill-opacity="0.13" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.6"/>
+                            <polygon class="fracture-shard" style="animation-duration:6.1s;animation-delay:-4.26s;--rise:-38px" points="9 91 49 105 34 132 4 119" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.9"/>
+                            <polygon class="fracture-shard" style="animation-duration:5.2s;animation-delay:-0.79s;--rise:-45px" points="35 137 54 109 72 146 48 169" fill="currentColor" fill-opacity="0.19" stroke="currentColor" stroke-width="0.85" stroke-opacity="0.6"/>
+                            <polygon class="fracture-shard" style="animation-duration:4.4s;animation-delay:-3.32s;--rise:-30px" points="12 139 35 145 22 164 5 153" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.9"/>
+                            <polygon class="fracture-shard" style="animation-duration:6.4s;animation-delay:-3.05s;--rise:-37px" points="53 14 66 35 61 48 46 33" fill="currentColor" fill-opacity="0.1" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.6"/>
+                            <polygon class="fracture-shard" style="animation-duration:5.6s;animation-delay:-5.58s;--rise:-44px" points="166 17 158 49 143 63 149 32" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="0.85" stroke-opacity="0.9"/>
+                            <polygon class="fracture-shard" style="animation-duration:4.9s;animation-delay:-3.11s;--rise:-29px" points="174 48 194 36 182 79 158 98 150 68" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.6"/>
+                            <polygon class="fracture-shard" style="animation-duration:6s;animation-delay:-2.64s;--rise:-36px" points="194 83 184 118 154 138 164 103" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.9"/>
+                            <polygon class="fracture-shard" style="animation-duration:5.1s;animation-delay:-1.07s;--rise:-43px" points="153 120 143 151 166 171 190 142" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="0.85" stroke-opacity="0.6"/>
+                            <polygon class="fracture-shard" style="animation-duration:4.6s;animation-delay:-4.30s;--rise:-28px" points="194 128 199 150 182 157" fill="currentColor" fill-opacity="0.13" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.9"/>
+                            <polygon class="fracture-shard" style="animation-duration:6.2s;animation-delay:-1.23s;--rise:-35px" points="130 31 135 15 144 22 138 37" fill="currentColor" fill-opacity="0.1" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.6"/>
+                            <polygon class="fracture-shard" style="animation-duration:5.4s;animation-delay:-5.36s;--rise:-42px" points="75 158 98 177 61 186 48 170" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="0.85" stroke-opacity="0.9"/>
+                            <polygon class="fracture-shard" style="animation-duration:5.9s;animation-delay:-5.59s;--rise:-27px" points="123 157 151 172 139 186 108 178" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.6"/>
                             <path class="fracture-glow" d="M6 29 L35 52 18 82 49 105 34 132 54 109 72 146 98 177 M35 52 L43 34 53 14 M18 82 L9 91 M49 105 L55 95 63 67 M34 132 L12 139 5 153 M54 109 L62 118 72 112 M166 17 L158 49 143 63 150 68 158 98 164 103 154 138 143 151 166 171 M158 49 L174 48 194 36 M158 98 L182 79 194 83 M154 138 L184 118 194 128 199 150 M143 151 L123 157 108 178 M143 63 L130 50 135 37" fill="none" stroke="currentColor" stroke-width="2.6" stroke-opacity=".24"/>
-                            <path d="M6 29 L35 52 18 82 49 105 34 132 54 109 72 146 98 177 M35 52 L43 34 53 14 M18 82 L9 91 M49 105 L55 95 63 67 M34 132 L12 139 5 153 M54 109 L62 118 72 112 M166 17 L158 49 143 63 150 68 158 98 164 103 154 138 143 151 166 171 M158 49 L174 48 194 36 M158 98 L182 79 194 83 M154 138 L184 118 194 128 199 150 M143 151 L123 157 108 178 M143 63 L130 50 135 37" fill="none" stroke="currentColor" stroke-width=".95" stroke-opacity=".94"/>
-                            <path d="M7 30 L28 47 M35 52 L22 75 M18 82 L39 99 M49 105 L38 126 M54 109 L69 139 M12 139 L30 144 M166 18 L160 44 M174 48 L193 37 M158 98 L180 80 M164 103 L156 131 M154 138 L180 120 M143 151 L162 167" fill="none" stroke="#fff" stroke-width=".46" stroke-opacity=".68"/>
+                            <path class="fracture-veins" d="M6 29 L35 52 18 82 49 105 34 132 54 109 72 146 98 177 M35 52 L43 34 53 14 M18 82 L9 91 M49 105 L55 95 63 67 M34 132 L12 139 5 153 M54 109 L62 118 72 112 M166 17 L158 49 143 63 150 68 158 98 164 103 154 138 143 151 166 171 M158 49 L174 48 194 36 M158 98 L182 79 194 83 M154 138 L184 118 194 128 199 150 M143 151 L123 157 108 178 M143 63 L130 50 135 37" fill="none" stroke="currentColor" stroke-width=".95" stroke-opacity=".94"/>
+                            <path class="fracture-veins" d="M7 30 L28 47 M35 52 L22 75 M18 82 L39 99 M49 105 L38 126 M54 109 L69 139 M12 139 L30 144 M166 18 L160 44 M174 48 L193 37 M158 98 L180 80 M164 103 L156 131 M154 138 L180 120 M143 151 L162 167" fill="none" stroke="#fff" stroke-width=".46" stroke-opacity=".68"/>
                             <g class="aura-flecks" fill="currentColor">
-                                <path d="M3 67L7 63 9 72Z M24 13L27 18 22 20Z M69 6L72 11 67 13Z M186 15L190 18 185 23Z M197 61L199 67 194 66Z M2 126L6 130 2 132Z M189 170L193 174 187 175Z"/>
-                                <circle cx="10" cy="48" r=".9"/><circle cx="42" cy="20" r="1"/><circle cx="178" cy="29" r=".9"/><circle cx="191" cy="108" r="1.1"/><circle cx="24" cy="174" r=".9"/>
+                                <path style="animation-duration:3.10s;animation-delay:-0.45s;--drift:-3px" d="M3 67L7 63 9 72Z "/>
+                                <path style="animation-duration:3.57s;animation-delay:-1.64s;--drift:4px" d="M24 13L27 18 22 20Z "/>
+                                <path style="animation-duration:4.04s;animation-delay:-2.83s;--drift:-3px" d="M69 6L72 11 67 13Z "/>
+                                <path style="animation-duration:4.51s;animation-delay:-0.52s;--drift:4px" d="M186 15L190 18 185 23Z "/>
+                                <path style="animation-duration:4.98s;animation-delay:-1.71s;--drift:-3px" d="M197 61L199 67 194 66Z "/>
+                                <path style="animation-duration:3.10s;animation-delay:-2.90s;--drift:4px" d="M2 126L6 130 2 132Z "/>
+                                <path style="animation-duration:3.57s;animation-delay:-0.59s;--drift:-3px" d="M189 170L193 174 187 175Z"/>
+                                <circle style="animation-duration:4.04s;animation-delay:-1.78s;--drift:4px" cx="10" cy="48" r=".9"/><circle style="animation-duration:4.51s;animation-delay:-2.97s;--drift:-3px" cx="42" cy="20" r="1"/><circle style="animation-duration:4.98s;animation-delay:-0.66s;--drift:4px" cx="178" cy="29" r=".9"/><circle style="animation-duration:3.10s;animation-delay:-1.85s;--drift:-3px" cx="191" cy="108" r="1.1"/><circle style="animation-duration:3.57s;animation-delay:-3.04s;--drift:4px" cx="24" cy="174" r=".9"/>
                             </g>
                         </g>
                     </svg>
