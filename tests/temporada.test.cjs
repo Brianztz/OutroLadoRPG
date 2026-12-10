@@ -955,3 +955,33 @@ test('kits incluem utilitários pertinentes e revisão explícita não duplica i
   pick('Religioso');assert(api.getState().inventory.items.some(i=>i.image==='catalog:util-componentes-ritualisticos'));
  }finally{app.dom.window.close();}
 });
+
+test('popups separam atributos técnicos da descrição e preservam as regras ao editar',async()=>{
+ const app=await setup({solo:true});try{
+  const {w}=app,api=w.SeasonSheet,d=w.document,el=id=>d.getElementById(id);
+  const stats='Dano: 3d8\nCrítico: ×2\nAtaques: 2\nAlcance: Curto\nPerícia: PONTARIA\nMunição: Curta\nCapacidade: 10\nEspaços: 1';
+  const weapon={id:'test-weapon',name:'Pistola Semiautomática',type:'weapon',weight:1,quantity:1,location:'equipment',image:'catalog:18',description:'Item de teste.\n'+stats};
+  api.applyState({...api.getState(),inventory:{items:[weapon],equipped:{weapon:weapon.id}}});
+  el('inventory-grid').querySelector('.item-slot.filled').click();
+  assert(el('inventory-details').open);
+  assert.equal(el('inventory-details-description').textContent,'Item de teste.');
+  assert.equal(el('inventory-details-stats').children.length,8);
+  const stat=(label)=>[...el('inventory-details-stats').children].find(node=>node.querySelector('dt').textContent===label)?.querySelector('dd').textContent;
+  assert.equal(stat('Dano'),'3d8');assert.equal(stat('Capacidade'),'10');
+  el('inventory-details-edit').click();
+  assert.equal(el('inventory-description').value,'Item de teste.');
+  assert.equal(el('inventory-editor-stat-fields').querySelector('[data-item-stat="Dano"]').value,'3d8');
+  el('inventory-description').value='Observação revisada.';
+  el('inventory-form').dispatchEvent(new w.Event('submit',{cancelable:true}));
+  const saved=api.getState().inventory.items.find(i=>i.id===weapon.id);
+  assert(saved.description.includes('Dano: 3d8'));assert(saved.description.includes('Capacidade: 10'));assert(saved.description.startsWith('Observação revisada.'));
+  el('inventory-grid').querySelector('.item-slot.filled').click();
+  assert.equal(el('inventory-details-description').textContent,'Observação revisada.');assert.equal(stat('Dano'),'3d8');
+  el('inventory-details-close').click();
+  el('inventory-grid').querySelector('.add-item').click();
+  const card=[...el('item-catalog-list').querySelectorAll('.item-catalog-card')].find(c=>c.querySelector('h3').textContent==='Pistola Semiautomática');
+  assert(card.querySelector('.item-stat-grid'));assert.equal(card.querySelector('.item-stat-primary dd').textContent,'3d8');
+  assert(card.querySelector('.item-catalog-narrative').hidden);
+  assert.equal(app.errors.length,0);
+ }finally{app.dom.window.close();}
+});
