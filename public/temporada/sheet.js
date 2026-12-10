@@ -1860,7 +1860,6 @@ function appendWeaponAmmo(card,a){const spec=weaponAmmoSpec(a);if(!spec)return;c
     const equippedStatus=Object.entries(inventoryState().equipped).filter(([key,id])=>id===item.id).map(([key])=>labels[key]).join(' · ');
     $('inventory-details-status').textContent=equippedStatus;
     $('inventory-details-status').hidden=!equippedStatus;
-    document.querySelector('#inventory-details .inventory-management').open=false;
     $('inventory-details').showModal();
   }
   $('inventory-details-equip').addEventListener('click',()=>{
