@@ -261,7 +261,7 @@
         }
 
 
-        /* Spectral ink and energy ribbons, independently layered around each portrait. */
+        /* Rachadura Paranormal: fractured energy behind the portrait, thin angular rim in front. */
         .portrait-aura {
             position: absolute;
             inset: -8% -6% 0;
@@ -279,7 +279,8 @@
         .portrait-aura-front { z-index: 3; }
         .portrait:has(.portrait-image.active) .portrait-aura-back { opacity: .88; }
         .portrait:has(.portrait-image.active) .portrait-aura-front { opacity: .92; }
-        .portrait-aura-back .aura-ink {
+        .portrait-aura-back .fracture-field {
+            filter: drop-shadow(0 0 3px currentColor);
             transform-origin: 50% 76%;
             animation: aura-drift 5.8s ease-in-out infinite;
         }
@@ -291,8 +292,8 @@
         .player-widget.unconscious .portrait .portrait-aura,
         .player-widget.dying .portrait .portrait-aura { opacity: 0; }
         @keyframes aura-drift {
-            0%, 100% { transform: translateY(0) rotate(-1deg); opacity: .86; }
-            50% { transform: translateY(-2px) rotate(1deg); opacity: 1; }
+            0%, 100% { transform: translateY(0) rotate(-.35deg); opacity: .84; }
+            50% { transform: translateY(-1px) rotate(.35deg); opacity: 1; }
         }
         @keyframes aura-ribbon-drift {
             0%, 100% { transform: translateY(0); }
@@ -1329,18 +1330,28 @@
             article.innerHTML = `
                 <div class="portrait">
                     <svg class="portrait-aura portrait-aura-back" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
-                        <g class="aura-ink" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                            <!-- Jagged spectral hand: pinky, ring, middle, index and thumb emerge behind the left shoulder. -->
-                            <path d="M32 165 L22 130 14 103 8 73 10 61 15 67 24 99 31 108 23 49 27 37 32 44 42 91 47 97 43 34 47 23 53 29 60 87 65 96 65 46 70 40 75 47 79 103 87 116 96 95 104 91 109 97 96 127 79 145 72 175Z" fill="currentColor" fill-opacity=".40" stroke-width="1.8"/>
-                            <path d="M31 108 L39 123 35 140 M47 97 L52 119 43 135 M65 96 L64 116 72 129 M87 116 L78 131 62 143 M25 53 L35 95 M47 35 L55 90 M69 50 L73 99" fill="none" stroke-width="1.1" stroke-opacity=".95"/>
-                            <path d="M14 71 L24 106 M29 45 L39 91 M49 31 L57 84 M69 47 L75 91 M42 130 L54 148 51 161" fill="none" stroke="#fff" stroke-width=".9" stroke-opacity=".52"/>
-                            <!-- Asymmetric brush-splash / broken shards behind the right shoulder. -->
-                            <path d="M121 160 L130 124 125 108 139 111 135 87 148 100 155 78 160 96 176 82 171 104 190 97 181 116 196 126 181 134 190 148 169 147 174 171 151 161 148 181Z" fill="currentColor" fill-opacity=".66" stroke-width="1.6"/>
-                            <path d="M132 147 L149 125 144 111 M149 158 L160 139 176 127 M160 139 L173 143 M159 104 L165 116 179 111 M134 155 L143 166" fill="none" stroke="#fff" stroke-opacity=".48" stroke-width="1"/>
-                            <path d="M5 135 L19 129 27 145 12 141Z M180 67 L187 65 186 76Z M12 41 L18 48 13 53Z M190 90 L195 82 199 89Z" fill="currentColor" stroke-width=".7" fill-opacity=".72"/>
-                            <path d="M4 115 L10 120 M17 30 L22 38 M184 53 L189 61 M193 153 L198 159 M8 153 L18 159" fill="none" stroke-width="1.8" stroke-opacity=".85"/>
-                            <g class="aura-flecks" fill="currentColor" stroke="none">
-                                <circle cx="5" cy="94" r="2"/><circle cx="12" cy="52" r="1.5"/><circle cx="22" cy="20" r="1.3"/><circle cx="172" cy="63" r="2.3"/><circle cx="193" cy="112" r="1.8"/><circle cx="185" cy="166" r="1.5"/>
+                        <g class="aura-ink fracture-field" stroke-linecap="round" stroke-linejoin="round">
+                            <!-- Rachadura Paranormal: translucent irregular glass-like shards. -->
+                            <polygon class="fracture-shard" points="6 29 35 52 14 80" fill="currentColor" fill-opacity="0.19" stroke="currentColor" stroke-width="0.85" stroke-opacity="0.9"/>
+                            <polygon class="fracture-shard" points="37 43 63 67 55 95 18 82" fill="currentColor" fill-opacity="0.13" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.6"/>
+                            <polygon class="fracture-shard" points="9 91 49 105 34 132 4 119" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.9"/>
+                            <polygon class="fracture-shard" points="35 137 54 109 72 146 48 169" fill="currentColor" fill-opacity="0.19" stroke="currentColor" stroke-width="0.85" stroke-opacity="0.6"/>
+                            <polygon class="fracture-shard" points="12 139 35 145 22 164 5 153" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.9"/>
+                            <polygon class="fracture-shard" points="53 14 66 35 61 48 46 33" fill="currentColor" fill-opacity="0.1" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.6"/>
+                            <polygon class="fracture-shard" points="166 17 158 49 143 63 149 32" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="0.85" stroke-opacity="0.9"/>
+                            <polygon class="fracture-shard" points="174 48 194 36 182 79 158 98 150 68" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.6"/>
+                            <polygon class="fracture-shard" points="194 83 184 118 154 138 164 103" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.9"/>
+                            <polygon class="fracture-shard" points="153 120 143 151 166 171 190 142" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="0.85" stroke-opacity="0.6"/>
+                            <polygon class="fracture-shard" points="194 128 199 150 182 157" fill="currentColor" fill-opacity="0.13" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.9"/>
+                            <polygon class="fracture-shard" points="130 31 135 15 144 22 138 37" fill="currentColor" fill-opacity="0.1" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.6"/>
+                            <polygon class="fracture-shard" points="75 158 98 177 61 186 48 170" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="0.85" stroke-opacity="0.9"/>
+                            <polygon class="fracture-shard" points="123 157 151 172 139 186 108 178" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.6"/>
+                            <path class="fracture-glow" d="M6 29 L35 52 18 82 49 105 34 132 54 109 72 146 98 177 M35 52 L43 34 53 14 M18 82 L9 91 M49 105 L55 95 63 67 M34 132 L12 139 5 153 M54 109 L62 118 72 112 M166 17 L158 49 143 63 150 68 158 98 164 103 154 138 143 151 166 171 M158 49 L174 48 194 36 M158 98 L182 79 194 83 M154 138 L184 118 194 128 199 150 M143 151 L123 157 108 178 M143 63 L130 50 135 37" fill="none" stroke="currentColor" stroke-width="2.6" stroke-opacity=".24"/>
+                            <path d="M6 29 L35 52 18 82 49 105 34 132 54 109 72 146 98 177 M35 52 L43 34 53 14 M18 82 L9 91 M49 105 L55 95 63 67 M34 132 L12 139 5 153 M54 109 L62 118 72 112 M166 17 L158 49 143 63 150 68 158 98 164 103 154 138 143 151 166 171 M158 49 L174 48 194 36 M158 98 L182 79 194 83 M154 138 L184 118 194 128 199 150 M143 151 L123 157 108 178 M143 63 L130 50 135 37" fill="none" stroke="currentColor" stroke-width=".95" stroke-opacity=".94"/>
+                            <path d="M7 30 L28 47 M35 52 L22 75 M18 82 L39 99 M49 105 L38 126 M54 109 L69 139 M12 139 L30 144 M166 18 L160 44 M174 48 L193 37 M158 98 L180 80 M164 103 L156 131 M154 138 L180 120 M143 151 L162 167" fill="none" stroke="#fff" stroke-width=".46" stroke-opacity=".68"/>
+                            <g class="aura-flecks" fill="currentColor">
+                                <path d="M3 67L7 63 9 72Z M24 13L27 18 22 20Z M69 6L72 11 67 13Z M186 15L190 18 185 23Z M197 61L199 67 194 66Z M2 126L6 130 2 132Z M189 170L193 174 187 175Z"/>
+                                <circle cx="10" cy="48" r=".9"/><circle cx="42" cy="20" r="1"/><circle cx="178" cy="29" r=".9"/><circle cx="191" cy="108" r="1.1"/><circle cx="24" cy="174" r=".9"/>
                             </g>
                         </g>
                     </svg>
@@ -1351,11 +1362,10 @@
                     </div>
                     <svg class="portrait-aura portrait-aura-front" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
                         <g class="aura-ribbon" fill="none" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M6 133 L39 147 105 181 190 139 169 131 197 138 184 169" stroke="currentColor" stroke-width="4" stroke-opacity=".84"/>
-                            <path d="M11 128 L37 144 104 177 186 140 171 135 M105 181 L143 158 191 139" stroke="currentColor" stroke-width="1.7"/>
-                            <path d="M10 133 L40 149 105 179 186 141 M181 139 L193 140 185 161" stroke="#fff" stroke-width="1.05" stroke-opacity=".74"/>
-                            <path d="M18 141 L47 158 72 169 44 150 9 131Z M105 181 L165 151 187 140 170 153 113 184Z" fill="currentColor" fill-opacity=".36"/>
-                            <path d="M13 122 L29 130 M161 129 L180 133 M72 176 L91 183 M188 147 L197 144" stroke="currentColor" stroke-width=".9" stroke-opacity=".8"/>
+                            <path d="M6 137 L52 157 101 181 147 159 194 137" stroke="currentColor" stroke-width="4" stroke-opacity=".17"/>
+                            <path d="M6 137 L52 157 101 181 147 159 194 137" stroke="currentColor" stroke-width="1.55" stroke-opacity=".96"/>
+                            <path d="M9 139 L52 157 101 181 145 160 192 138" stroke="#fff" stroke-width=".55" stroke-opacity=".76"/>
+                            <path d="M24 145 L34 149 29 154 M147 159 L157 149 168 148 M80 171 L86 168 M180 143 L189 132" stroke="currentColor" stroke-width=".7" stroke-opacity=".66"/>
                         </g>
                     </svg>
                     <div class="portrait-roll-result" aria-hidden="true">
