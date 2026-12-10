@@ -623,6 +623,17 @@
 #catalog-recipient-modal #catalog-recipient-all-row:has(input:checked){border-color:#efaa84;background:#49261a}
 #catalog-recipient-modal #catalog-recipient-all{accent-color:#d78a65}
 
+/* O cursor de edição só deve aparecer nos campos editáveis. */
+body { caret-color: transparent; }
+input, textarea, [contenteditable]:not([contenteditable="false"]) { caret-color: auto; }
+button, [role="button"], label, summary, h1, h2, h3, h4, h5, h6 {
+    -webkit-user-select: none;
+    user-select: none;
+}
+input, textarea, [contenteditable]:not([contenteditable="false"]) {
+    -webkit-user-select: text;
+    user-select: text;
+}
 </style>
 </head>
 <body>
