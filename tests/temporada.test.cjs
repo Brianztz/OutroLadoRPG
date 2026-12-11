@@ -442,7 +442,7 @@ test('kits iniciais limitados aos equipamentos ilustrados do livro; kit antigo s
  const code=fs.readFileSync(path.join(root,'public/temporada/sheet.js'),'utf8');
  const kits=JSON.parse(code.match(/const occupationStarterKits=(\{.*\});/)[1]);
  const catalog=JSON.parse(code.match(/const starterCatalog=(\[.*\]);/)[1]);
- const allowed=new Set(['Lanterna','Proteção Leve','Faca','Soqueira','Martelo','Machete','Pistola Semiautomática','Munição Curta','Ferramentas','Kit Médico','Componentes Ritualísticos']);
+ const allowed=new Set(['Lanterna','Proteção Leve','Faca','Soqueira','Martelo','Machete','Pistola Semiautomática','Munição Curta','Ferramentas','Estojo de Primeiro Socorros','Componentes Ritualísticos']);
  assert(Object.values(kits).flat().every(n=>allowed.has(n)));
  for(const item of catalog){assert(allowed.has(item.name));assert(item.image);assert(fs.existsSync(path.join(root,'public',item.image)));}
  const app=await setup({solo:true});try{
@@ -946,11 +946,11 @@ test('kits incluem utilitários pertinentes e revisão explícita não duplica i
   const {w}=app,api=w.SeasonSheet,d=w.document;
   const pick=name=>{d.getElementById('char-occupation').click();[...d.querySelectorAll('#occupation-list .occupation-card')].find(b=>b.querySelector('strong').textContent===name).click();};
   pick('Médico');let state=api.getState();assert(state.inventory.items.some(i=>i.image==='catalog:util-kit-medico'));
-  state.inventory.items=state.inventory.items.filter(i=>i.name!=='Kit Médico');
-  state.occupationStarterKit.items=state.occupationStarterKit.items.filter(i=>i.name!=='Kit Médico');
-  api.applyState(state);assert(!api.getState().inventory.items.some(i=>i.name==='Kit Médico'));
-  pick('Médico');assert.equal(api.getState().inventory.items.filter(i=>i.name==='Kit Médico').length,1);
-  pick('Médico');assert.equal(api.getState().inventory.items.filter(i=>i.name==='Kit Médico').length,1);
+  state.inventory.items=state.inventory.items.filter(i=>i.name!=='Estojo de Primeiro Socorros');
+  state.occupationStarterKit.items=state.occupationStarterKit.items.filter(i=>i.name!=='Estojo de Primeiro Socorros');
+  api.applyState(state);assert(!api.getState().inventory.items.some(i=>i.name==='Estojo de Primeiro Socorros'));
+  pick('Médico');assert.equal(api.getState().inventory.items.filter(i=>i.name==='Estojo de Primeiro Socorros').length,1);
+  pick('Médico');assert.equal(api.getState().inventory.items.filter(i=>i.name==='Estojo de Primeiro Socorros').length,1);
   pick('Mecânico');assert(api.getState().inventory.items.some(i=>i.image==='catalog:util-ferramentas'));
   pick('Religioso');assert(api.getState().inventory.items.some(i=>i.image==='catalog:util-componentes-ritualisticos'));
  }finally{app.dom.window.close();}
@@ -983,5 +983,17 @@ test('popups separam atributos técnicos da descrição e preservam as regras ao
   assert(card.querySelector('.item-stat-grid'));assert.equal(card.querySelector('.item-stat-primary dd').textContent,'3d8');
   assert(card.querySelector('.item-catalog-narrative').hidden);
   assert.equal(app.errors.length,0);
+ }finally{app.dom.window.close();}
+});
+
+
+test('estojo renomeado preserva itens antigos, quantidade e concessão inicial; rádio está no catálogo',async()=>{
+ const app=await setup({solo:true});try{
+  const {w}=app,api=w.SeasonSheet,d=w.document;
+  const pick=name=>{d.getElementById('char-occupation').click();[...d.querySelectorAll('#occupation-list .occupation-card')].find(b=>b.querySelector('strong').textContent===name).click();};
+  pick('Médico');const state=api.getState();const kit=state.inventory.items.find(i=>i.image==='catalog:util-kit-medico');assert(kit);const id=kit.id;kit.name='Kit Médico';kit.quantity=2;state.occupationStarterKit.items.find(i=>i.id===id).name='Kit Médico';api.applyState(state);
+  let next=api.getState();assert.equal(next.inventory.items.find(i=>i.id===id).name,'Estojo de Primeiro Socorros');assert.equal(next.inventory.items.find(i=>i.id===id).quantity,2);assert.equal(next.occupationStarterKit.items.find(i=>i.id===id).name,'Estojo de Primeiro Socorros');
+  pick('Médico');next=api.getState();assert.equal(next.inventory.items.filter(i=>i.name==='Estojo de Primeiro Socorros').length,1);assert.equal(next.inventory.items.find(i=>i.id===id).quantity,2);
+  d.getElementById('inventory-grid').querySelector('.add-item').click();const cards=[...d.querySelectorAll('#item-catalog-list .item-catalog-card')];const radio=cards.find(c=>c.querySelector('h3').textContent==='Rádio');assert(radio);assert(radio.textContent.includes('mesma frequência'));assert.equal(app.errors.length,0);
  }finally{app.dom.window.close();}
 });
