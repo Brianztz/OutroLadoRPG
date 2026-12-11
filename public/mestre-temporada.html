@@ -592,7 +592,7 @@
 #master-dice-popup .master-dice-number,#master-dice-popup.damage-dice-only .master-dice-number{font-size:clamp(58px,14vw,88px);text-shadow:0 3px 9px #000,0 0 18px var(--total-edge);}
 @media(prefers-reduced-motion:reduce){#master-dice-popup .master-dice-animation{transition:none}}
 </style>
-    <link rel="stylesheet" href="/temporada/master-theme.css?v=exilio-3-escudo-v5">
+    <link rel="stylesheet" href="/temporada/master-theme.css?v=escudo-minimalista-20261211">
     <link rel="stylesheet" href="/bestiary-outrolado.css?v=monster-modal-v2">
     <link rel="stylesheet" href="/master-campaign.css?v=paleta-vestigios-20261128">
     <link rel="stylesheet" href="/master-rules.css?v=visual-compacto-20261206"><link rel="stylesheet" href="/chase.css?v=visual-compacto-20261206"><link rel="stylesheet" href="/mechanic-dice.css?v=visual-compacto-20261206"><script src="/mechanic-dice.js?v=visual-compacto-20261206"></script>
@@ -4043,7 +4043,7 @@ input, textarea, [contenteditable]:not([contenteditable="false"]) {
                             <span class="exilio-player-occupation">${escapeHtml(exilioOccupation)}</span>
                             <span class="player-defense">DEF ${escapeHtml(data.defesa ?? 0)}</span>
                         </div>
-                        <span class="player-origin-status">${online ? '● JOGADOR ONLINE' : '◇ ABERTA PELO MESTRE'}</span>
+                        <span class="player-origin-status">${online ? 'Jogador online' : 'Aberta pelo mestre'}</span>
                     </div>
                 </div>
                 <div class="exilio-player-resources" aria-label="Vida e Pontos Mentais do personagem">
@@ -4053,9 +4053,9 @@ input, textarea, [contenteditable]:not([contenteditable="false"]) {
                 <div class="exilio-player-attributes">${exilioAttributes}</div>
                 ${exilioTrainedSkills}
                 <div class="status-tags">${tags||'<span class="exilio-trained-empty">Sem condições ativas</span>'}</div>
-                <div class="player-actions"><button class="btn-ver-ficha" type="button">🔍 VER FICHA</button>${masterOpenedOffline
-                    ? '<button class="btn-hide-master-sheet" type="button">✕ FECHAR NO ESCUDO</button>'
-                    : '<button class="btn-remove-player" type="button">✕ REMOVER DA MESA</button>'}</div>`;
+                <div class="player-actions"><button class="btn-ver-ficha" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg> Ver ficha</button>${masterOpenedOffline
+                    ? '<button class="btn-hide-master-sheet" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg> Fechar no escudo</button>'
+                    : '<button class="btn-remove-player" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg> Remover da mesa</button>'}</div>`;
             card.querySelector('.btn-ver-ficha').onclick = () => abrirFicha(code);
             if (masterOpenedOffline) {
                 card.querySelector('.btn-hide-master-sheet').onclick = () => closeMasterOpenedSheetCard(code);
