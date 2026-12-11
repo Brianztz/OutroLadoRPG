@@ -1039,7 +1039,7 @@ body.season-rulebook-v3 #exilio-detail-dialog .exilio-posture-effect b{
   color:#f8c9ad
 }
 
-/* Exílio 3.0, 2ª temporada: ilustrações individuais em preto e branco no catálogo. */
+/* Exílio 3.0, 2ª temporada: ilustrações individuais com as cores originais no catálogo. */
 body.season-rulebook-v3 #item-catalog-dialog .item-catalog-photo{
   display:block;
   box-sizing:border-box;
@@ -1051,7 +1051,7 @@ body.season-rulebook-v3 #item-catalog-dialog .item-catalog-photo{
   margin:0 auto 10px;
   padding:0;
   background:transparent;
-  filter:grayscale(1) contrast(1.13) brightness(1.04);
+  filter:none;
 }
 
 /* EXÍLIO 3.0 — COMBATE: referência visual do escudo original, somente ficha da 2ª temporada.
