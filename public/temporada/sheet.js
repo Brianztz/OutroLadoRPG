@@ -1825,8 +1825,8 @@ function appendWeaponAmmo(card,a){const spec=weaponAmmoSpec(a);if(!spec)return;c
   function renderItemCatalog(){
     const normalize=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
     const query=normalize($('item-catalog-search').value.trim()),category=$('item-catalog-category').value;
-    const items=itemCatalog.filter(i=>!i.book3&&(!category||i.category===category)&&normalize(i.name+' '+i.category+' '+(i.desc||'')).includes(query));
-    $('item-catalog-count').textContent=items.length+' de '+itemCatalog.filter(i=>!i.book3).length+' equipamentos · regras de Outro Lado';const list=$('item-catalog-list');list.replaceChildren();
+    const items=itemCatalog.filter(i=>!i.book3&&i.id!=='catalog-21'&&(!category||i.category===category)&&normalize(i.name+' '+i.category+' '+(i.desc||'')).includes(query));
+    $('item-catalog-count').textContent=items.length+' de '+itemCatalog.filter(i=>!i.book3&&i.id!=='catalog-21').length+' equipamentos · regras de Outro Lado';const list=$('item-catalog-list');list.replaceChildren();
     for(const item of items){
       const card=document.createElement('article');card.className='item-catalog-card';
       if(item.image){
