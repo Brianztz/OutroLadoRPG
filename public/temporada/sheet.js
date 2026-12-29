@@ -50,7 +50,7 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
     }
   }
   buildExilioSkillTable();
-  const initial={name:'',occupation:'Nenhum',origin:'Mundano',level:1,nex:0,attrs:{forca:0,agilidade:0,vigor:0,intelecto:0,presenca:0},attributeSchema:5,skills:{},skillDomains:{},skillDomainBases:null,skillAttributes:{},skillBonuses:{},paranormalInfluence:0,exilioBackground:'',exilioAbilitiesNotes:'',exilioProgression:null,exilioResourceLedger:null,exilioPD:null,exilioShortRests:0,exilioManagement:{uses:{},conditions:[],history:[],notes:''}};
+  const initial={name:'',occupation:'Nenhum',origin:'Mundano',level:1,nex:0,attrs:{forca:0,agilidade:0,vigor:0,intelecto:0,presenca:0},attributeSchema:5,skills:{},skillDomains:{},skillDomainBases:null,skillAttributes:{},skillBonuses:{},officioSpecialty:'',paranormalInfluence:0,exilioBackground:'',exilioAbilitiesNotes:'',exilioProgression:null,exilioResourceLedger:null,exilioPD:null,exilioShortRests:0,exilioManagement:{uses:{},conditions:[],history:[],notes:''}};
   function migrateFiveAttributes(input){
     const source=input.attrs||{}, oldKeys=['potencia','destreza','constituicao','raciocinio','consciencia','expressao'];
     const oldMap={potencia:'forca',destreza:'agilidade',constituicao:'vigor',raciocinio:'intelecto',consciencia:'presenca',expressao:'presenca',for:'forca',agi:'agilidade',vig:'vigor',int:'intelecto',pre:'presenca'};
@@ -146,6 +146,9 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
     });
     document.querySelectorAll('[data-skill]').forEach(el=>{
       const name=el.dataset.skill;
+      const specialty=name==='OFÍCIO'?String(state.officioSpecialty||'').trim().slice(0,36):'';
+      const skillLabel=el.querySelector('.sheet-skill-details strong');
+      if(skillLabel)skillLabel.textContent=specialty?'OFÍCIO ('+specialty+')':displaySkillName(name);
       const domain=Number(state.skillDomains?.[name])||0;
       const bonus=Number(state.skillBonuses?.[name])||0;
       // Os cards exibem apenas Domínio e bônus; o atributo entra somente no teste.
@@ -414,7 +417,11 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
   }
   function openSkill(el){
     selectedSkill=el;const name=el.dataset.skill;
-    $('skill-name').textContent=displaySkillName(name);$('skill-description').textContent=skillDescriptions[skillNames.indexOf(name)]||'';
+    const specialty=String(state.officioSpecialty||'').trim().slice(0,36);
+    $('skill-name').textContent=name==='OFÍCIO'&&specialty?'OFÍCIO ('+specialty+')':displaySkillName(name);
+    $('skill-specialty-field').hidden=name!=='OFÍCIO';
+    $('skill-specialty').value=name==='OFÍCIO'?String(state.officioSpecialty||''):'';
+    $('skill-description').textContent=skillDescriptions[skillNames.indexOf(name)]||'';
     $('skill-training').value=String(Number(state.skillDomains?.[name])||0);
     $('skill-bonus').value=Number(state.skillBonuses?.[name])||0;
     const occupationHint=$('skill-occupation-hint'),isGranted=occupationDomainNames().includes(name);
@@ -509,6 +516,28 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
   }
   $('skill-training').addEventListener('change',saveSkillSettings);
   $('skill-bonus').addEventListener('change',saveSkillSettings);
+  function refreshOfficioSpecialtyLabel(){
+    const card=document.querySelector('[data-skill="OFÍCIO"]');
+    const label=card?.querySelector('.sheet-skill-details strong');
+    const specialty=String(state.officioSpecialty||'').trim().slice(0,36);
+    if(label)label.textContent=specialty?'OFÍCIO ('+specialty+')':'OFÍCIO';
+    if(selectedSkill?.dataset.skill==='OFÍCIO')$('skill-name').textContent=specialty?'OFÍCIO ('+specialty+')':'OFÍCIO';
+  }
+  function commitOfficioSpecialty(){
+    if(selectedSkill?.dataset.skill!=='OFÍCIO')return;
+    const specialty=String($('skill-specialty').value||'').replace(/\\s+/g,' ').trim().slice(0,36);
+    state.officioSpecialty=specialty;
+    $('skill-specialty').value=specialty;
+    refreshOfficioSpecialtyLabel();
+    save();
+  }
+  $('skill-specialty').addEventListener('input',()=>{
+    if(selectedSkill?.dataset.skill!=='OFÍCIO')return;
+    state.officioSpecialty=$('skill-specialty').value.slice(0,36);
+    refreshOfficioSpecialtyLabel();
+  });
+  $('skill-specialty').addEventListener('change',commitOfficioSpecialty);
+  $('skill-drawer').addEventListener('close',commitOfficioSpecialty);
   $('skill-close').addEventListener('click',()=>$('skill-drawer').close());
   $('skill-drawer').addEventListener('click',event=>{
     if(event.target!==$('skill-drawer'))return;
