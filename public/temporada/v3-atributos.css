@@ -186,8 +186,7 @@ body.season-rulebook-v3 #sheet > .v3-attribute-tools button:focus-visible{
 }
 
 /* Exílio 3.0 — tabelinhas de perícias reativadas exclusivamente na segunda temporada. */
-body.season-rulebook-v3 #sheet > #sheet-skills-grid,
-body.season-rulebook-v3 #sheet > #skill-edge-toolbar{visibility:visible!important;pointer-events:auto!important;z-index:70!important}
+body.season-rulebook-v3 #sheet > #sheet-skills-grid{visibility:visible!important;pointer-events:auto!important;z-index:70!important}
 body.season-rulebook-v3 #sheet > #sheet-skills-grid{
   position:absolute!important;left:102px!important;top:482px!important;width:670px!important;height:360px!important;
   display:grid!important;box-sizing:border-box;grid-template-columns:repeat(2,minmax(0,1fr))!important;
@@ -195,7 +194,6 @@ body.season-rulebook-v3 #sheet > #sheet-skills-grid{
   overflow-y:auto!important;overflow-x:hidden!important;background:rgba(12,8,7,.88)!important;
   border:1px solid #844332!important;border-radius:3px!important;scrollbar-width:thin
 }
-body.season-rulebook-v3 #sheet > #skill-edge-toolbar{left:106px!important;top:448px!important;width:652px!important;height:27px!important}
 body.season-rulebook-v3 #sheet-skills-grid .sheet-skill-card{
   display:grid!important;grid-template-columns:minmax(0,1fr) 35px 57px 30px!important;
   box-sizing:border-box;align-items:center!important;min-width:0!important;min-height:0!important;height:39px!important;
@@ -940,8 +938,7 @@ body.season-rulebook-v3 #page-rituais:not([hidden]){
   body.season-rulebook-v3.is-mobile-season #sheet-tabs button{flex:1;min-width:0!important}
 }
 
-/* Livro Exílio 3.0: testes oficiais usam sempre 2d10, sem dado extra de vantagem universal. */
-body.season-rulebook-v3 #skill-edge-toolbar{display:none!important}
+/* Livro Exílio 3.0: testes oficiais usam sempre 2d10. */
 body.season-rulebook-v3 #sheet > #sheet-skills-grid{top:454px!important;height:388px!important}
 
 /* Exílio 3.0 — PD do Analista e Modulações, fora do painel de cards. */
@@ -2084,28 +2081,25 @@ body.season-rulebook-v3 #origin-dialog #exilio-analyst-pd button{min-height:42px
 body.season-rulebook-v3 #origin-dialog #exilio-pd-new-scene{background:#713b26;border-color:#c1805b}
 
 
-/* Botão de rolagem livre e seletor de dados personalizados. */
-body.season-rulebook-v3 #skill-edge-toolbar #custom-dice-open{
-  display:inline-grid!important;
-  place-items:center!important;
-  width:31px!important;
-  min-width:31px!important;
-  height:27px!important;
-  padding:0!important;
-  border:1px solid #a85b3b!important;
-  border-radius:3px!important;
+/* Dado personalizado no espaço reservado ao lado do título PERÍCIAS. */
+body.season-rulebook-v3 #sheet > #custom-dice-open{
+  position:absolute!important;left:620px!important;top:421px!important;
+  width:138px!important;height:32px!important;box-sizing:border-box!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  gap:8px!important;padding:0 10px!important;
+  border:1px solid #a85b3b!important;border-radius:3px!important;
   background:linear-gradient(145deg,#3b241b,#1a100d)!important;
-  color:#f5d2b5!important;
-  font:23px/1 Georgia,serif!important;
+  color:#f5d2b5!important;font:700 12px/1 Arial,sans-serif!important;
+  letter-spacing:.12em!important;cursor:pointer!important;z-index:81!important;
 }
-body.season-rulebook-v3 #skill-edge-toolbar #custom-dice-open:hover{
-  background:#71351f!important;
-  border-color:#e69a70!important;
-  color:#fff0df!important;
+body.season-rulebook-v3 #sheet > #custom-dice-open span:first-child{
+  font:23px/1 Georgia,serif!important;letter-spacing:0!important;
 }
-body.season-rulebook-v3 #skill-edge-toolbar #custom-dice-open:focus-visible{
-  outline:2px solid #ffd0ad!important;
-  outline-offset:2px!important;
+body.season-rulebook-v3 #sheet > #custom-dice-open:hover{
+  background:#71351f!important;border-color:#e69a70!important;color:#fff0df!important;
+}
+body.season-rulebook-v3 #sheet > #custom-dice-open:focus-visible{
+  outline:2px solid #ffd0ad!important;outline-offset:2px!important;
 }
 #custom-dice-dialog{
   width:min(440px,94vw);
