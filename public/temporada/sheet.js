@@ -525,7 +525,7 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
   }
   function commitOfficioSpecialty(){
     if(selectedSkill?.dataset.skill!=='OFÍCIO')return;
-    const specialty=String($('skill-specialty').value||'').replace(/\\s+/g,' ').trim().slice(0,36);
+    const specialty=String($('skill-specialty').value||'').replace(/\s+/g,' ').trim().slice(0,36);
     state.officioSpecialty=specialty;
     $('skill-specialty').value=specialty;
     refreshOfficioSpecialtyLabel();
