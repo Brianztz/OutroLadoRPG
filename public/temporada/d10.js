@@ -79,7 +79,7 @@
   // One solid mesh from the first frame to the last. The angular offsets
   // decay to zero, leaving the selected face aimed directly at the camera.
   // No replacement icon, geometry crossfade or final-frame shape swap.
-  function drawDamageDie(ctx,die,x,y,size,progress,index,style='normal'){
+  function drawDamageDie(ctx,die,x,y,size,progress,index,style='normal',resultVisible=false){
     const side=index%2?1:-1,mesh=meshFor(die.sides),chosen=(die.value-1)%mesh.length,target=mesh[chosen];
     const up=norm(sub(target.center,target.points[0])),right=cross(up,target.n);
     // A square face ends with horizontal/vertical edges rather than a diamond.
@@ -94,12 +94,13 @@
     ctx.save();
     ctx.translate(x+side*65*remaining*size/116,y-32*Math.abs(Math.sin(progress*3*Math.PI))*(1-progress)*size/116);
     ctx.scale(size,size);
-    // Reveal the special palette only near the end of the spin.
+    // Desastre só muda a cor dos dados quando o resultado já foi revelado.
+    const visibleStyle=style==='double-one'&&!resultVisible?'normal':style;
     const blend=Math.max(0,Math.min(1,(progress-.62)/.38)),accent=blend*blend*(3-2*blend);
     const baseHue=side<0?12:27,baseSat=side<0?73:29;
-    const hue=style==='double-one'?276:style==='double'?baseHue+(1-baseHue)*accent:baseHue;
-    const saturation=style==='double-one'?94:style==='double'?baseSat+(94-baseSat)*accent:baseSat;
-    const lightBoost=style==='double-one'?accent*7:style==='double'?accent*12:0;
+    const hue=visibleStyle==='double-one'?276:visibleStyle==='double'?baseHue+(1-baseHue)*accent:baseHue;
+    const saturation=visibleStyle==='double-one'?94:visibleStyle==='double'?baseSat+(94-baseSat)*accent:baseSat;
+    const lightBoost=visibleStyle==='double-one'?accent*7:visibleStyle==='double'?accent*12:0;
     const project=p=>{const [a,b,z]=toView(p);return [a-center[0]*offset,b-center[1]*offset,z];};
     const visible=mesh.map((face,i)=>({i,points:face.points.map(project),center:project(face.center),n:toView(face.n)}))
       .filter(face=>face.n[2]>.00001).sort((a,b)=>a.center[2]-b.center[2]);
@@ -109,7 +110,7 @@
       const top='hsl('+hue+' '+saturation+'% '+(14+light*34+lightBoost)+'%)',bottom='hsl('+hue+' '+saturation+'% '+(4+light*15+lightBoost*.8)+'%)';
       if(glow?.addColorStop){glow.addColorStop(0,top);glow.addColorStop(1,bottom);}
       ctx.beginPath();face.points.forEach(([a,b],j)=>j?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.closePath();
-      ctx.fillStyle=glow?.addColorStop?glow:top;ctx.fill();ctx.lineJoin='round';ctx.lineWidth=.017;ctx.strokeStyle=progress>.85&&style==='double'?'#ff837d':progress>.85&&style==='double-one'?'#d8a7ff':'#f5bc86';ctx.stroke();
+      ctx.fillStyle=glow?.addColorStop?glow:top;ctx.fill();ctx.lineJoin='round';ctx.lineWidth=.017;ctx.strokeStyle=progress>.85&&visibleStyle==='double'?'#ff837d':progress>.85&&visibleStyle==='double-one'?'#d8a7ff':'#f5bc86';ctx.stroke();
     }
     // Side-face lettering gradually becomes inconspicuous as the die settles;
     // the central face stays attached to the very same rotating solid.
@@ -130,10 +131,10 @@
       ctx.font='bold '+fontSize+'px Georgia,serif';ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.fillStyle=ink>=1?'#fff4d8':'rgba(255,244,216,'+ink+')';
       // Illuminate the actual rolled numeral, never the neighboring faces.
-      const halo=isResult&&style!=='normal'?Math.max(0,Math.min(1,(progress-.72)/.28)):0;
+      const halo=isResult&&visibleStyle!=='normal'?Math.max(0,Math.min(1,(progress-.72)/.28)):0;
       if(halo>0){
-        ctx.shadowColor=style==='double-one'?'#a855f7':'#ffada0';
-        ctx.shadowBlur=halo*(style==='double-one'?28:19)*size/116;
+        ctx.shadowColor=visibleStyle==='double-one'?'#a855f7':'#ffada0';
+        ctx.shadowBlur=halo*(visibleStyle==='double-one'?28:19)*size/116;
       }
       ctx.fillText(String(value),0,0);
       ctx.shadowBlur=0;ctx.shadowColor='transparent';ctx.restore();
@@ -152,7 +153,7 @@
     const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,start=performance.now(),duration=1300;
     function frame(now){
       const elapsed=reduced||settled?duration:Math.max(0,now-start);ctx.clearRect(0,0,canvas.width,canvas.height);
-      dice.forEach((die,index)=>{const row=Math.floor(index/columns),column=index%columns,count=Math.min(columns,dice.length-row*columns);drawDamageDie(ctx,die,420+(column-(count-1)/2)*cell,9+(row+.5)*cell,size,die.held===true?1:Math.min(1,elapsed/(1100+index%3*100)),index,style);});
+      dice.forEach((die,index)=>{const row=Math.floor(index/columns),column=index%columns,count=Math.min(columns,dice.length-row*columns);drawDamageDie(ctx,die,420+(column-(count-1)/2)*cell,9+(row+.5)*cell,size,die.held===true?1:Math.min(1,elapsed/(1100+index%3*100)),index,style,elapsed>=duration);});
       if(elapsed<duration)frames.set(canvas,requestAnimationFrame(frame));else{frames.delete(canvas);reveal(true);}
     }
     frame(start);
