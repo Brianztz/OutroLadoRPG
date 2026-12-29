@@ -2082,3 +2082,66 @@ body.season-rulebook-v3 #origin-dialog #exilio-analyst-pd p{font-size:14px;line-
 body.season-rulebook-v3 #origin-dialog #exilio-analyst-pd strong{font:900 26px/1 Arial,sans-serif}
 body.season-rulebook-v3 #origin-dialog #exilio-analyst-pd button{min-height:42px;min-width:42px;border-radius:4px;font-size:15px}
 body.season-rulebook-v3 #origin-dialog #exilio-pd-new-scene{background:#713b26;border-color:#c1805b}
+
+
+/* Botão de rolagem livre e seletor de dados personalizados. */
+body.season-rulebook-v3 #skill-edge-toolbar #custom-dice-open{
+  display:inline-grid!important;
+  place-items:center!important;
+  width:31px!important;
+  min-width:31px!important;
+  height:27px!important;
+  padding:0!important;
+  border:1px solid #a85b3b!important;
+  border-radius:3px!important;
+  background:linear-gradient(145deg,#3b241b,#1a100d)!important;
+  color:#f5d2b5!important;
+  font:23px/1 Georgia,serif!important;
+}
+body.season-rulebook-v3 #skill-edge-toolbar #custom-dice-open:hover{
+  background:#71351f!important;
+  border-color:#e69a70!important;
+  color:#fff0df!important;
+}
+body.season-rulebook-v3 #skill-edge-toolbar #custom-dice-open:focus-visible{
+  outline:2px solid #ffd0ad!important;
+  outline-offset:2px!important;
+}
+#custom-dice-dialog{
+  width:min(440px,94vw);
+  max-width:94vw;
+  padding:24px;
+  border:1px solid #a34c30;
+  border-radius:9px;
+  background:linear-gradient(145deg,#241511,#100c0b 68%);
+  color:#f5e8df;
+  box-shadow:0 20px 70px #000d;
+  font:15px/1.5 Arial,sans-serif;
+}
+#custom-dice-dialog::backdrop{background:#000b}
+#custom-dice-dialog header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+#custom-dice-dialog header small{color:#d18a6c;letter-spacing:.18em}
+#custom-dice-dialog h2{margin:6px 0 0;font:700 25px Georgia,serif;color:#f5e2d2}
+#custom-dice-dialog header button{
+  border:1px solid #81402e;border-radius:4px;background:#351911;color:white;
+  padding:7px 11px;cursor:pointer;font:18px Arial,sans-serif
+}
+#custom-dice-dialog p{color:#c6ada1}
+#custom-dice-dialog .custom-dice-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0 8px}
+#custom-dice-dialog label{display:block;color:#e6b399;font:700 12px Arial,sans-serif;letter-spacing:.04em}
+#custom-dice-dialog input,#custom-dice-dialog select{
+  display:block;width:100%;margin-top:7px;padding:11px 10px;
+  border:1px solid #754638;border-radius:4px;background:#180f0d;
+  color:white;font:16px Arial,sans-serif
+}
+#custom-dice-dialog .custom-dice-hint{margin:8px 0 18px;font-size:12px;color:#ad9487}
+#custom-dice-dialog #custom-dice-roll{
+  display:block;width:100%;padding:12px;border:1px solid #bd6445;border-radius:5px;
+  background:linear-gradient(#87351f,#582015);color:#fff0e5;
+  cursor:pointer;font:700 14px Arial,sans-serif;letter-spacing:.04em
+}
+#custom-dice-dialog #custom-dice-roll:hover{background:#a5462a}
+#custom-dice-dialog button:focus-visible,#custom-dice-dialog input:focus-visible,#custom-dice-dialog select:focus-visible{
+  outline:2px solid #ffc5ab;outline-offset:2px
+}
+@media(max-width:480px){#custom-dice-dialog{padding:18px}#custom-dice-dialog h2{font-size:21px}}
