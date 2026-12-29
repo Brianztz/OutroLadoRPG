@@ -607,6 +607,40 @@ window.SeasonContext={table,view,user,prefix,stateKey:prefix+'state',solo};
   $('skill-dice-close').addEventListener('click',()=>$('skill-dice-popup').close());
   $('skill-dice-popup').addEventListener('close',()=>{if(!$('skill-dice-popup').open)cleanupSkillDice();});
   $('skill-dice-popup').addEventListener('click',e=>{if(e.target===$('skill-dice-popup')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();}});
+  // Dados personalizados usam o mesmo renderizador 3D e o mesmo evento de mesa.
+  const customDiceDialog=$('custom-dice-dialog');
+  $('custom-dice-open').addEventListener('click',()=>{
+    $('custom-dice-quantity').value='1';
+    customDiceDialog.showModal();
+    $('custom-dice-sides').focus();
+  });
+  $('custom-dice-close').addEventListener('click',()=>customDiceDialog.close());
+  customDiceDialog.addEventListener('click',event=>{
+    if(event.target!==customDiceDialog)return;
+    const bounds=customDiceDialog.getBoundingClientRect();
+    if(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom)customDiceDialog.close();
+  });
+  $('custom-dice-roll').addEventListener('click',()=>{
+    const sides=Number($('custom-dice-sides').value);
+    const quantity=Number($('custom-dice-quantity').value);
+    if(![4,6,8,10,12,20,100].includes(sides)){
+      toast('Escolha um tipo de dado válido.');
+      return;
+    }
+    if(!Number.isInteger(quantity)||quantity<1||quantity>20){
+      toast('A quantidade deve ser de 1 a 20 dados.');
+      $('custom-dice-quantity').focus();
+      return;
+    }
+    const dice=Array.from({length:quantity},()=>Math.floor(Math.random()*sides)+1);
+    const pool={
+      dice,kept:dice,value:dice.reduce((sum,value)=>sum+value,0),
+      damageDice:dice.map(value=>({sides,value})),
+      detail:quantity+'d'+sides+' ['+dice.join(', ')+']'
+    };
+    customDiceDialog.close();
+    showSkillDice(pool,'DADO PERSONALIZADO',quantity+'d'+sides);
+  });
 
 
 
