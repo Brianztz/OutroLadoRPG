@@ -1,7 +1,7 @@
 
 .mechanic-3d-stage{position:relative;display:grid;grid-template-areas:"roll";isolation:isolate;align-items:center;justify-items:center;min-width:0;overflow:hidden;background:radial-gradient(ellipse at center,#291a12,#100b09 76%);border:1px solid #694633;border-radius:6px;--md-ink:#fff1d8;--md-glow:#b17b50}
 .mechanic-3d-stage[data-dice-style=double]{--md-ink:#fff0e8;--md-glow:#ff655e;border-color:#a94237}
-.mechanic-3d-stage[data-dice-style=double-one]{--md-ink:#f1ddff;--md-glow:#b36cff;border-color:#7c3aed;background:radial-gradient(ellipse at center,#28133d,#100b09 76%)}
+
 .mechanic-3d-stage canvas{grid-area:roll;display:block;max-width:100%;width:min(100%,520px);height:auto;min-width:0;transition:filter .32s ease}
 .mechanic-3d-stage canvas[hidden]{display:none!important}
 .mechanic-3d-stage.total-revealed canvas{filter:brightness(.68)}
