@@ -2083,6 +2083,10 @@ body.season-rulebook-v3 #origin-dialog #exilio-pd-new-scene{background:#713b26;b
 
 /* Dado personalizado no espaço reservado ao lado do título PERÍCIAS. */
 body.season-rulebook-v3 #sheet > #custom-dice-open{
+  visibility:visible!important;
+  display:flex!important;
+  opacity:1!important;
+  pointer-events:auto!important;
   position:absolute!important;left:620px!important;top:421px!important;
   width:138px!important;height:32px!important;box-sizing:border-box!important;
   display:flex!important;align-items:center!important;justify-content:center!important;
